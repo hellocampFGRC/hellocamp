@@ -1,6 +1,8 @@
 import { supabase } from "@/lib/supabase";
 import { getDictionary } from "@/lib/getDictionary";
+import { getCampoSlug, getCampoUrl, slugifyTexto } from "@/lib/campoSlug";
 import { unstable_noStore as noStore } from "next/cache";
+import { permanentRedirect } from "next/navigation";
 import Link from "next/link";
 import { Metadata } from "next";
 import BotaoFavorito from "../../components/BotaoFavorito";
@@ -18,20 +20,54 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 export const fetchCache = "force-no-store";
 
-async function getCampoLive(id: string) {
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function getCampoLive(slugOrId: string) {
   noStore();
-  const { data } = await supabase
+  const decoded = decodeURIComponent(slugOrId).trim();
+
+  // 1. Se for UUID, procura diretamente por id
+  if (UUID_REGEX.test(decoded)) {
+    const { data } = await supabase
+      .from("campos")
+      .select("*")
+      .eq("id", decoded)
+      .maybeSingle();
+    return data;
+  }
+
+  // 2. Procura por slug (PT) ou slug_en (EN)
+  const { data: bySlug } = await supabase
     .from("campos")
     .select("*")
-    .eq("id", id)
+    .or(`slug.eq.${decoded},slug_en.eq.${decoded}`)
     .maybeSingle();
-  return data;
+
+  if (bySlug) return bySlug;
+
+  // 3. Fallback: caso algum campo ainda não tenha coluna slug preenchida na BD
+  const { data: todos } = await supabase
+    .from("campos")
+    .select("*")
+    .eq("ativo", true);
+
+  if (Array.isArray(todos)) {
+    return (
+      todos.find(
+        (c: any) =>
+          slugifyTexto(c.nome) === decoded ||
+          slugifyTexto(c.nome_en) === decoded
+      ) || null
+    );
+  }
+
+  return null;
 }
 
 function pareceMorada(texto: string): boolean {
   const t = texto.trim();
   if (!t) return true;
-  // Deteta números de porta, códigos postais ou prefixos de rua
   return (
     /\d/.test(t) ||
     /^(rua|av\.?|avenida|estrada|travessa|largo|praça|praca|road|street|st\.?|ave\.?)\b/i.test(
@@ -61,7 +97,6 @@ function extrairCidade(
       .map((p) => p.split("(")[0].trim())
       .filter((p) => p.length > 2 && !pareceMorada(p));
     if (partes.length > 0) {
-      // A última parte limpa costuma ser a cidade/região (ex: "154 Main Road, Sea Point, Cidade do Cabo" -> "Cidade do Cabo")
       return partes[partes.length - 1];
     }
   }
@@ -118,6 +153,10 @@ export async function generateMetadata({
       robots: { index: false, follow: false },
     };
   }
+
+  const slugPt = getCampoSlug(campo, "pt");
+  const slugEn = getCampoSlug(campo, "en");
+  const slugAtual = isEn ? slugEn : slugPt;
 
   const nomeCampo = isEn && campo.nome_en ? campo.nome_en : campo.nome;
   const catCampo =
@@ -183,6 +222,7 @@ export async function generateMetadata({
     : [
         `campos de férias em ${cidade}`,
         `campo de férias ${cidade}`,
+        `colónia de férias ${cidade}`,
         `campos de férias de ${temporada.toLowerCase()} em ${cidade}`,
         `campos de férias ${catCampo.toLowerCase()} ${cidade}`,
         ...(distrito
@@ -196,7 +236,7 @@ export async function generateMetadata({
         nomeCampo,
       ];
 
-  const canonicalUrl = `https://www.hellocamp.pt/${lang}/campo/${id}`;
+  const canonicalUrl = `https://www.hellocamp.pt/${lang}/campo/${slugAtual}`;
   const ogImage = campo.imagem?.startsWith("http")
     ? campo.imagem
     : "https://www.hellocamp.pt/og-image.jpg";
@@ -208,8 +248,9 @@ export async function generateMetadata({
     alternates: {
       canonical: canonicalUrl,
       languages: {
-        "pt-PT": `https://www.hellocamp.pt/pt/campo/${id}`,
-        "en-US": `https://www.hellocamp.pt/en/campo/${id}`,
+        "pt-PT": `https://www.hellocamp.pt/pt/campo/${slugPt}`,
+        "en-US": `https://www.hellocamp.pt/en/campo/${slugEn}`,
+        "x-default": `https://www.hellocamp.pt/pt/campo/${slugPt}`,
       },
     },
     openGraph: {
@@ -219,6 +260,7 @@ export async function generateMetadata({
       siteName: "HelloCamp",
       type: "website",
       locale: isEn ? "en_US" : "pt_PT",
+      alternateLocale: isEn ? ["pt_PT"] : ["en_US"],
       images: [{ url: ogImage, width: 1200, height: 630, alt: nomeCampo }],
     },
     twitter: {
@@ -229,7 +271,12 @@ export async function generateMetadata({
     },
     robots:
       campo.ativo === true
-        ? { index: true, follow: true }
+        ? {
+            index: true,
+            follow: true,
+            "max-image-preview": "large",
+            "max-snippet": -1,
+          }
         : { index: false, follow: false },
   };
 }
@@ -243,17 +290,10 @@ export default async function DetalhesDoCampo({
   const { lang, id } = await params;
   const isEn = lang === "en";
 
-  const [dict, campo, reviewsRes] = await Promise.all([
+  const [dict, campo] = await Promise.all([
     getDictionary(lang as "pt" | "en"),
     getCampoLive(id),
-    supabase
-      .from("reviews")
-      .select("*")
-      .eq("campo_id", id)
-      .order("created_at", { ascending: false }),
   ]);
-
-  const reviews = reviewsRes.data || [];
 
   if (!campo) {
     return (
@@ -274,6 +314,14 @@ export default async function DetalhesDoCampo({
     );
   }
 
+  // Redirecionamento permanente (308) de UUID ou slug desatualizado para o URL limpo com o nome do campo
+  const slugCanonica = getCampoSlug(campo, lang);
+  const paramAtual = decodeURIComponent(id).trim();
+  if (slugCanonica && paramAtual !== slugCanonica) {
+    permanentRedirect(`/${lang}/campo/${slugCanonica}`);
+  }
+
+  // Regista visualização usando sempre o UUID real (campo.id)
   if (campo.id && campo.organizador_id) {
     supabase
       .rpc("registar_visualizacao_campo", {
@@ -283,7 +331,12 @@ export default async function DetalhesDoCampo({
       .then();
   }
 
-  const [orgRes, resParceiro, resSemelhantes] = await Promise.all([
+  const [reviewsRes, orgRes, resParceiro, resSemelhantes] = await Promise.all([
+    supabase
+      .from("reviews")
+      .select("*")
+      .eq("campo_id", campo.id)
+      .order("created_at", { ascending: false }),
     campo.organizador_id
       ? supabase
           .from("perfis")
@@ -294,7 +347,7 @@ export default async function DetalhesDoCampo({
     campo.organizador_id
       ? supabase
           .from("campos")
-          .select('id, nome, nome_en, imagem, "Distrito", local, preco')
+          .select('id, slug, slug_en, nome, nome_en, imagem, "Distrito", local, preco')
           .eq("organizador_id", campo.organizador_id)
           .eq("ativo", true)
           .neq("id", campo.id)
@@ -303,7 +356,7 @@ export default async function DetalhesDoCampo({
     campo.categoria
       ? supabase
           .from("campos")
-          .select('id, nome, nome_en, imagem, "Distrito", local, preco')
+          .select('id, slug, slug_en, nome, nome_en, imagem, "Distrito", local, preco')
           .eq("categoria", campo.categoria)
           .eq("ativo", true)
           .neq("id", campo.id)
@@ -311,6 +364,7 @@ export default async function DetalhesDoCampo({
       : Promise.resolve({ data: [] }),
   ]);
 
+  const reviews = reviewsRes.data || [];
   const parceiroInfo = orgRes.data;
   const outrosDoParceiro = resParceiro.data || [];
   const semelhantes = resSemelhantes.data || [];
@@ -323,7 +377,6 @@ export default async function DetalhesDoCampo({
       ? campo.categoria_en
       : campo.categoria || (isEn ? "Holiday Camp" : "Campo de Férias");
 
-  // Distrito limpo apenas para o breadcrumb e link /distrito/[Distrito]
   const distritoReal = extrairDistritoLimpo(campo.Distrito || campo.distrito);
   const distritoVisivel = extrairDistritoLimpo(
     isEn && campo.Distrito_en ? campo.Distrito_en : distritoReal
@@ -357,7 +410,7 @@ export default async function DetalhesDoCampo({
   const totalAvaliacoes = Number(campo.total_reviews) || 0;
 
   const baseUrl = "https://www.hellocamp.pt";
-  const campoUrlCompleto = `${baseUrl}/${lang}/campo/${campo.id}`;
+  const campoUrlCompleto = `${baseUrl}/${lang}/campo/${slugCanonica}`;
   const calendario = campo.calendario_funcionamento || {
     data_inicio: "",
     data_fim: "",
@@ -414,6 +467,12 @@ export default async function DetalhesDoCampo({
           q: `Does ${nomeCampo} include accommodation or is it a day camp?`,
           a: alojamentoCampo || "Day camp (no overnight stay included).",
         },
+        {
+          q: `Where does ${nomeCampo} take place and how is supervision handled?`,
+          a: `Located at ${localCampo}. Supervision ratio: ${
+            racioCampo || "Qualified monitors accompanying participants 100% of the time"
+          }.`,
+        },
       ]
     : [
         {
@@ -437,9 +496,14 @@ export default async function DetalhesDoCampo({
           q: `O programa em ${cidadeSeo} é em regime residencial ou externato?`,
           a: alojamentoCampo || "Regime de externato (diurno, sem dormida).",
         },
+        {
+          q: `Onde decorre o campo e como funciona o acompanhamento dos monitores?`,
+          a: `Localização: ${localCampo}. Acompanhamento: ${
+            racioCampo || "Equipa de monitores credenciados em permanência"
+          }.`,
+        },
       ];
 
-  // BreadcrumbList Schema dinâmico (só inclui Distrito se existir um distrito válido)
   const breadcrumbItems: any[] = [
     {
       "@type": "ListItem",
@@ -471,87 +535,96 @@ export default async function DetalhesDoCampo({
     item: campoUrlCompleto,
   });
 
-  const breadcrumbSchema = {
+  const structuredDataGraph = {
     "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: breadcrumbItems,
-  };
-
-  const eventSchema = {
-    "@context": "https://schema.org",
-    "@type": "Event",
-    name: nomeCampo,
-    description: descCampo
-      ? descCampo.replace(/\s+/g, " ").trim().slice(0, 300)
-      : nomeCampo,
-    startDate: dataMaisCedo,
-    ...(calendario.data_fim ? { endDate: calendario.data_fim } : {}),
-    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-    eventStatus: "https://schema.org/EventScheduled",
-    image: [heroImgUrl, ...galeriaValida.slice(0, 3)],
-    location: {
-      "@type": "Place",
-      name: localCampo,
-      address: {
-        "@type": "PostalAddress",
-        addressLocality: cidadeSeo,
-        addressRegion: distritoVisivel || cidadeSeo,
-        addressCountry: paisReal,
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: breadcrumbItems,
       },
-    },
-    organizer: {
-      "@type": "Organization",
-      name: nomeExibicaoParceiro,
-      url: campo.organizador_id
-        ? `${baseUrl}/${lang}/parceiro/${campo.organizador_id}`
-        : baseUrl,
-    },
-    offers: {
-      "@type": "Offer",
-      url: campoUrlCompleto,
-      price: precoMinimo,
-      priceCurrency: "EUR",
-      availability: "https://schema.org/InStock",
-    },
-    ...(totalAvaliacoes > 0 && scoreAvaliacoes > 0
-      ? {
-          aggregateRating: {
-            "@type": "AggregateRating",
-            ratingValue: scoreAvaliacoes.toFixed(1),
-            reviewCount: totalAvaliacoes,
-            bestRating: "5",
-            worstRating: "1",
+      {
+        "@type": "Event",
+        "@id": `${campoUrlCompleto}#event`,
+        name: nomeCampo,
+        description: descCampo
+          ? descCampo.replace(/\s+/g, " ").trim().slice(0, 320)
+          : nomeCampo,
+        startDate: dataMaisCedo,
+        ...(calendario.data_fim ? { endDate: calendario.data_fim } : {}),
+        eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+        eventStatus: "https://schema.org/EventScheduled",
+        typicalAgeRange: `${campo.idade_min || 6}-${campo.idade_max || 16}`,
+        inLanguage: isEn ? "en" : "pt",
+        image: [heroImgUrl, ...galeriaValida.slice(0, 4)],
+        location: {
+          "@type": "Place",
+          name: localCampo,
+          address: {
+            "@type": "PostalAddress",
+            streetAddress: localCampo,
+            addressLocality: cidadeSeo,
+            addressRegion: distritoVisivel || cidadeSeo,
+            addressCountry: paisReal,
           },
-        }
-      : {}),
-  };
-
-  const faqSchema = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: faqsCampo.map((f) => ({
-      "@type": "Question",
-      name: f.q,
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: f.a,
+          ...(campo.latitude && campo.longitude
+            ? {
+                geo: {
+                  "@type": "GeoCoordinates",
+                  latitude: Number(campo.latitude),
+                  longitude: Number(campo.longitude),
+                },
+              }
+            : {}),
+        },
+        organizer: {
+          "@type": "Organization",
+          name: nomeExibicaoParceiro,
+          url: campo.organizador_id
+            ? `${baseUrl}/${lang}/parceiro/${campo.organizador_id}`
+            : baseUrl,
+        },
+        offers: {
+          "@type": "Offer",
+          url: campoUrlCompleto,
+          price: precoMinimo,
+          priceCurrency: "EUR",
+          availability: "https://schema.org/InStock",
+          validFrom: todayISO,
+        },
+        ...(totalAvaliacoes > 0 && scoreAvaliacoes > 0
+          ? {
+              aggregateRating: {
+                "@type": "AggregateRating",
+                ratingValue: scoreAvaliacoes.toFixed(1),
+                reviewCount: totalAvaliacoes,
+                bestRating: "5",
+                worstRating: "1",
+              },
+            }
+          : {}),
       },
-    })),
+      {
+        "@type": "FAQPage",
+        "@id": `${campoUrlCompleto}#faq`,
+        mainEntity: faqsCampo.map((f) => ({
+          "@type": "Question",
+          name: f.q,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: f.a,
+          },
+        })),
+      },
+    ],
   };
 
   return (
     <main className="min-h-screen bg-slate-50 font-sans text-slate-900 pb-24">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(eventSchema) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredDataGraph),
+        }}
       />
 
       {/* HERO CONTIDO + GALERIA ESTILO AIRBNB */}
@@ -805,6 +878,11 @@ export default async function DetalhesDoCampo({
 
                 <div className="w-full h-64 md:h-80 bg-slate-100 rounded-md mb-6 overflow-hidden border border-slate-200 relative">
                   <iframe
+                    title={
+                      isEn
+                        ? `Map of ${nomeCampo}`
+                        : `Mapa de localização de ${nomeCampo}`
+                    }
                     width="100%"
                     height="100%"
                     frameBorder="0"
@@ -958,16 +1036,17 @@ export default async function DetalhesDoCampo({
                       const cImg = c.imagem?.startsWith("http")
                         ? c.imagem
                         : "/og-image.jpg";
+                      const cNome = isEn && c.nome_en ? c.nome_en : c.nome;
                       return (
                         <Link
                           key={c.id}
-                          href={`/${lang}/campo/${c.id}`}
+                          href={getCampoUrl(c, lang)}
                           className="group flex flex-col gap-2 rounded-md bg-slate-50 p-2.5 border border-slate-200 hover:border-[#0E3A68] transition-colors no-underline"
                         >
                           <div className="w-full aspect-[4/3] rounded-sm overflow-hidden bg-slate-200 relative">
                             <img
                               src={cImg}
-                              alt={c.nome}
+                              alt={cNome}
                               className="w-full h-full object-cover"
                             />
                           </div>
@@ -976,7 +1055,7 @@ export default async function DetalhesDoCampo({
                               {extrairDistritoLimpo(c.Distrito) || c.local}
                             </p>
                             <h3 className="text-sm font-black text-slate-900 leading-tight line-clamp-2 group-hover:text-[#0E3A68]">
-                              {isEn && c.nome_en ? c.nome_en : c.nome}
+                              {cNome}
                             </h3>
                           </div>
                         </Link>
@@ -1007,16 +1086,17 @@ export default async function DetalhesDoCampo({
                       const cImg = c.imagem?.startsWith("http")
                         ? c.imagem
                         : "/og-image.jpg";
+                      const cNome = isEn && c.nome_en ? c.nome_en : c.nome;
                       return (
                         <Link
                           key={c.id}
-                          href={`/${lang}/campo/${c.id}`}
+                          href={getCampoUrl(c, lang)}
                           className="group flex flex-col gap-2 rounded-md bg-slate-50 p-2.5 border border-slate-200 hover:border-[#0E3A68] transition-colors no-underline"
                         >
                           <div className="w-full aspect-[4/3] rounded-sm overflow-hidden bg-slate-200 relative">
                             <img
                               src={cImg}
-                              alt={c.nome}
+                              alt={cNome}
                               className="w-full h-full object-cover"
                             />
                           </div>
@@ -1025,7 +1105,7 @@ export default async function DetalhesDoCampo({
                               {extrairDistritoLimpo(c.Distrito) || c.local}
                             </p>
                             <h3 className="text-sm font-black text-slate-900 leading-tight line-clamp-2 group-hover:text-[#0E3A68]">
-                              {isEn && c.nome_en ? c.nome_en : c.nome}
+                              {cNome}
                             </h3>
                           </div>
                         </Link>
