@@ -27,7 +27,6 @@ async function getCampoLive(slugOrId: string) {
   noStore();
   const decoded = decodeURIComponent(slugOrId).trim();
 
-  // 1. Se for UUID, procura diretamente por id
   if (UUID_REGEX.test(decoded)) {
     const { data } = await supabase
       .from("campos")
@@ -37,7 +36,6 @@ async function getCampoLive(slugOrId: string) {
     return data;
   }
 
-  // 2. Procura por slug (PT) ou slug_en (EN)
   const { data: bySlug } = await supabase
     .from("campos")
     .select("*")
@@ -46,7 +44,6 @@ async function getCampoLive(slugOrId: string) {
 
   if (bySlug) return bySlug;
 
-  // 3. Fallback: caso algum campo ainda não tenha coluna slug preenchida na BD
   const { data: todos } = await supabase
     .from("campos")
     .select("*")
@@ -107,18 +104,49 @@ function detetarTemporadaCampo(
   nome: string,
   desc: string,
   isEn: boolean
-): string {
+): { label: string; slug: string } {
   const t = `${nome} ${desc}`.toLowerCase();
-  if (t.includes("natal") || t.includes("christmas")) {
-    return isEn ? "Christmas" : "Natal";
+  if (t.includes("natal") || t.includes("christmas") || t.includes("dezembro")) {
+    return { label: isEn ? "Christmas" : "Natal", slug: "natal" };
   }
-  if (t.includes("páscoa") || t.includes("pascoa") || t.includes("easter")) {
-    return isEn ? "Easter" : "Páscoa";
+  if (
+    t.includes("páscoa") ||
+    t.includes("pascoa") ||
+    t.includes("easter") ||
+    t.includes("abril")
+  ) {
+    return { label: isEn ? "Easter" : "Páscoa", slug: "pascoa" };
   }
   if (t.includes("carnaval") || t.includes("carnival")) {
-    return isEn ? "Carnival" : "Carnaval";
+    return { label: isEn ? "Carnival" : "Carnaval", slug: "carnaval" };
   }
-  return isEn ? "Summer" : "Verão";
+  return { label: isEn ? "Summer" : "Verão", slug: "verao" };
+}
+
+function detetarRegimeCampo(alojamento?: string | null, desc?: string | null) {
+  const t = `${alojamento || ""} ${desc || ""}`.toLowerCase();
+  const isResidencial =
+    t.includes("residencial") ||
+    t.includes("dormida") ||
+    t.includes("alojamento inclu") ||
+    t.includes("pensão completa") ||
+    t.includes("pensao completa") ||
+    t.includes("residential") ||
+    t.includes("overnight") ||
+    t.includes("full board") ||
+    t.includes("residence");
+
+  const isExternato =
+    t.includes("externato") ||
+    t.includes("sem alojamento") ||
+    t.includes("sem dormida") ||
+    t.includes("diurno") ||
+    t.includes("day camp") ||
+    t.includes("without accommodation");
+
+  if (isResidencial && isExternato) return "misto";
+  if (isResidencial) return "residencial";
+  return "externato";
 }
 
 function calcularPrecoMinimo(campo: any): number {
@@ -130,9 +158,23 @@ function calcularPrecoMinimo(campo: any): number {
         ? p.variantes.map((v: any) => Math.max(0, Number(v.preco) || 0))
         : []
     );
-    if (todos.length > 0) preco = Math.min(...todos);
+    const positivos = todos.filter((v: number) => v > 0);
+    if (positivos.length > 0) preco = Math.min(...positivos);
   }
   return preco;
+}
+
+function obterImagemCapaValida(campo: any): string {
+  if (typeof campo?.imagem === "string" && campo.imagem.startsWith("http")) {
+    return campo.imagem;
+  }
+  if (Array.isArray(campo?.galeria)) {
+    const primeiraGaleria = campo.galeria.find(
+      (u: any) => typeof u === "string" && u.startsWith("http")
+    );
+    if (primeiraGaleria) return primeiraGaleria;
+  }
+  return "https://www.hellocamp.pt/og-image.jpg";
 }
 
 export async function generateMetadata({
@@ -172,23 +214,37 @@ export async function generateMetadata({
     isEn && campo.pais_en
       ? campo.pais_en
       : campo.Pais || campo.pais || "Portugal";
-  const cidade = extrairCidade(
-    isEn && campo.local_en ? campo.local_en : campo.local,
-    distrito,
-    pais
-  );
+  const localRaw =
+    (isEn && campo.local_en ? campo.local_en : campo.local) || "";
+  const cidade = extrairCidade(localRaw, distrito, pais);
   const descRaw =
     (isEn && campo.descricao_en ? campo.descricao_en : campo.descricao) || "";
+  const alojRaw =
+    (isEn && campo.alojamento_en ? campo.alojamento_en : campo.alojamento) ||
+    "";
   const temporada = detetarTemporadaCampo(nomeCampo, descRaw, isEn);
+  const regime = detetarRegimeCampo(alojRaw, descRaw);
   const precoMin = calcularPrecoMinimo(campo);
   const idades =
     (isEn && campo.idade_en ? campo.idade_en : campo.idade) ||
-    `${campo.idade_min || 6}-${campo.idade_max || 16} ${isEn ? "yrs" : "anos"}`;
+    `${campo.idade_min || 6}-${campo.idade_max || 17} ${isEn ? "yrs" : "anos"}`;
+
+  const regimeLabel = isEn
+    ? regime === "residencial"
+      ? "Residential Camp"
+      : regime === "misto"
+      ? "Residential & Day Camp"
+      : "Day Camp"
+    : regime === "residencial"
+    ? "Colónia Residencial"
+    : regime === "misto"
+    ? "Residencial e Externato"
+    : "Campo de Férias";
 
   const temLocalNoNome = nomeCampo.toLowerCase().includes(cidade.toLowerCase());
   const title = isEn
-    ? `${nomeCampo}${!temLocalNoNome ? ` in ${cidade}` : ""} | ${catCampo} Camp | HelloCamp`
-    : `${nomeCampo}${!temLocalNoNome ? ` em ${cidade}` : ""} | Campo de Férias ${catCampo} | HelloCamp`;
+    ? `${nomeCampo}${!temLocalNoNome ? ` in ${cidade}` : ""} | ${catCampo} & ${regimeLabel} | HelloCamp`
+    : `${nomeCampo}${!temLocalNoNome ? ` em ${cidade}` : ""} | ${regimeLabel} de ${catCampo} | HelloCamp`;
 
   const precoTxt =
     precoMin > 0
@@ -200,46 +256,51 @@ export async function generateMetadata({
     .replace(/🔥|•|\*\*/g, "")
     .replace(/\s+/g, " ")
     .trim();
-  const description =
-    (isEn
-      ? `${nomeCampo} in ${cidade}, ${pais} (${idades}). ${precoTxt} ${resumoLimpo}`
-      : `${nomeCampo} em ${cidade}${
-          distrito && distrito !== cidade ? `, ${distrito}` : ""
-        } (${idades}). ${precoTxt} ${resumoLimpo}`
-    ).slice(0, 158) + "...";
 
+  const baseDesc = isEn
+    ? `${nomeCampo} in ${cidade}, ${pais} (${idades}) — ${regimeLabel}. ${precoTxt} ${resumoLimpo}`
+    : `${nomeCampo} em ${cidade}${
+        distrito && distrito !== cidade ? `, ${distrito}` : ""
+      } (${idades}) — ${regimeLabel}. ${precoTxt} ${resumoLimpo}`;
+
+  const description =
+    baseDesc.length > 158 ? baseDesc.slice(0, 155).trim() + "..." : baseDesc;
+
+  // Keywords abrangentes (cauda curta + cauda longa + sinónimos de pesquisa)
   const keywords = isEn
     ? [
+        `holiday camps in ${pais}`,
+        `summer camps in ${cidade}`,
         `${catCampo.toLowerCase()} camp in ${cidade}`,
-        `holiday camps in ${cidade}`,
-        `${temporada.toLowerCase()} camp ${cidade}`,
-        `kids camps in ${distrito || pais}`,
-        `youth camps ${pais}`,
+        `${temporada.label.toLowerCase()} camps ${pais}`,
+        `${regimeLabel.toLowerCase()} ${cidade}`,
+        `kids and teen camps ${distrito || pais} ${idades}`,
+        `youth holiday programs ${cidade}`,
         nomeCampo,
-        `children holiday programs ${cidade} ${idades}`,
-        "book holiday camp online portugal",
+        "book holiday camp online",
       ]
     : [
+        `campos de férias em ${pais}`,
         `campos de férias em ${cidade}`,
-        `campo de férias ${cidade}`,
         `colónia de férias ${cidade}`,
-        `campos de férias de ${temporada.toLowerCase()} em ${cidade}`,
-        `campos de férias ${catCampo.toLowerCase()} ${cidade}`,
+        `campos de férias de ${temporada.label.toLowerCase()} em ${pais}`,
+        `campos de férias de ${temporada.label.toLowerCase()} em ${cidade}`,
+        `campos de férias de ${catCampo.toLowerCase()} em ${cidade}`,
+        `${regimeLabel.toLowerCase()} ${cidade}`,
         ...(distrito
           ? [
               `campos de férias em ${distrito}`,
               `férias escolares ${distrito}`,
+              `colónias de férias ${distrito}`,
             ]
           : []),
         `atl férias ${cidade}`,
-        `atividades para jovens ${idades} em ${cidade}`,
+        `atividades de férias para jovens ${idades}`,
         nomeCampo,
       ];
 
   const canonicalUrl = `https://www.hellocamp.pt/${lang}/campo/${slugAtual}`;
-  const ogImage = campo.imagem?.startsWith("http")
-    ? campo.imagem
-    : "https://www.hellocamp.pt/og-image.jpg";
+  const ogImage = obterImagemCapaValida(campo);
 
   return {
     title,
@@ -261,7 +322,14 @@ export async function generateMetadata({
       type: "website",
       locale: isEn ? "en_US" : "pt_PT",
       alternateLocale: isEn ? ["pt_PT"] : ["en_US"],
-      images: [{ url: ogImage, width: 1200, height: 630, alt: nomeCampo }],
+      images: [
+        {
+          url: ogImage,
+          width: 1200,
+          height: 630,
+          alt: `${nomeCampo} — ${cidade}, ${pais}`,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
@@ -276,6 +344,7 @@ export async function generateMetadata({
             follow: true,
             "max-image-preview": "large",
             "max-snippet": -1,
+            "max-video-preview": -1,
           }
         : { index: false, follow: false },
   };
@@ -314,14 +383,13 @@ export default async function DetalhesDoCampo({
     );
   }
 
-  // Redirecionamento permanente (308) de UUID ou slug desatualizado para o URL limpo com o nome do campo
+  // Redirecionamento 308 para URL canónico com o nome do campo
   const slugCanonica = getCampoSlug(campo, lang);
   const paramAtual = decodeURIComponent(id).trim();
   if (slugCanonica && paramAtual !== slugCanonica) {
     permanentRedirect(`/${lang}/campo/${slugCanonica}`);
   }
 
-  // Regista visualização usando sempre o UUID real (campo.id)
   if (campo.id && campo.organizador_id) {
     supabase
       .rpc("registar_visualizacao_campo", {
@@ -347,7 +415,9 @@ export default async function DetalhesDoCampo({
     campo.organizador_id
       ? supabase
           .from("campos")
-          .select('id, slug, slug_en, nome, nome_en, imagem, "Distrito", local, preco')
+          .select(
+            'id, slug, slug_en, nome, nome_en, imagem, galeria, "Distrito", local, preco'
+          )
           .eq("organizador_id", campo.organizador_id)
           .eq("ativo", true)
           .neq("id", campo.id)
@@ -356,7 +426,9 @@ export default async function DetalhesDoCampo({
     campo.categoria
       ? supabase
           .from("campos")
-          .select('id, slug, slug_en, nome, nome_en, imagem, "Distrito", local, preco')
+          .select(
+            'id, slug, slug_en, nome, nome_en, imagem, galeria, "Distrito", local, preco'
+          )
           .eq("categoria", campo.categoria)
           .eq("ativo", true)
           .neq("id", campo.id)
@@ -391,6 +463,8 @@ export default async function DetalhesDoCampo({
       : campo.local || distritoVisivel || paisVisivel;
 
   const cidadeSeo = extrairCidade(localCampo, distritoVisivel, paisVisivel);
+  const temporada = detetarTemporadaCampo(nomeCampo, descCampo || "", isEn);
+  const regime = detetarRegimeCampo(campo.alojamento, descCampo);
 
   const racioCampo =
     isEn && campo.racio_monitores_en
@@ -420,9 +494,7 @@ export default async function DetalhesDoCampo({
   const dataMaisCedo = calendario.data_inicio || campo.data_inicio || todayISO;
   const precoMinimo = calcularPrecoMinimo(campo);
 
-  const heroImgUrl = campo.imagem?.startsWith("http")
-    ? campo.imagem
-    : "/og-image.jpg";
+  const heroImgUrl = obterImagemCapaValida(campo);
 
   const galeriaValida: string[] = Array.isArray(campo.galeria)
     ? campo.galeria.filter(
@@ -443,63 +515,115 @@ export default async function DetalhesDoCampo({
       : parceiroInfo.descricao || parceiroInfo.biografia_empresa || ""
     : "";
 
+  const idadesTexto =
+    (isEn && campo.idade_en ? campo.idade_en : campo.idade) ||
+    `${campo.idade_min || 6} ${isEn ? "to" : "aos"} ${campo.idade_max || 17} ${
+      isEn ? "years" : "anos"
+    }`;
+
+  // Links semânticos internos para captar pesquisas abrangentes do Google
+  const catSlug = slugifyTexto(campo.categoria || "campos-de-ferias");
+  const cidadeSlug = slugifyTexto(cidadeSeo);
+  const paisSlug = slugifyTexto(paisReal);
+
+  const linksDescobertaAbrangente = isEn
+    ? [
+        {
+          href: `/en/campos-de-ferias/${cidadeSlug}`,
+          label: `Holiday Camps in ${cidadeSeo}`,
+        },
+        {
+          href: `/en/${catSlug}/${paisSlug}`,
+          label: `${catCampo} Camps in ${paisVisivel}`,
+        },
+        {
+          href: `/en/${temporada.slug}`,
+          label: `${temporada.label} Holiday Camps`,
+        },
+        {
+          href: `/en/pesquisa?pais=${encodeURIComponent(paisReal)}`,
+          label: `All Camps in ${paisVisivel}`,
+        },
+      ]
+    : [
+        {
+          href: `/pt/campos-de-ferias/${cidadeSlug}`,
+          label: `Campos de Férias em ${cidadeSeo}`,
+        },
+        {
+          href: `/pt/${catSlug}/${paisSlug}`,
+          label: `Campos de Férias de ${catCampo} em ${paisVisivel}`,
+        },
+        {
+          href: `/pt/${temporada.slug}`,
+          label: `Campos de Férias de ${temporada.label}`,
+        },
+        {
+          href: `/pt/pesquisa?pais=${encodeURIComponent(paisReal)}`,
+          label: `Todos os Campos em ${paisVisivel}`,
+        },
+      ];
+
   const faqsCampo = isEn
     ? [
         {
           q: `What age group is ${nomeCampo} designed for?`,
-          a: `This ${catCampo.toLowerCase()} camp in ${cidadeSeo} is designed for children and youth aged ${
-            campo.idade_en ||
-            campo.idade ||
-            `${campo.idade_min || 6} to ${campo.idade_max || 16} years`
-          }.`,
+          a: `This ${catCampo.toLowerCase()} camp in ${cidadeSeo} (${paisVisivel}) is designed for children and teens aged ${idadesTexto}.`,
         },
         {
           q: `What is the starting price and what is included?`,
           a: `${
             precoMinimo > 0
               ? `Prices start from €${precoMinimo}.`
-              : "Check available packages on this page."
+              : "Check available packages and dates on this page."
           } Meals: ${alimentacaoCampo || "Check details"}. Insurance: ${
             seguroCampo || "Included"
           }.`,
         },
         {
           q: `Does ${nomeCampo} include accommodation or is it a day camp?`,
-          a: alojamentoCampo || "Day camp (no overnight stay included).",
+          a:
+            alojamentoCampo ||
+            (regime === "residencial"
+              ? "Residential camp with accommodation included."
+              : "Day camp (no overnight stay included)."),
         },
         {
           q: `Where does ${nomeCampo} take place and how is supervision handled?`,
-          a: `Located at ${localCampo}. Supervision ratio: ${
-            racioCampo || "Qualified monitors accompanying participants 100% of the time"
+          a: `Located at ${localCampo}. Supervision: ${
+            racioCampo ||
+            "Qualified instructors and monitors accompanying participants throughout the programme"
           }.`,
         },
       ]
     : [
         {
           q: `Para que idades é indicado o programa ${nomeCampo}?`,
-          a: `Este campo de férias de ${catCampo.toLowerCase()} em ${cidadeSeo} destina-se a participantes dos ${
-            campo.idade ||
-            `${campo.idade_min || 6} aos ${campo.idade_max || 16} anos`
-          }.`,
+          a: `Este campo de férias de ${catCampo.toLowerCase()} em ${cidadeSeo} (${paisVisivel}) destina-se a crianças e jovens dos ${idadesTexto}.`,
         },
         {
           q: `Qual o preço e o que está incluído na inscrição?`,
           a: `${
             precoMinimo > 0
               ? `Os valores começam desde ${precoMinimo}€.`
-              : "Consulte os pacotes disponíveis nesta página."
+              : "Consulte os pacotes e datas disponíveis nesta página."
           } Alimentação: ${alimentacaoCampo || "Sob consulta"}. Seguro: ${
             seguroCampo || "Incluído"
           }.`,
         },
         {
-          q: `O programa em ${cidadeSeo} é em regime residencial ou externato?`,
-          a: alojamentoCampo || "Regime de externato (diurno, sem dormida).",
+          q: `O programa em ${cidadeSeo} é em regime residencial (com dormida) ou externato?`,
+          a:
+            alojamentoCampo ||
+            (regime === "residencial"
+              ? "Regime residencial com alojamento e pensão incluídos."
+              : "Regime de externato (diurno, sem dormida)."),
         },
         {
           q: `Onde decorre o campo e como funciona o acompanhamento dos monitores?`,
           a: `Localização: ${localCampo}. Acompanhamento: ${
-            racioCampo || "Equipa de monitores credenciados em permanência"
+            racioCampo ||
+            "Equipa de monitores e instrutores credenciados em permanência"
           }.`,
         },
       ];
@@ -553,7 +677,7 @@ export default async function DetalhesDoCampo({
         ...(calendario.data_fim ? { endDate: calendario.data_fim } : {}),
         eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
         eventStatus: "https://schema.org/EventScheduled",
-        typicalAgeRange: `${campo.idade_min || 6}-${campo.idade_max || 16}`,
+        typicalAgeRange: `${campo.idade_min || 6}-${campo.idade_max || 17}`,
         inLanguage: isEn ? "en" : "pt",
         image: [heroImgUrl, ...galeriaValida.slice(0, 4)],
         location: {
@@ -697,11 +821,22 @@ export default async function DetalhesDoCampo({
                   : "Novo"}{" "}
                 ({totalAvaliacoes})
               </span>
-              {campo.idade && (
-                <span className="text-xs font-black bg-slate-100 border border-slate-200 text-slate-700 px-2.5 py-0.5 rounded-sm">
-                  👶 {isEn && campo.idade_en ? campo.idade_en : campo.idade}
-                </span>
-              )}
+              <span className="text-xs font-black bg-slate-100 border border-slate-200 text-slate-700 px-2.5 py-0.5 rounded-sm">
+                👶 {idadesTexto}
+              </span>
+              <span className="text-xs font-black bg-blue-50 border border-blue-200 text-[#0E3A68] px-2.5 py-0.5 rounded-sm">
+                {regime === "residencial"
+                  ? isEn
+                    ? "🏕️ Residential"
+                    : "🏕️ Residencial"
+                  : regime === "misto"
+                  ? isEn
+                    ? "🏕️ Residential & Day"
+                    : "🏕️ Residencial / Externato"
+                  : isEn
+                  ? "☀️ Day Camp"
+                  : "☀️ Externato"}
+              </span>
             </div>
 
             <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-slate-900 leading-tight m-0 tracking-tight">
@@ -712,7 +847,7 @@ export default async function DetalhesDoCampo({
           <GaleriaAirbnb
             capa={heroImgUrl}
             galeria={galeriaValida}
-            nomeCampo={nomeCampo}
+            nomeCampo={`${nomeCampo} — ${cidadeSeo}`}
             isEn={isEn}
           />
         </div>
@@ -1033,9 +1168,7 @@ export default async function DetalhesDoCampo({
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                     {outrosDoParceiro.map((c: any) => {
-                      const cImg = c.imagem?.startsWith("http")
-                        ? c.imagem
-                        : "/og-image.jpg";
+                      const cImg = obterImagemCapaValida(c);
                       const cNome = isEn && c.nome_en ? c.nome_en : c.nome;
                       return (
                         <Link
@@ -1083,9 +1216,7 @@ export default async function DetalhesDoCampo({
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                     {semelhantes.map((c: any) => {
-                      const cImg = c.imagem?.startsWith("http")
-                        ? c.imagem
-                        : "/og-image.jpg";
+                      const cImg = obterImagemCapaValida(c);
                       const cNome = isEn && c.nome_en ? c.nome_en : c.nome;
                       return (
                         <Link
@@ -1115,14 +1246,14 @@ export default async function DetalhesDoCampo({
                 </div>
               )}
 
-              {/* PERGUNTAS FREQUENTES SEO */}
+              {/* PERGUNTAS FREQUENTES SEO + LINKS ABRANGENTES */}
               <section className="bg-white p-6 md:p-8 rounded-md shadow-sm border border-slate-200 relative z-10">
                 <h2 className="text-xl font-black text-slate-900 mb-5">
                   {isEn
                     ? `Frequently Asked Questions — ${nomeCampo}`
                     : `Perguntas Frequentes — ${nomeCampo}`}
                 </h2>
-                <div className="space-y-3">
+                <div className="space-y-3 mb-6">
                   {faqsCampo.map((faq, idx) => (
                     <div
                       key={idx}
@@ -1136,6 +1267,26 @@ export default async function DetalhesDoCampo({
                       </p>
                     </div>
                   ))}
+                </div>
+
+                {/* Malha de Internal Linking para Pesquisas Abrangentes no Google */}
+                <div className="pt-5 border-t border-slate-100">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-3">
+                    {isEn
+                      ? "Explore Related Holiday Camps"
+                      : "Explorar Mais Campos de Férias Relacionados"}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {linksDescobertaAbrangente.map((item, idx) => (
+                      <Link
+                        key={idx}
+                        href={item.href}
+                        className="text-xs font-bold text-[#0E3A68] bg-slate-100 hover:bg-[#0E3A68] hover:text-white px-3 py-1.5 rounded-sm transition-colors no-underline"
+                      >
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
                 </div>
               </section>
 

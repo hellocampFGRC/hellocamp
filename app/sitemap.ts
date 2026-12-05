@@ -16,8 +16,19 @@ function slugify(text: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+function pareceMoradaOuCodigoPostal(texto: string): boolean {
+  const t = texto.trim();
+  if (!t || t.length < 3) return true;
+  return (
+    /\d/.test(t) ||
+    /^(rua|av\.?|avenida|estrada|travessa|largo|praça|praca|road|street|st\.?|ave\.?)\b/i.test(
+      t
+    )
+  );
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // Queries em paralelo com os nomes EXATOS das colunas na BD
+  // Queries em paralelo com slugs dos campos incluídos
   const [
     { data: campos },
     { data: parceiros },
@@ -26,7 +37,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ] = await Promise.all([
     supabase
       .from("campos")
-      .select('id, created_at, categoria, "Distrito", local, pais')
+      .select(
+        'id, slug, slug_en, nome, nome_en, created_at, categoria, "Distrito", local, pais'
+      )
       .eq("ativo", true),
     supabase
       .from("perfis")
@@ -91,18 +104,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  // 3. Páginas Individuais de cada Campo Privado Ativo
+  // 3. Páginas Individuais de cada Campo Privado Ativo (com Slugs Limpos PT/EN)
   if (campos && campos.length > 0) {
     for (const campo of campos) {
       const lastMod = campo.created_at ? new Date(campo.created_at) : now;
-      for (const lang of langs) {
-        addUrl({
-          url: `${BASE_URL}/${lang}/campo/${campo.id}`,
-          lastModified: lastMod,
-          changeFrequency: "weekly",
-          priority: 0.9,
-        });
-      }
+      const slugPt = campo.slug || slugify(campo.nome || "") || campo.id;
+      const slugEn =
+        campo.slug_en || slugify(campo.nome_en || campo.nome || "") || campo.id;
+
+      addUrl({
+        url: `${BASE_URL}/pt/campo/${slugPt}`,
+        lastModified: lastMod,
+        changeFrequency: "weekly",
+        priority: 0.95,
+      });
+
+      addUrl({
+        url: `${BASE_URL}/en/campo/${slugEn}`,
+        lastModified: lastMod,
+        changeFrequency: "weekly",
+        priority: 0.9,
+      });
     }
   }
 
@@ -210,6 +232,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "loures",
     "almada",
     "anadia",
+    "alvados",
     "algarve",
     "faro",
     "coimbra",
@@ -222,16 +245,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "evora",
     "espanha",
     "reino-unido",
+    "italia",
+    "chipre",
     "malta",
   ]);
 
   if (campos && campos.length > 0) {
     campos.forEach((c) => {
-      if (c.Distrito) localizacoesSet.add(slugify(c.Distrito));
+      if (c.Distrito && !pareceMoradaOuCodigoPostal(c.Distrito)) {
+        localizacoesSet.add(slugify(c.Distrito));
+      }
       if (c.local) {
-        const cidadePrincipal = c.local.split(",")[0].split("-")[0].trim();
-        if (cidadePrincipal.length > 2) {
-          localizacoesSet.add(slugify(cidadePrincipal));
+        // Extrai apenas partes limpas (cidades/regiões), ignorando ruas e códigos postais
+        const partesLimpas = c.local
+          .split(",")
+          .map((p: string) => p.split("(")[0].trim())
+          .filter((p: string) => !pareceMoradaOuCodigoPostal(p));
+
+        for (const parte of partesLimpas) {
+          const s = slugify(parte);
+          if (s.length > 2) localizacoesSet.add(s);
         }
       }
       if (c.pais) localizacoesSet.add(slugify(c.pais));
@@ -244,7 +277,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (s) localizacoesSet.add(s);
   });
   concelhosInstSet.forEach((c) => {
-    if (c && c.length > 2) localizacoesSet.add(c);
+    if (c && c.length > 2 && !/\d/.test(c)) localizacoesSet.add(c);
   });
 
   const localizacoesSEO = Array.from(localizacoesSet);
