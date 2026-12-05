@@ -5,6 +5,9 @@ import { supabase } from "@/lib/supabase";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export default function CheckoutPage({
   params,
 }: {
@@ -88,11 +91,24 @@ export default function CheckoutPage({
 
   useEffect(() => {
     const carregarCheckout = async () => {
-      const { data: campoData } = await supabase
-        .from("campos")
-        .select("*")
-        .eq("id", id)
-        .single();
+      const decodedParam = decodeURIComponent(id).trim();
+      let campoData: any = null;
+
+      if (UUID_REGEX.test(decodedParam)) {
+        const { data } = await supabase
+          .from("campos")
+          .select("*")
+          .eq("id", decodedParam)
+          .maybeSingle();
+        campoData = data;
+      } else {
+        const { data } = await supabase
+          .from("campos")
+          .select("*")
+          .or(`slug.eq.${decodedParam},slug_en.eq.${decodedParam}`)
+          .maybeSingle();
+        campoData = data;
+      }
 
       if (!campoData) {
         router.push(`/${lang}/pesquisa`);
@@ -132,7 +148,7 @@ export default function CheckoutPage({
             supabase
               .from("reservas")
               .select("crianca_id, turno_nome, status_pagamento")
-              .eq("campo_id", id)
+              .eq("campo_id", campoData.id)
               .in("status_pagamento", ["Pago", "Sinal Pago"]),
           ]);
 
@@ -189,9 +205,17 @@ export default function CheckoutPage({
     e.preventDefault();
     setSavingChild(true);
     try {
+      const payloadCriancaLimpo = {
+        ...newChild,
+        nif:
+          newChild.nif && newChild.nif.trim() !== ""
+            ? newChild.nif.trim()
+            : null,
+      };
+
       if (isGuest) {
         const guestChild = {
-          ...newChild,
+          ...payloadCriancaLimpo,
           id: `guest_${Date.now()}`,
           isGuestChild: true,
         };
@@ -204,7 +228,7 @@ export default function CheckoutPage({
       } else {
         const { data: created, error } = await supabase
           .from("criancas")
-          .insert([{ ...newChild, cliente_id: user.id }])
+          .insert([{ ...payloadCriancaLimpo, cliente_id: user.id }])
           .select()
           .single();
         if (error) throw error;
@@ -258,8 +282,25 @@ export default function CheckoutPage({
     );
   }
 
-  const isExterna = campo.modalidade_reserva === "link_externo";
-  const perguntasDeTexto = (campo?.perguntas_customizadas || []).filter(
+  // =========================================================================
+  // DETEÇÃO UNIFICADA DE MODALIDADE EXTERNA VS DIRETA
+  // =========================================================================
+  const contratoData = campo?.contrato_dados || {};
+  const modalidadeEfetiva =
+    campo?.modalidade_reserva || contratoData.modalidadeReserva || "direta";
+  const linkExternoEfetivo =
+    campo?.link_externo_reserva || contratoData.linkExternoReserva || "";
+  const isExterna =
+    modalidadeEfetiva === "link_externo" && Boolean(linkExternoEfetivo);
+
+  const rawPerguntasCheckout =
+    isEn &&
+    Array.isArray(campo?.perguntas_customizadas_en) &&
+    campo.perguntas_customizadas_en.length > 0
+      ? campo.perguntas_customizadas_en
+      : campo?.perguntas_customizadas || [];
+
+  const perguntasDeTexto = rawPerguntasCheckout.filter(
     (p: string) => p.startsWith("TEXTO|") || !p.startsWith("ESCOLHA|")
   );
 
@@ -301,7 +342,9 @@ export default function CheckoutPage({
       descontoUrlValor
   );
 
-  const isPagamentoFracionado = campo.tipo_pagamento === "50_sinal";
+  const tipoPagamentoEfetivo =
+    campo?.tipo_pagamento || contratoData.tipoPagamento || "100_total";
+  const isPagamentoFracionado = tipoPagamentoEfetivo === "50_sinal";
   const valorACobrarAgora = isPagamentoFracionado
     ? precoFinalTotal / 2
     : precoFinalTotal;
@@ -369,12 +412,15 @@ export default function CheckoutPage({
               telefone: guestData.telefone,
             },
             campoNome: campo.nome,
-            parceiroEmail: organizador?.email || "info@hellocamp.pt",
+            parceiroEmail:
+              contratoData.emailReservas ||
+              organizador?.email ||
+              "info@hellocamp.pt",
             lang,
           }),
         }).catch(() => {});
 
-        window.location.href = campo.link_externo_reserva;
+        window.location.href = linkExternoEfetivo;
       } else {
         const criancasParaEnviar = selecoesCriancas.map((cId, index) => {
           const c = criancas.find((cr) => cr.id === cId);
@@ -388,12 +434,13 @@ export default function CheckoutPage({
           totalAmount: precoFinalTotal,
           userEmail: isGuest ? guestData.email : user.email,
           lang: lang,
-          campoNome: campo.nome,
+          campoNome: isEn && campo.nome_en ? campo.nome_en : campo.nome,
+          campoSlug: isEn && campo.slug_en ? campo.slug_en : campo.slug,
           stripeAccountId: organizador?.stripe_account_id,
-          tipoPagamento: campo?.tipo_pagamento,
+          tipoPagamento: tipoPagamentoEfetivo,
           campoId: campo.id,
           isGuest: isGuest,
-          guestData: isGuest ? guestData : null,
+          guestData: guestData,
           criancas: criancasParaEnviar,
           reservaSpecs: {
             turno_nome: turnoSelecionado?.nome || "Programa Base",
@@ -713,7 +760,9 @@ export default function CheckoutPage({
                             <div className="absolute top-[calc(100%+6px)] left-0 w-full bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden">
                               {criancas.length === 0 ? (
                                 <div className="p-3.5 text-xs text-slate-400 font-bold">
-                                  Clique em &quot;+ Adicionar Novo&quot; ao lado.
+                                  {isEn
+                                    ? 'Click "+ New Child" on the right.'
+                                    : 'Clique em "+ Adicionar Novo" ao lado.'}
                                 </div>
                               ) : (
                                 criancas.map((c) => {
@@ -739,7 +788,8 @@ export default function CheckoutPage({
                                           : "hover:bg-blue-50 cursor-pointer text-slate-800"
                                       }`}
                                     >
-                                      👦 {c.nome} ({idade} anos)
+                                      👦 {c.nome} ({idade}{" "}
+                                      {isEn ? "yrs" : "anos"})
                                     </div>
                                   );
                                 })
@@ -780,7 +830,7 @@ export default function CheckoutPage({
                                   e.target.value
                                 )
                               }
-                              placeholder="Nenhuma"
+                              placeholder={isEn ? "None" : "Nenhuma"}
                               className="w-full p-3 bg-white border border-slate-200 rounded-xl text-xs font-bold"
                             />
                           </div>
@@ -807,7 +857,7 @@ export default function CheckoutPage({
                                   e.target.value
                                 )
                               }
-                              placeholder="Nenhuma"
+                              placeholder={isEn ? "None" : "Nenhuma"}
                               className="w-full p-3 bg-white border border-slate-200 rounded-xl text-xs font-bold"
                             />
                           </div>
@@ -840,27 +890,26 @@ export default function CheckoutPage({
                         <div className="mt-4 bg-blue-50 p-5 rounded-2xl border border-blue-200 space-y-4">
                           {perguntasDeTexto.map(
                             (pOriginal: string, pIdx: number) => {
-                              const pTituloPt = pOriginal.startsWith("TEXTO|")
+                              const pTitulo = pOriginal.startsWith("TEXTO|")
                                 ? pOriginal.split("|")[1]
                                 : pOriginal;
                               return (
                                 <div key={pIdx}>
                                   <label className="block text-[10px] font-black uppercase text-[#0E3A68] mb-1.5">
-                                    {pTituloPt} *
+                                    {pTitulo} *
                                   </label>
                                   <input
                                     type="text"
                                     required
                                     value={
-                                      respostasCustomizadas[i]?.[pTituloPt] ||
-                                      ""
+                                      respostasCustomizadas[i]?.[pTitulo] || ""
                                     }
                                     onChange={(e) =>
                                       setRespostasCustomizadas((prev) => ({
                                         ...prev,
                                         [i]: {
                                           ...(prev[i] || {}),
-                                          [pTituloPt]: e.target.value,
+                                          [pTitulo]: e.target.value,
                                         },
                                       }))
                                     }
@@ -946,7 +995,8 @@ export default function CheckoutPage({
                   {isEn ? "Program" : "Programa"}
                 </span>
                 <p className="text-sm font-black text-slate-900 m-0">
-                  {turnoSelecionado?.nome || campo?.nome}
+                  {turnoSelecionado?.nome ||
+                    (isEn && campo?.nome_en ? campo.nome_en : campo?.nome)}
                 </p>
               </div>
 
@@ -974,7 +1024,9 @@ export default function CheckoutPage({
 
               {extSeguro && (
                 <div className="flex justify-between items-center">
-                  <span className="font-bold text-slate-500">🛡️ Seguro</span>
+                  <span className="font-bold text-slate-500">
+                    🛡️ {isEn ? "Insurance" : "Seguro"}
+                  </span>
                   <span className="font-black text-slate-900">
                     +{(custoSeguroUnit * quantidade).toFixed(2)}€
                   </span>
@@ -984,7 +1036,7 @@ export default function CheckoutPage({
               {extTransporte && (
                 <div className="flex justify-between items-center">
                   <span className="font-bold text-slate-500">
-                    🚌 Transporte
+                    🚌 {isEn ? "Transport" : "Transporte"}
                   </span>
                   <span className="font-black text-slate-900">
                     +{(custoTransporteUnit * quantidade).toFixed(2)}€
@@ -995,7 +1047,7 @@ export default function CheckoutPage({
               {taxaMatriculaUnit > 0 && (
                 <div className="flex justify-between items-center">
                   <span className="font-bold text-slate-500">
-                    📝 Taxa Matrícula
+                    📝 {isEn ? "Registration Fee" : "Taxa Matrícula"}
                   </span>
                   <span className="font-black text-slate-900">
                     +{(taxaMatriculaUnit * quantidade).toFixed(2)}€
@@ -1006,7 +1058,7 @@ export default function CheckoutPage({
               {taxaMaterialUnit > 0 && (
                 <div className="flex justify-between items-center">
                   <span className="font-bold text-slate-500">
-                    🎒 Taxa Material
+                    🎒 {isEn ? "Materials Fee" : "Taxa Material"}
                   </span>
                   <span className="font-black text-slate-900">
                     +{(taxaMaterialUnit * quantidade).toFixed(2)}€
@@ -1044,8 +1096,9 @@ export default function CheckoutPage({
 
             {isPagamentoFracionado && !isExterna && (
               <p className="text-[11px] font-bold text-slate-500 text-center mt-3 mb-0">
-                Restantes {valorPendente.toFixed(2)}€ pagos até 1 semana antes
-                no Portal de Cliente.
+                {isEn
+                  ? `Remaining ${valorPendente.toFixed(2)}€ payable up to 1 week before the camp in your Client Portal.`
+                  : `Restantes ${valorPendente.toFixed(2)}€ pagos até 1 semana antes no Portal de Cliente.`}
               </p>
             )}
           </div>
