@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, use, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { getCampoUrl } from "@/lib/campoSlug";
 import BotaoFavorito from "../components/BotaoFavorito";
 
 const normalize = (str: string) =>
@@ -241,8 +242,10 @@ function PesquisaConteudo({ lang }: { lang: string }) {
         const qNorm = normalize(q);
         const texto = normalize(
           `${c.nome || ""} ${c.nome_en || ""} ${c.categoria || ""} ${
-            c.Pais || ""
-          } ${c.Distrito || ""} ${c.local || ""} ${c.descricao || ""}`
+            c.pais || ""
+          } ${c.Pais || ""} ${c.Distrito || ""} ${c.local || ""} ${
+            c.descricao || ""
+          }`
         );
         if (!texto.includes(qNorm)) return false;
       }
@@ -250,7 +253,9 @@ function PesquisaConteudo({ lang }: { lang: string }) {
       if (pais) {
         const paisNorm = normalize(pais);
         const locPais = normalize(
-          `${c.Pais || ""} ${c.Distrito || ""} ${c.local || ""}`
+          `${c.pais || ""} ${c.pais_en || ""} ${c.Pais || ""} ${
+            c.Distrito || ""
+          } ${c.local || ""}`
         );
         if (!locPais.includes(paisNorm)) return false;
       }
@@ -263,9 +268,19 @@ function PesquisaConteudo({ lang }: { lang: string }) {
       if (categoria) {
         const catNorm = normalize(categoria);
         const catCampo = normalize(
-          `${c.categoria || ""} ${c.categoria_en || ""} ${c.descricao || ""}`
+          `${c.categoria || ""} ${c.categoria_en || ""} ${c.nome || ""} ${
+            c.descricao || ""
+          }`
         );
-        if (catNorm === "verao") return true;
+        if (catNorm === "verao") {
+          if (
+            catCampo.includes("natal") &&
+            !catCampo.includes("verao")
+          ) {
+            return false;
+          }
+          return true;
+        }
         if (
           !catCampo.includes(catNorm) &&
           !(catNorm.includes("desporto") && catCampo.includes("futebol")) &&
@@ -277,18 +292,29 @@ function PesquisaConteudo({ lang }: { lang: string }) {
 
       if (idade) {
         const matchRange = idade.match(/(\d+)\D+(\d+)/);
-        const matchCampo = (c.idade || "").match(/(\d+)\D+(\d+)/);
-        if (matchRange && matchCampo) {
+        const minCampo = Number(c.idade_min) || 0;
+        const maxCampo = Number(c.idade_max) || 0;
+        if (matchRange && minCampo > 0 && maxCampo > 0) {
           const minFiltro = parseInt(matchRange[1], 10);
           const maxFiltro = parseInt(matchRange[2], 10);
-          const minCampo = parseInt(matchCampo[1], 10);
-          const maxCampo = parseInt(matchCampo[2], 10);
           if (maxCampo < minFiltro || minCampo > maxFiltro) return false;
+        } else {
+          const matchCampo = (c.idade || "").match(/(\d+)\D+(\d+)/);
+          if (matchRange && matchCampo) {
+            const minFiltro = parseInt(matchRange[1], 10);
+            const maxFiltro = parseInt(matchRange[2], 10);
+            const minC = parseInt(matchCampo[1], 10);
+            const maxC = parseInt(matchCampo[2], 10);
+            if (maxC < minFiltro || minC > maxFiltro) return false;
+          }
         }
       }
 
       if (dataInicio) {
-        const dataText = JSON.stringify(c.pacotes || "") + (c.datas || "");
+        const dataText =
+          JSON.stringify(c.pacotes || "") +
+          JSON.stringify(c.calendario_funcionamento || "") +
+          (c.datas || "");
         if (dataText.length > 5 && !dataText.includes(dataInicio.slice(0, 7))) {
           return false;
         }
@@ -302,7 +328,6 @@ function PesquisaConteudo({ lang }: { lang: string }) {
       return 0;
     });
 
-  // Contagem de programas gratuitos/autárquicos para a ponte na pesquisa
   const autarquiasNaZona = distrito
     ? todasAutarquias.filter((a) =>
         normalize(`${a.distrito || ""} ${a.concelho || ""}`).includes(
@@ -312,7 +337,10 @@ function PesquisaConteudo({ lang }: { lang: string }) {
     : todasAutarquias;
 
   const linkAutarquias =
-    distrito && autarquiasNaZona.length > 0 && distrito !== "Cascais" && distrito !== "Anadia"
+    distrito &&
+    autarquiasNaZona.length > 0 &&
+    distrito !== "Cascais" &&
+    distrito !== "Anadia"
       ? `/${lang}/institucional/distrito/${slugify(distrito)}`
       : `/${lang}/institucional`;
 
@@ -380,7 +408,7 @@ function PesquisaConteudo({ lang }: { lang: string }) {
                 placeholder={
                   isEn
                     ? "Surf, Football, Robotics, Anadia..."
-                    : "Surf, Futebol, Robótica, Anadia..."
+                    : "Surf, Futebol, Quinta da Escola, Anadia..."
                 }
                 className="w-full bg-[#F8FAFC] border border-slate-200 rounded-md px-4 py-3 text-base sm:text-sm font-bold text-[#0F172A] outline-none focus:border-[#2563EB] focus:bg-white shadow-sm"
               />
@@ -448,37 +476,39 @@ function PesquisaConteudo({ lang }: { lang: string }) {
       </section>
 
       {/* PONTE PARA AUTARQUIAS E PROGRAMAS SOCIAIS GRATUITOS */}
-      {!loading && (!pais || normalize(pais) === "portugal") && autarquiasNaZona.length > 0 && (
-        <section className="max-w-[1280px] mx-auto px-4 md:px-8 mb-8">
-          <div className="bg-emerald-50 border border-emerald-200 rounded-md p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start sm:items-center gap-3">
-              <span className="text-2xl shrink-0">🏛️</span>
-              <div>
-                <p className="text-sm font-black text-[#0F172A] m-0">
-                  {distrito
-                    ? isEn
-                      ? `We also found ${autarquiasNaZona.length} free/municipal programs in ${distrito}`
-                      : `Encontrámos também ${autarquiasNaZona.length} programas gratuitos/sociais de Autarquias em ${distrito}`
-                    : isEn
-                    ? `Also explore ${autarquiasNaZona.length} free/municipal youth programs across Portugal`
-                    : `Explore também ${autarquiasNaZona.length} programas gratuitos de Autarquias e Associações em Portugal`}
-                </p>
-                <p className="text-xs text-slate-600 font-medium m-0 mt-0.5">
-                  {isEn
-                    ? "City Councils, Parishes, and non-profits listed 100% free on HelloCamp."
-                    : "Câmaras Municipais, Juntas de Freguesia e associações divulgadas gratuitamente na HelloCamp."}
-                </p>
+      {!loading &&
+        (!pais || normalize(pais) === "portugal") &&
+        autarquiasNaZona.length > 0 && (
+          <section className="max-w-[1280px] mx-auto px-4 md:px-8 mb-8">
+            <div className="bg-emerald-50 border border-emerald-200 rounded-md p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start sm:items-center gap-3">
+                <span className="text-2xl shrink-0">🏛️</span>
+                <div>
+                  <p className="text-sm font-black text-[#0F172A] m-0">
+                    {distrito
+                      ? isEn
+                        ? `We also found ${autarquiasNaZona.length} free/municipal programs in ${distrito}`
+                        : `Encontrámos também ${autarquiasNaZona.length} programas gratuitos/sociais de Autarquias em ${distrito}`
+                      : isEn
+                      ? `Also explore ${autarquiasNaZona.length} free/municipal youth programs across Portugal`
+                      : `Explore também ${autarquiasNaZona.length} programas gratuitos de Autarquias e Associações em Portugal`}
+                  </p>
+                  <p className="text-xs text-slate-600 font-medium m-0 mt-0.5">
+                    {isEn
+                      ? "City Councils, Parishes, and non-profits listed 100% free on HelloCamp."
+                      : "Câmaras Municipais, Juntas de Freguesia e associações divulgadas gratuitamente na HelloCamp."}
+                  </p>
+                </div>
               </div>
+              <Link
+                href={linkAutarquias}
+                className="bg-[#16A34A] hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-widest px-5 py-3 rounded-md no-underline text-center shrink-0 transition-colors"
+              >
+                {isEn ? "View Free Programs →" : "Ver Programas Gratuitos →"}
+              </Link>
             </div>
-            <Link
-              href={linkAutarquias}
-              className="bg-[#16A34A] hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-widest px-5 py-3 rounded-md no-underline text-center shrink-0 transition-colors"
-            >
-              {isEn ? "View Free Programs →" : "Ver Programas Gratuitos →"}
-            </Link>
-          </div>
-        </section>
-      )}
+          </section>
+        )}
 
       {/* GRELHA DE RESULTADOS */}
       <section className="max-w-[1280px] mx-auto px-4 md:px-8">
@@ -515,6 +545,7 @@ function PesquisaConteudo({ lang }: { lang: string }) {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
             {resultados.map((campo: any) => {
+              const campoHref = getCampoUrl(campo, lang);
               const nome = isEn && campo.nome_en ? campo.nome_en : campo.nome;
               const cat =
                 isEn && campo.categoria_en
@@ -523,21 +554,23 @@ function PesquisaConteudo({ lang }: { lang: string }) {
               const local =
                 isEn && campo.local_en
                   ? campo.local_en
-                  : campo.Distrito || campo.local || campo.Pais || "Portugal";
+                  : campo.Distrito || campo.local || campo.pais || campo.Pais || "Portugal";
               const preco = obterPrecoMinimo(campo);
-              const imgUrl = campo.imagem?.startsWith("http")
-                ? campo.imagem
-                : "/og-image.jpg";
+              const imgUrl =
+                campo.imagem && campo.imagem.startsWith("http")
+                  ? campo.imagem
+                  : Array.isArray(campo.galeria) &&
+                    campo.galeria.length > 0 &&
+                    campo.galeria[0]?.startsWith("http")
+                  ? campo.galeria[0]
+                  : "/og-image.jpg";
 
               return (
                 <div
                   key={campo.id}
                   className="group flex flex-col bg-white border border-slate-200 rounded-md shadow-sm hover:shadow-xl hover:border-[#2563EB] transition-all duration-300 hover:-translate-y-1 overflow-hidden relative"
                 >
-                  <Link
-                    href={`/${lang}/campo/${campo.id}`}
-                    className="absolute inset-0 z-10"
-                  >
+                  <Link href={campoHref} className="absolute inset-0 z-10">
                     <span className="sr-only">Ver {nome}</span>
                   </Link>
 
@@ -560,7 +593,11 @@ function PesquisaConteudo({ lang }: { lang: string }) {
                   <div className="flex flex-col p-5 md:p-6 flex-1 pointer-events-none">
                     <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest mb-2 truncate">
                       <span className="truncate">📍 {local}</span>
-                      {campo.idade && <span className="shrink-0">• 👶 {campo.idade}</span>}
+                      {campo.idade && (
+                        <span className="shrink-0">
+                          • 👶 {isEn && campo.idade_en ? campo.idade_en : campo.idade}
+                        </span>
+                      )}
                     </div>
 
                     <h3 className="text-lg md:text-xl font-black text-[#0F172A] leading-tight mb-4 line-clamp-2">
@@ -573,7 +610,11 @@ function PesquisaConteudo({ lang }: { lang: string }) {
                           {isEn ? "From" : "Desde"}
                         </span>
                         <span className="text-2xl font-black text-[#2563EB]">
-                          {preco > 0 ? `${preco}€` : "Sob Consulta"}
+                          {preco > 0
+                            ? `${preco}€`
+                            : isEn
+                            ? "On Request"
+                            : "Sob Consulta"}
                         </span>
                       </div>
                       <span className="bg-[#0F172A] group-hover:bg-[#2563EB] text-white px-4 md:px-5 py-2.5 rounded-md text-xs font-black uppercase tracking-widest transition-colors shadow-sm">

@@ -1,5 +1,6 @@
 import React from "react";
 import { supabase } from "@/lib/supabase";
+import { getCampoUrl } from "@/lib/campoSlug";
 import Link from "next/link";
 import { Metadata } from "next";
 import { getDictionary } from "@/lib/getDictionary";
@@ -26,19 +27,66 @@ export async function generateMetadata({
   const isEn = lang === "en";
   const ano = new Date().getFullYear();
 
+  const title = isEn
+    ? `HelloCamp | Best Summer Camps, Holiday Programs & Youth Staff (${ano})`
+    : `HelloCamp | Campos de Férias, Colónias de Verão e Autarquias (${ano})`;
+
+  const description = isEn
+    ? "Compare and book verified summer camps, adventure camps, surf schools, language courses, and free municipal youth programs in Portugal and Europe."
+    : "Descubra e reserve campos de férias privados e programas gratuitos de autarquias em Portugal e na Europa. Verão, Natal, Páscoa, Desporto, Surf, Línguas e Bolsa de Monitores.";
+
+  const canonicalUrl = `https://www.hellocamp.pt/${lang}`;
+
   return {
-    title: isEn
-      ? `HelloCamp | Best Summer Camps, Municipal Programs & Staff Pool (${ano})`
-      : `HelloCamp | Campos de Férias Privados, Autarquias e Bolsa de Monitores (${ano})`,
-    description: isEn
-      ? "Compare and book verified summer camps, adventure camps, surf schools, language courses, and free municipal youth programs in Portugal and Europe."
-      : "Descubra e reserve campos de férias privados e programas gratuitos de autarquias e associações em Portugal e na Europa. Verão, Natal, Páscoa, Desporto, Línguas e Bolsa de Monitores.",
+    title,
+    description,
+    keywords: isEn
+      ? [
+          "summer camps portugal",
+          "holiday camps europe",
+          "kids adventure camps",
+          "surf camps lisbon",
+          "language camps uk spain",
+          "youth holiday programs",
+        ]
+      : [
+          "campos de férias",
+          "campos de férias portugal",
+          "campos de férias de verão",
+          "colónias de férias",
+          "férias escolares crianças e jovens",
+          "campos de férias lisboa porto",
+          "campos de férias gratuitos autarquias",
+        ],
     alternates: {
-      canonical: `https://www.hellocamp.pt/${lang}`,
+      canonical: canonicalUrl,
       languages: {
         "pt-PT": "https://www.hellocamp.pt/pt",
         "en-US": "https://www.hellocamp.pt/en",
+        "x-default": "https://www.hellocamp.pt/pt",
       },
+    },
+    openGraph: {
+      title,
+      description,
+      url: canonicalUrl,
+      siteName: "HelloCamp",
+      type: "website",
+      locale: isEn ? "en_US" : "pt_PT",
+      images: [
+        {
+          url: "https://www.hellocamp.pt/og-image.jpg",
+          width: 1200,
+          height: 630,
+          alt: "HelloCamp — Campos de Férias em Portugal e na Europa",
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: ["https://www.hellocamp.pt/og-image.jpg"],
     },
   };
 }
@@ -56,7 +104,11 @@ export default async function HomePage({
 
   const [{ data: todosCamposAtivos }, { count: totalInstitucional }] =
     await Promise.all([
-      supabase.from("campos").select("*").eq("ativo", true),
+      supabase
+        .from("campos")
+        .select("*")
+        .eq("ativo", true)
+        .order("created_at", { ascending: false }),
       supabase
         .from("institucional_iniciativas")
         .select("id", { count: "exact", head: true })
@@ -104,6 +156,13 @@ export default async function HomePage({
         "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=1200",
     },
     {
+      nome: "Leiria",
+      nome_en: "Leiria & Alvados",
+      termos: ["leiria", "alvados", "porto de mos", "aire e candeeiros", "obidos", "nazare"],
+      imagem:
+        "https://images.unsplash.com/photo-1526772662000-3f88f10405ff?auto=format&fit=crop&q=80&w=1200",
+    },
+    {
       nome: "Coimbra",
       nome_en: "Coimbra",
       termos: ["coimbra", "figueira da foz"],
@@ -123,7 +182,7 @@ export default async function HomePage({
     {
       nome: "Portugal",
       nome_en: "Portugal",
-      termos: ["portugal", "lisboa", "porto", "aveiro", "anadia", "cascais", "setubal", "algarve"],
+      termos: ["portugal", "lisboa", "porto", "aveiro", "anadia", "cascais", "setubal", "algarve", "leiria", "alvados"],
       imagem:
         "https://images.unsplash.com/photo-1555881400-74d7acaacd8b?auto=format&fit=crop&q=80&w=800",
       desc: "Natureza, Aventura, Desporto e Sol",
@@ -146,6 +205,15 @@ export default async function HomePage({
         "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&q=80&w=800",
       desc: "Imersão em Inglês Nativo",
       desc_en: "Native English Immersion",
+    },
+    {
+      nome: "Itália",
+      nome_en: "Italy",
+      termos: ["italia", "italy", "milao", "milan", "verona", "florenca", "florence", "veneza"],
+      imagem:
+        "https://images.unsplash.com/photo-1515542622106-78bda8ba0e5b?auto=format&fit=crop&q=80&w=800",
+      desc: "Cultura, Arte e Inglês Internacional",
+      desc_en: "Culture, Art & International English",
     },
     {
       nome: "Malta",
@@ -176,7 +244,9 @@ export default async function HomePage({
 
   const paisesAtivosCards = CATALOGO_PAISES.filter((pais) =>
     listaAtivos.some((c) => {
-      const txt = normalizeStr(`${c.Pais || ""} ${c.Distrito || ""} ${c.local || ""} ${c.nome || ""}`);
+      const txt = normalizeStr(
+        `${c.pais || ""} ${c.Pais || ""} ${c.Distrito || ""} ${c.local || ""} ${c.nome || ""}`
+      );
       return pais.termos.some((t) => txt.includes(t));
     })
   );
@@ -194,6 +264,7 @@ export default async function HomePage({
     { valor: "Lisboa", label: "Lisboa / Cascais" },
     { valor: "Aveiro", label: "Aveiro / Anadia" },
     { valor: "Porto", label: "Porto" },
+    { valor: "Leiria", label: "Leiria / Alvados" },
     { valor: "Setúbal", label: "Setúbal / Caparica" },
     { valor: "Faro", label: "Faro (Algarve)" },
     { valor: "Coimbra", label: "Coimbra" },
@@ -220,6 +291,7 @@ export default async function HomePage({
     { url: "campos-de-ferias/cascais", pt: "Campos de Férias em Cascais", en: "Summer Camps in Cascais" },
     { url: "campos-de-ferias/lisboa", pt: "Campos de Férias em Lisboa", en: "Summer Camps in Lisbon" },
     { url: "campos-de-ferias/porto", pt: "Campos de Férias no Porto", en: "Summer Camps in Porto" },
+    { url: "campos-de-ferias/alvados", pt: "Campos de Férias em Alvados", en: "Holiday Camps in Alvados" },
     { url: "verao/portugal", pt: "Campos de Férias de Verão", en: "Summer Holiday Camps" },
     { url: "natal/portugal", pt: "Campos de Férias de Natal", en: "Christmas Holiday Camps" },
     { url: "pascoa/portugal", pt: "Campos de Férias da Páscoa", en: "Easter Holiday Camps" },
@@ -231,23 +303,33 @@ export default async function HomePage({
     { url: "monitores", pt: "Bolsa Nacional de Monitores", en: "Camp Staff Pool" },
   ];
 
-  const websiteSchema = {
+  const structuredData = {
     "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: "HelloCamp",
-    url: "https://www.hellocamp.pt",
-    potentialAction: {
-      "@type": "SearchAction",
-      target: `https://www.hellocamp.pt/${lang}/pesquisa?q={search_term_string}`,
-      "query-input": "required name=search_term_string",
-    },
+    "@graph": [
+      {
+        "@type": "WebSite",
+        name: "HelloCamp",
+        url: "https://www.hellocamp.pt",
+        potentialAction: {
+          "@type": "SearchAction",
+          target: `https://www.hellocamp.pt/${lang}/pesquisa?q={search_term_string}`,
+          "query-input": "required name=search_term_string",
+        },
+      },
+      {
+        "@type": "Organization",
+        name: "HelloCamp",
+        url: "https://www.hellocamp.pt",
+        logo: "https://www.hellocamp.pt/og-image.jpg",
+      },
+    ],
   };
 
   return (
     <main className="min-h-screen bg-[#F8FAFC] font-sans text-[#0F172A] pb-24">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
 
       {/* HERO SECTION */}
@@ -307,8 +389,8 @@ export default async function HomePage({
                   name="q"
                   placeholder={
                     isEn
-                      ? "What are you looking for? (e.g. Adventure in Anadia, Surf in Cascais...)"
-                      : "O que procura? (ex: Aventura na Anadia, Campos em Cascais, Surf, Inglês...)"
+                      ? "What are you looking for? (e.g. Adventure in Anadia, Surf in Lisbon...)"
+                      : "O que procura? (ex: Aventura na Anadia, Quinta da Escola, Surf, Inglês...)"
                   }
                   className="w-full pl-12 pr-4 py-4 rounded-md bg-[#F8FAFC] border border-slate-200 text-[#0F172A] text-base font-bold outline-none focus:bg-white focus:border-[#2563EB] transition-all placeholder:text-slate-400 shadow-sm"
                 />
@@ -447,6 +529,7 @@ export default async function HomePage({
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
               {camposDeFerias.map((campo, index) => {
                 const campoId = campo.id ?? index + 1;
+                const campoHref = getCampoUrl(campo, lang);
                 const nomeCampo = isEn && campo.nome_en ? campo.nome_en : campo.nome;
                 const catCampo =
                   isEn && campo.categoria_en
@@ -455,7 +538,7 @@ export default async function HomePage({
                 const localCampo =
                   isEn && campo.local_en
                     ? campo.local_en
-                    : campo.Distrito || campo.local || campo.Pais || "Portugal";
+                    : campo.Distrito || campo.local || campo.pais || campo.Pais || "Portugal";
 
                 let precoVisivel = Number(campo.preco) || 0;
                 if (!precoVisivel && Array.isArray(campo.pacotes) && campo.pacotes.length > 0) {
@@ -479,7 +562,7 @@ export default async function HomePage({
                     key={campoId}
                     className="group flex flex-col bg-white border border-slate-200/80 rounded-md shadow-sm hover:shadow-xl hover:border-[#2563EB] transition-all duration-300 hover:-translate-y-1 overflow-hidden relative"
                   >
-                    <Link href={`/${lang}/campo/${campoId}`} className="absolute inset-0 z-10">
+                    <Link href={campoHref} className="absolute inset-0 z-10">
                       <span className="sr-only">Ver {nomeCampo}</span>
                     </Link>
 
@@ -513,7 +596,11 @@ export default async function HomePage({
                             {isEn ? "Prices from" : "Desde"}
                           </p>
                           <p className="text-2xl font-black text-[#2563EB] m-0">
-                            {precoVisivel > 0 ? `${precoVisivel}€` : "Sob Consulta"}
+                            {precoVisivel > 0
+                              ? `${precoVisivel}€`
+                              : isEn
+                              ? "On Request"
+                              : "Sob Consulta"}
                           </p>
                         </div>
                         <span className="bg-[#0F172A] group-hover:bg-[#2563EB] text-white px-4 md:px-5 py-2.5 rounded-md text-xs font-black uppercase tracking-widest transition-colors shadow-sm">
@@ -544,7 +631,6 @@ export default async function HomePage({
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
-            {/* CARTÃO 1: AUTARQUIAS & PROGRAMAS SOCIAIS */}
             <div className="bg-white rounded-md border border-slate-200 border-t-4 border-t-[#16A34A] p-6 md:p-8 shadow-sm hover:shadow-lg transition-all flex flex-col justify-between">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -578,7 +664,6 @@ export default async function HomePage({
               </div>
             </div>
 
-            {/* CARTÃO 2: BOLSA NACIONAL DE MONITORES */}
             <div className="bg-white rounded-md border border-slate-200 border-t-4 border-t-[#2563EB] p-6 md:p-8 shadow-sm hover:shadow-lg transition-all flex flex-col justify-between">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
