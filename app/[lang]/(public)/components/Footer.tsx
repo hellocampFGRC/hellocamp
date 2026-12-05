@@ -11,7 +11,7 @@ export default function Footer({ dict, lang }: FooterProps) {
 
   return (
     <footer className="bg-white border-t border-slate-200/80 mt-20 font-sans text-[#0F172A]">
-      {/* BARRA MODULAR DA NOVA IDENTIDADE (4 CORES OFICIAIS) */}
+      {/* BARRA MODULAR DA IDENTIDADE (4 CORES OFICIAIS) */}
       <div className="w-full h-2.5 flex">
         <div className="w-1/4 h-full bg-[#F59E0B]"></div>
         <div className="w-1/4 h-full bg-[#2563EB]"></div>
@@ -21,8 +21,7 @@ export default function Footer({ dict, lang }: FooterProps) {
 
       <div className="max-w-[1280px] mx-auto px-6 md:px-8 py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 pb-16 border-b border-slate-100">
-          
-          {/* COLUNA 1: MARCA & SISTEMA MODULAR */}
+          {/* COLUNA 1: MARCA & CONTACTOS */}
           <div className="flex flex-col">
             <Link
               href={`/${lang}`}
@@ -34,10 +33,10 @@ export default function Footer({ dict, lang }: FooterProps) {
             <p className="text-sm leading-relaxed mb-6 font-medium text-slate-500">
               {dict?.footer?.descricao ||
                 (isEn
-                  ? "Camps that create great stories. Explore, learn, and grow in one place."
-                  : "Campos que criam grandes histórias. Explora, aprende e cresce num só lugar.")}
+                  ? "The simplest and safest way to discover the best holiday camps for your children, in Portugal and around the World."
+                  : "A forma mais simples e segura de descobrir os melhores campos de férias para as suas crianças, em Portugal e no Mundo.")}
             </p>
-            
+
             {/* Formas Modulares da Identidade */}
             <div className="flex items-center gap-2 mb-4">
               <span className="w-4 h-4 rounded-full bg-[#F59E0B] inline-block"></span>
@@ -53,7 +52,6 @@ export default function Footer({ dict, lang }: FooterProps) {
               info@hellocamp.pt
             </a>
 
-            {/* Contactos Telefónicos Portugueses */}
             <div className="flex flex-col gap-1.5 mt-2.5">
               <a
                 href="tel:+351939013403"
@@ -73,7 +71,7 @@ export default function Footer({ dict, lang }: FooterProps) {
           {/* COLUNA 2: EXPLORAR / CATEGORIAS */}
           <div className="flex flex-col">
             <h4 className="text-xs font-black text-[#0F172A] uppercase tracking-widest mb-6">
-              {isEn ? "Explore" : "Explorar"}
+              {dict?.footer?.coluna_categorias || (isEn ? "Categories" : "Categorias")}
             </h4>
             <ul className="flex flex-col gap-3.5 text-sm font-bold text-slate-500 list-none p-0 m-0">
               <li>
@@ -82,7 +80,7 @@ export default function Footer({ dict, lang }: FooterProps) {
                   className="hover:text-[#16A34A] transition-colors no-underline flex items-center gap-2"
                 >
                   <span className="w-2 h-2 rounded-full bg-[#16A34A]"></span>
-                  {isEn ? "Sports & Football" : "Desporto & Futebol"}
+                  {dict?.footer?.cat_desporto || (isEn ? "Sports & Football" : "Desporto & Futebol")}
                 </Link>
               </li>
               <li>
@@ -91,7 +89,7 @@ export default function Footer({ dict, lang }: FooterProps) {
                   className="hover:text-[#F59E0B] transition-colors no-underline flex items-center gap-2"
                 >
                   <span className="w-2 h-2 rounded-full bg-[#F59E0B]"></span>
-                  {isEn ? "Surf & Water" : "Surf & Náutica"}
+                  {dict?.footer?.cat_surf || (isEn ? "Surf & Water Sports" : "Surf & Náutica")}
                 </Link>
               </li>
               <li>
@@ -100,7 +98,16 @@ export default function Footer({ dict, lang }: FooterProps) {
                   className="hover:text-[#2563EB] transition-colors no-underline flex items-center gap-2"
                 >
                   <span className="w-2 h-2 rounded-full bg-[#2563EB]"></span>
-                  {isEn ? "Adventure & Nature" : "Aventura & Natureza"}
+                  {dict?.footer?.cat_aventura || (isEn ? "Adventure & Nature" : "Aventura & Natureza")}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href={`/${lang}/pesquisa?categoria=Línguas`}
+                  className="hover:text-[#2563EB] transition-colors no-underline flex items-center gap-2"
+                >
+                  <span className="w-2 h-2 rounded-full bg-[#2563EB]"></span>
+                  {dict?.footer?.cat_linguas || (isEn ? "Languages & English" : "Línguas & Inglês")}
                 </Link>
               </li>
               <li>
@@ -109,7 +116,7 @@ export default function Footer({ dict, lang }: FooterProps) {
                   className="hover:text-[#F43F5E] transition-colors no-underline flex items-center gap-2"
                 >
                   <span className="w-2 h-2 rounded-full bg-[#F43F5E]"></span>
-                  {isEn ? "Arts & Creative" : "Artes & Criatividade"}
+                  {dict?.footer?.cat_artes || (isEn ? "Arts & Creativity" : "Artes & Criatividade")}
                 </Link>
               </li>
               <li>
@@ -126,7 +133,7 @@ export default function Footer({ dict, lang }: FooterProps) {
           {/* COLUNA 3: ECOSSISTEMA HELLOCAMP */}
           <div className="flex flex-col">
             <h4 className="text-xs font-black text-[#0F172A] uppercase tracking-widest mb-6">
-              {isEn ? "Ecosystem" : "Ecossistema"}
+              {dict?.footer?.coluna_informacao || (isEn ? "Ecosystem" : "Ecossistema")}
             </h4>
             <ul className="flex flex-col gap-3.5 text-sm font-bold text-slate-500 list-none p-0 m-0">
               <li>
@@ -134,7 +141,15 @@ export default function Footer({ dict, lang }: FooterProps) {
                   href={`/${lang}/sobre`}
                   className="hover:text-[#2563EB] transition-colors no-underline"
                 >
-                  {isEn ? "About Us" : "Sobre Nós"}
+                  {dict?.footer?.info_sobre || (isEn ? "About HelloCamp" : "Sobre o HelloCamp")}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href={`/${lang}/como_reservar`}
+                  className="hover:text-[#2563EB] transition-colors no-underline"
+                >
+                  {dict?.footer?.info_reservar || (isEn ? "How to Book" : "Como Reservar")}
                 </Link>
               </li>
               <li>
@@ -166,7 +181,7 @@ export default function Footer({ dict, lang }: FooterProps) {
                   href={`/${lang}/parceiro`}
                   className="inline-flex items-center justify-center bg-[#F59E0B] hover:bg-[#d97706] text-[#0F172A] px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-wider transition-all shadow-sm no-underline"
                 >
-                  {isEn ? "Become a Partner →" : "Seja Nosso Parceiro →"}
+                  {dict?.footer?.info_parceiro || (isEn ? "Become a Partner →" : "Seja Nosso Parceiro →")}
                 </Link>
               </li>
             </ul>
@@ -175,7 +190,7 @@ export default function Footer({ dict, lang }: FooterProps) {
           {/* COLUNA 4: SEGURANÇA & LEGAL */}
           <div className="flex flex-col">
             <h4 className="text-xs font-black text-[#0F172A] uppercase tracking-widest mb-6">
-              {isEn ? "Legal & Trust" : "Legal e Segurança"}
+              {dict?.footer?.coluna_legal || (isEn ? "Legal & Trust" : "Legal e Segurança")}
             </h4>
             <ul className="flex flex-col gap-3.5 text-sm font-bold text-slate-500 list-none p-0 m-0">
               <li>
@@ -183,7 +198,7 @@ export default function Footer({ dict, lang }: FooterProps) {
                   href={`/${lang}/seguranca`}
                   className="hover:text-[#16A34A] transition-colors no-underline"
                 >
-                  {isEn ? "Safety Guide" : "Guia de Segurança"}
+                  {dict?.footer?.info_seguranca || (isEn ? "Safety Guide" : "Guia de Segurança")}
                 </Link>
               </li>
               <li>
@@ -191,7 +206,7 @@ export default function Footer({ dict, lang }: FooterProps) {
                   href={`/${lang}/termos`}
                   className="hover:text-[#2563EB] transition-colors no-underline"
                 >
-                  {isEn ? "Terms & Conditions" : "Termos e Condições"}
+                  {dict?.footer?.legal_termos || (isEn ? "Terms & Conditions" : "Termos e Condições")}
                 </Link>
               </li>
               <li>
@@ -199,7 +214,7 @@ export default function Footer({ dict, lang }: FooterProps) {
                   href={`/${lang}/privacidade`}
                   className="hover:text-[#2563EB] transition-colors no-underline"
                 >
-                  {isEn ? "Privacy Policy" : "Política de Privacidade"}
+                  {dict?.footer?.legal_privacidade || (isEn ? "Privacy Policy" : "Política de Privacidade")}
                 </Link>
               </li>
               <li>
@@ -207,8 +222,18 @@ export default function Footer({ dict, lang }: FooterProps) {
                   href={`/${lang}/cookies`}
                   className="hover:text-[#2563EB] transition-colors no-underline"
                 >
-                  {isEn ? "Cookies Policy" : "Política de Cookies"}
+                  {dict?.footer?.legal_cookies || (isEn ? "Cookies Policy" : "Política de Cookies")}
                 </Link>
+              </li>
+              <li>
+                <a
+                  href="https://www.livroreclamacoes.pt/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-[#2563EB] transition-colors no-underline"
+                >
+                  {dict?.footer?.legal_reclamacoes || (isEn ? "Complaints Book" : "Livro de Reclamações")}
+                </a>
               </li>
             </ul>
           </div>
@@ -217,13 +242,10 @@ export default function Footer({ dict, lang }: FooterProps) {
         {/* COPYRIGHT */}
         <div className="pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-bold text-slate-400">
           <p className="m-0">
-            © {new Date().getFullYear()} HelloCamp Portugal.{" "}
-            {isEn ? "All rights reserved." : "Todos os direitos reservados."}
+            © {new Date().getFullYear()} {dict?.footer?.direitos || (isEn ? "HelloCamp. All rights reserved." : "HelloCamp. Todos os direitos reservados.")}
           </p>
           <p className="m-0 text-slate-400">
-            {isEn
-              ? "Bold. Simple. Modular."
-              : "Mais que um campo de férias."}
+            {isEn ? "Camps that create great stories." : "Campos que criam grandes histórias."}
           </p>
         </div>
       </div>

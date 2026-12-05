@@ -1,4 +1,17 @@
 {
+  "header": {
+    "explorar": "Explore",
+    "mapa": "Map",
+    "verao": "Summer",
+    "natal": "Christmas",
+    "pascoa": "Easter",
+    "autarquias": "Municipalities",
+    "monitores": "Monitors",
+    "guia_pais": "Parents Guide",
+    "parceiros": "Partners",
+    "entrar": "Log In",
+    "painel": "Dashboard"
+  },
   "home": {
     "titulo": "HelloCamp",
     "subtitulo": "The best holidays for your kids, just one click away.",
@@ -43,29 +56,31 @@
     "mensagem": "Message",
     "enviar_mensagem": "Send Message",
     "programas_semelhantes": "Suggested Similar Programs",
-    "ver_programa": "View Program &rarr;"
+    "ver_programa": "View Program →"
   },
   "footer": {
     "descricao": "The simplest and safest way to discover the best holiday camps for your children, in Portugal and around the World.",
     "coluna_categorias": "Categories",
-    "cat_desporto": "Sports",
+    "cat_desporto": "Sports & Football",
+    "cat_surf": "Surf & Water Sports",
     "cat_aventura": "Adventure & Nature",
+    "cat_linguas": "Languages & English",
     "cat_tecnologia": "Tech & Science",
     "cat_artes": "Arts & Creativity",
-    "coluna_informacao": "Information",
+    "coluna_informacao": "Ecosystem",
     "info_sobre": "About HelloCamp",
     "info_reservar": "How to Book",
     "info_seguranca": "Safety Guide",
-    "info_parceiro": "Become a Partner",
-    "coluna_legal": "Legal",
+    "info_parceiro": "Become a Partner →",
+    "coluna_legal": "Legal & Trust",
     "legal_termos": "Terms & Conditions",
     "legal_privacidade": "Privacy Policy",
     "legal_cookies": "Cookie Policy",
     "legal_reclamacoes": "Complaints Book",
-    "direitos": "HelloCamp. All rights reserved."
+    "direitos": "HelloCamp Portugal. All rights reserved."
   },
   "mapa": {
-    "titulo": "Map",
+    "titulo": "Interactive Map",
     "voltar": "Back",
     "filtros": "Filters",
     "categoria": "Category",
@@ -76,7 +91,9 @@
     "qualquer_lingua": "Any language",
     "atualizar": "Update Map",
     "limpar": "Clear Filters",
-    "encontrados": "camps found"
+    "encontrados": "camps found",
+    "ver_detalhes": "View Details",
+    "desde": "From"
   },
   "pesquisa": {
     "resultados": "Search Results",

@@ -1,4 +1,17 @@
 {
+  "header": {
+    "explorar": "Explorar",
+    "mapa": "Mapa",
+    "verao": "Verão",
+    "natal": "Natal",
+    "pascoa": "Páscoa",
+    "autarquias": "Autarquias",
+    "monitores": "Monitores",
+    "guia_pais": "Guia de Pais",
+    "parceiros": "Parceiros",
+    "entrar": "Entrar",
+    "painel": "Painel"
+  },
   "home": {
     "titulo": "HelloCamp",
     "subtitulo": "As melhores férias para as suas crianças, a um clique de distância.",
@@ -43,29 +56,31 @@
     "mensagem": "Mensagem",
     "enviar_mensagem": "Enviar Mensagem",
     "programas_semelhantes": "Programas Semelhantes Sugeridos",
-    "ver_programa": "Ver Programa &rarr;"
+    "ver_programa": "Ver Programa →"
   },
   "footer": {
     "descricao": "A forma mais simples e segura de descobrir os melhores campos de férias para as suas crianças, em Portugal e no Mundo.",
     "coluna_categorias": "Categorias",
-    "cat_desporto": "Desportivos",
-    "cat_aventura": "Aventura e Natureza",
-    "cat_tecnologia": "Tecnologia e Ciência",
-    "cat_artes": "Artes e Criatividade",
-    "coluna_informacao": "Informação",
+    "cat_desporto": "Desporto & Futebol",
+    "cat_surf": "Surf & Náutica",
+    "cat_aventura": "Aventura & Natureza",
+    "cat_linguas": "Línguas & Inglês",
+    "cat_tecnologia": "Tecnologia & Ciência",
+    "cat_artes": "Artes & Criatividade",
+    "coluna_informacao": "Ecossistema",
     "info_sobre": "Sobre o HelloCamp",
     "info_reservar": "Como Reservar",
     "info_seguranca": "Guia de Segurança",
-    "info_parceiro": "Seja Parceiro",
-    "coluna_legal": "Legal",
+    "info_parceiro": "Seja Nosso Parceiro →",
+    "coluna_legal": "Legal e Segurança",
     "legal_termos": "Termos e Condições",
     "legal_privacidade": "Política de Privacidade",
     "legal_cookies": "Política de Cookies",
     "legal_reclamacoes": "Livro de Reclamações",
-    "direitos": "HelloCamp. Todos os direitos reservados."
+    "direitos": "HelloCamp Portugal. Todos os direitos reservados."
   },
   "mapa": {
-    "titulo": "Mapa",
+    "titulo": "Mapa Interativo",
     "voltar": "Voltar",
     "filtros": "Filtros",
     "categoria": "Categoria",
@@ -76,7 +91,9 @@
     "qualquer_lingua": "Qualquer Idioma",
     "atualizar": "Atualizar Mapa",
     "limpar": "Limpar Filtros",
-    "encontrados": "campos encontrados"
+    "encontrados": "campos encontrados",
+    "ver_detalhes": "Ver Detalhes",
+    "desde": "Desde"
   },
   "pesquisa": {
     "resultados": "Resultados da Pesquisa",

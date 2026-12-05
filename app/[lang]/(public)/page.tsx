@@ -78,7 +78,9 @@ export async function generateMetadata({
           url: "https://www.hellocamp.pt/og-image.jpg",
           width: 1200,
           height: 630,
-          alt: "HelloCamp — Campos de Férias em Portugal e na Europa",
+          alt: isEn
+            ? "HelloCamp — Holiday Camps in Portugal and Europe"
+            : "HelloCamp — Campos de Férias em Portugal e na Europa",
         },
       ],
     },
@@ -261,7 +263,7 @@ export default async function HomePage({
         ];
 
   const distritosOpcoes = [
-    { valor: "Lisboa", label: "Lisboa / Cascais" },
+    { valor: "Lisboa", label: isEn ? "Lisbon / Cascais" : "Lisboa / Cascais" },
     { valor: "Aveiro", label: "Aveiro / Anadia" },
     { valor: "Porto", label: "Porto" },
     { valor: "Leiria", label: "Leiria / Alvados" },
@@ -273,7 +275,7 @@ export default async function HomePage({
   const categoriasOpcoes = [
     { valor: "Aventura", label: isEn ? "Adventure & Nature" : "Aventura & Natureza" },
     { valor: "Desporto", label: isEn ? "Sports" : "Desporto" },
-    { valor: "Surf", label: "Surf & Náutica" },
+    { valor: "Surf", label: isEn ? "Surf & Water Sports" : "Surf & Náutica" },
     { valor: "Línguas", label: isEn ? "Languages (English/Spanish)" : "Línguas" },
     { valor: "Tecnologia", label: isEn ? "Tech & Science" : "Tecnologia & Ciência" },
     { valor: "Artes", label: isEn ? "Arts & Creativity" : "Artes & Criatividade" },
@@ -337,7 +339,11 @@ export default async function HomePage({
         <div className="absolute inset-0 z-0 bg-[#0F172A] overflow-hidden">
           <img
             src="https://images.unsplash.com/photo-1596464716127-f2a82984de30?auto=format&fit=crop&q=80&w=2000"
-            alt="Crianças e jovens em atividades de campo de férias na natureza"
+            alt={
+              isEn
+                ? "Children and teens enjoying outdoor holiday camp activities"
+                : "Crianças e jovens em atividades de campo de férias na natureza"
+            }
             className="absolute inset-0 w-full h-full object-cover opacity-50"
             fetchPriority="high"
           />
@@ -348,11 +354,15 @@ export default async function HomePage({
           <div className="text-center mb-8 md:mb-12 w-full">
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 border border-white/20 rounded-md text-[11px] md:text-xs font-black uppercase tracking-widest text-[#F59E0B] mb-5 backdrop-blur-md shadow-sm">
               <span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B] animate-pulse" />
-              {isEn ? "All Camps & Youth Programs in One Place" : "Todos os Campos e Programas Jovens num Só Lugar"}
+              {isEn
+                ? "All Camps & Youth Programs in One Place"
+                : "Todos os Campos e Programas Jovens num Só Lugar"}
             </div>
 
             <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight text-white leading-tight drop-shadow-lg">
-              {isEn ? "Camps that create great stories." : "Campos que criam grandes histórias."}
+              {isEn
+                ? "Camps that create great stories."
+                : "Campos que criam grandes histórias."}
             </h1>
             <p className="mt-4 md:mt-6 text-base md:text-xl font-medium text-slate-200 tracking-wide leading-relaxed max-w-3xl mx-auto drop-shadow-md">
               {isEn
@@ -534,7 +544,7 @@ export default async function HomePage({
                 const catCampo =
                   isEn && campo.categoria_en
                     ? campo.categoria_en
-                    : campo.categoria || "Campo de Férias";
+                    : campo.categoria || (isEn ? "Holiday Camp" : "Campo de Férias");
                 const localCampo =
                   isEn && campo.local_en
                     ? campo.local_en
@@ -563,7 +573,9 @@ export default async function HomePage({
                     className="group flex flex-col bg-white border border-slate-200/80 rounded-md shadow-sm hover:shadow-xl hover:border-[#2563EB] transition-all duration-300 hover:-translate-y-1 overflow-hidden relative"
                   >
                     <Link href={campoHref} className="absolute inset-0 z-10">
-                      <span className="sr-only">Ver {nomeCampo}</span>
+                      <span className="sr-only">
+                        {isEn ? `View ${nomeCampo}` : `Ver ${nomeCampo}`}
+                      </span>
                     </Link>
 
                     <div className="absolute top-4 right-4 z-20">

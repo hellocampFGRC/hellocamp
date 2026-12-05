@@ -51,37 +51,42 @@ export default function Header({ dict, lang }: HeaderProps) {
   const navLinks = [
     {
       href: `/${lang}/pesquisa`,
-      label: isEn ? "Explore" : "Explorar",
+      label: dict?.header?.explorar || (isEn ? "Explore" : "Explorar"),
       active: pathname?.includes("/pesquisa"),
     },
     {
+      href: `/${lang}/mapa`,
+      label: dict?.header?.mapa || (isEn ? "Map" : "Mapa"),
+      active: pathname?.includes("/mapa"),
+    },
+    {
       href: `/${lang}/verao`,
-      label: isEn ? "Summer" : "Verão",
+      label: dict?.header?.verao || (isEn ? "Summer" : "Verão"),
       active: pathname?.includes("/verao"),
     },
     {
       href: `/${lang}/natal`,
-      label: isEn ? "Christmas" : "Natal",
+      label: dict?.header?.natal || (isEn ? "Christmas" : "Natal"),
       active: pathname?.includes("/natal"),
     },
     {
       href: `/${lang}/pascoa`,
-      label: isEn ? "Easter" : "Páscoa",
+      label: dict?.header?.pascoa || (isEn ? "Easter" : "Páscoa"),
       active: pathname?.includes("/pascoa"),
     },
     {
       href: `/${lang}/institucional`,
-      label: isEn ? "Municipalities" : "Autarquias",
+      label: dict?.header?.autarquias || (isEn ? "Municipalities" : "Autarquias"),
       active: pathname?.includes("/institucional"),
     },
     {
       href: `/${lang}/monitores`,
-      label: isEn ? "Monitors" : "Monitores",
+      label: dict?.header?.monitores || (isEn ? "Monitors" : "Monitores"),
       active: pathname?.includes("/monitores"),
     },
     {
       href: `/${lang}/guia-pais`,
-      label: isEn ? "Parents Guide" : "Guia de Pais",
+      label: dict?.header?.guia_pais || (isEn ? "Parents Guide" : "Guia de Pais"),
       active: pathname?.includes("/guia-pais"),
     },
   ];
@@ -90,7 +95,6 @@ export default function Header({ dict, lang }: HeaderProps) {
     <>
       <header className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur-md border-b border-slate-200/80 font-sans">
         <div className="max-w-[1280px] mx-auto px-4 md:px-8 h-16 md:h-[74px] flex items-center justify-between gap-4">
-          
           {/* LOGÓTIPO */}
           <Link
             href={`/${lang}`}
@@ -101,12 +105,12 @@ export default function Header({ dict, lang }: HeaderProps) {
           </Link>
 
           {/* NAVEGAÇÃO DESKTOP */}
-          <nav className="hidden lg:flex items-center gap-1 xl:gap-2">
+          <nav className="hidden lg:flex items-center gap-1 xl:gap-1.5">
             {navLinks.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`px-3 py-2 rounded-md text-[12px] font-bold whitespace-nowrap no-underline transition-all ${
+                className={`px-2.5 py-2 rounded-md text-[12px] font-bold whitespace-nowrap no-underline transition-all ${
                   item.active
                     ? "bg-[#2563EB] text-white font-black shadow-sm"
                     : "text-slate-600 hover:text-[#0F172A] hover:bg-slate-100"
@@ -124,7 +128,7 @@ export default function Header({ dict, lang }: HeaderProps) {
               onClick={() => setSearchOpen(true)}
               className="w-9 h-9 rounded-md bg-[#F8FAFC] hover:bg-slate-200/80 text-slate-600 flex items-center justify-center transition-colors border border-slate-200 cursor-pointer"
               title={isEn ? "Quick Search (⌘K)" : "Pesquisa Rápida (⌘K)"}
-              aria-label="Pesquisar"
+              aria-label={isEn ? "Quick Search" : "Pesquisar"}
             >
               <svg
                 className="w-4 h-4"
@@ -142,7 +146,7 @@ export default function Header({ dict, lang }: HeaderProps) {
               href={`/${lang}/parceiro`}
               className="hidden md:inline-flex items-center text-[11px] font-black uppercase tracking-wider text-white bg-[#F59E0B] hover:bg-amber-600 px-4 py-2 rounded-md transition-all no-underline whitespace-nowrap shadow-sm"
             >
-              {isEn ? "Partners" : "Parceiros"}
+              {dict?.header?.parceiros || (isEn ? "Partners" : "Parceiros")}
             </Link>
 
             <div className="hidden sm:block h-4 w-px bg-slate-200" />
@@ -157,7 +161,7 @@ export default function Header({ dict, lang }: HeaderProps) {
               type="button"
               onClick={() => setMenuAberto(!menuAberto)}
               className="lg:hidden p-2 rounded-md text-[#0F172A] hover:bg-slate-100 transition-colors cursor-pointer"
-              aria-label="Menu"
+              aria-label={isEn ? "Open Menu" : "Abrir Menu"}
             >
               {menuAberto ? (
                 <svg
@@ -209,6 +213,7 @@ export default function Header({ dict, lang }: HeaderProps) {
               />
               <button
                 type="submit"
+                aria-label={isEn ? "Search" : "Pesquisar"}
                 className="absolute right-3 top-2.5 text-slate-400 hover:text-[#2563EB] bg-transparent border-0 cursor-pointer"
               >
                 🔍
