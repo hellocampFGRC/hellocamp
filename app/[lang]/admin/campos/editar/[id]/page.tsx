@@ -52,6 +52,90 @@ interface GaleriaItem {
   isCapa: boolean;
 }
 
+// ============================================================================
+// OTIMIZADOR CLIENT-SIDE GRATUITO (FULL HD 1920px • WEBP 86% • ZERO SERVIDOR)
+// ============================================================================
+async function otimizarImagemBrowser(
+  file: File,
+  maxLado = 1920,
+  qualidade = 0.86
+): Promise<File> {
+  if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
+    return file;
+  }
+
+  // Se já for WebP leve (< 350 KB), mantém intacto sem recomprimir
+  if (file.type === "image/webp" && file.size <= 350 * 1024) {
+    return file;
+  }
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+
+      let width = img.naturalWidth || img.width;
+      let height = img.naturalHeight || img.height;
+
+      // Redimensiona proporcionalmente apenas se exceder Full HD (1920px)
+      if (width > maxLado || height > maxLado) {
+        if (width >= height) {
+          height = Math.round((height * maxLado) / width);
+          width = maxLado;
+        } else {
+          width = Math.round((width * maxLado) / height);
+          height = maxLado;
+        }
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(file);
+        return;
+      }
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, 0, 0, width, height);
+
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            resolve(file);
+            return;
+          }
+          // Se o ficheiro comprimido ficou maior que o original (ex: ícone pequeno), usa o original
+          if (blob.size >= file.size && file.size <= 500 * 1024) {
+            resolve(file);
+            return;
+          }
+          const baseName = file.name.replace(/\.[^/.]+$/, "");
+          const webpFile = new File([blob], `${baseName}.webp`, {
+            type: "image/webp",
+            lastModified: Date.now(),
+          });
+          resolve(webpFile);
+        },
+        "image/webp",
+        qualidade
+      );
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(file);
+    };
+
+    img.src = objectUrl;
+  });
+}
+
 const CATEGORIAS = [
   { id: "Desporto", pt: "Desporto", en: "Sports", icon: "⚽" },
   { id: "Aventura & Natureza", pt: "Aventura & Natureza", en: "Adventure & Nature", icon: "🏕️" },
@@ -157,7 +241,10 @@ const PAISES_POR_CONTINENTE = [
   {
     continente_pt: "🌍 África",
     continente_en: "🌍 Africa",
-    paises: [{ pt: "África do Sul", en: "South Africa" }],
+    paises: [
+      { pt: "África do Sul", en: "South Africa" },
+      { pt: "Marrocos", en: "Morocco" },
+    ],
   },
 ];
 
@@ -415,7 +502,6 @@ export default function EditarCampoParceiro({
         .maybeSingle();
 
       if (error || !data) {
-        // Fallback: tentar procurar em institucional_iniciativas se não veio com ?tipo=autarquia
         const { data: instFallback } = await supabase
           .from("institucional_iniciativas")
           .select("*")
@@ -683,7 +769,7 @@ export default function EditarCampoParceiro({
   }, [id, lang, isEn, router]);
 
   // ==========================================
-  // HANDLERS DO EDITOR DE AUTARQUIAS
+  // HANDLERS DO EDITOR DE AUTARQUIAS (COM OTIMIZAÇÃO WEBP)
   // ==========================================
   const handleUploadCapaAutarquia = async (
     e: React.ChangeEvent<HTMLInputElement>
@@ -696,12 +782,18 @@ export default function EditarCampoParceiro({
         data: { session },
       } = await supabase.auth.getSession();
       const uid = session?.user?.id || "autarquia";
-      const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+
+      const fileOtimizado = await otimizarImagemBrowser(file, 1920, 0.86);
+      const cleanName = fileOtimizado.name.replace(/[^a-zA-Z0-9._-]/g, "_");
       const fileName = `autarquia_${uid}_${Date.now()}_${cleanName}`;
 
       const { error: uploadErr } = await supabase.storage
         .from("campos-imagens")
-        .upload(fileName, file, { upsert: true });
+        .upload(fileName, fileOtimizado, {
+          upsert: true,
+          cacheControl: "31536000",
+          contentType: fileOtimizado.type || "image/webp",
+        });
       if (uploadErr) throw uploadErr;
 
       const {
@@ -817,7 +909,7 @@ export default function EditarCampoParceiro({
   };
 
   // ==========================================
-  // HANDLERS DO MODO CAMPO PRIVADO (INALTERADOS + SUPORTE 0€)
+  // HANDLERS DO MODO CAMPO PRIVADO
   // ==========================================
   const buscarNoMapaManual = async () => {
     if (!formData.local.trim()) return;
@@ -1066,16 +1158,23 @@ export default function EditarCampoParceiro({
     }));
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Otimiza imediatamente ao selecionar as fotografias no browser
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return;
     const filesArray = Array.from(e.target.files);
-    const novosItens: GaleriaItem[] = filesArray.map((file, idx) => ({
-      id: `img_${Date.now()}_${idx}`,
-      file,
-      previewUrl: URL.createObjectURL(file),
-      isCapa: galeria.length === 0 && idx === 0,
-    }));
-    setGaleria((prev) => [...prev, ...novosItens]);
+    const otimizados = await Promise.all(
+      filesArray.map((f) => otimizarImagemBrowser(f, 1920, 0.86))
+    );
+
+    setGaleria((prev) => {
+      const novosItens: GaleriaItem[] = otimizados.map((file, idx) => ({
+        id: `img_${Date.now()}_${idx}`,
+        file,
+        previewUrl: URL.createObjectURL(file),
+        isCapa: prev.length === 0 && idx === 0,
+      }));
+      return [...prev, ...novosItens];
+    });
   };
 
   const setComoCapa = (idImg: string) => {
@@ -1212,7 +1311,9 @@ export default function EditarCampoParceiro({
 
     setSaving(true);
     setStatusText(
-      isEn ? "Processing media..." : "A processar fotografias e PDFs..."
+      isEn
+        ? "Optimizing & uploading Full HD WebP photos..."
+        : "A otimizar (WebP Full HD) e enviar fotografias..."
     );
 
     try {
@@ -1224,14 +1325,24 @@ export default function EditarCampoParceiro({
       const uploadedUrls: string[] = [];
       let capaUrl = "";
 
-      for (const img of galeria) {
+      for (let idx = 0; idx < galeria.length; idx++) {
+        const img = galeria[idx];
         let finalUrl = img.previewUrl;
         if (img.file) {
-          const cleanName = img.file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-          const fileName = `${session.user.id}_${Date.now()}_${cleanName}`;
+          setStatusText(
+            isEn
+              ? `Uploading photo ${idx + 1} of ${galeria.length}...`
+              : `A enviar foto ${idx + 1} de ${galeria.length}...`
+          );
+          const fileOtimizado = await otimizarImagemBrowser(img.file, 1920, 0.86);
+          const cleanName = fileOtimizado.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+          const fileName = `${session.user.id}_${Date.now()}_${idx}_${cleanName}`;
           const { error: uploadError } = await supabase.storage
             .from("campos-imagens")
-            .upload(fileName, img.file);
+            .upload(fileName, fileOtimizado, {
+              cacheControl: "31536000",
+              contentType: fileOtimizado.type || "image/webp",
+            });
           if (uploadError)
             throw new Error(
               `${isEn ? "Error uploading photo: " : "Erro ao enviar foto: "}${
@@ -1260,7 +1371,7 @@ export default function EditarCampoParceiro({
         const fileName = `${session.user.id}_${Date.now()}_${cleanDocName}`;
         const { error: docErr } = await supabase.storage
           .from("campos-documentos")
-          .upload(fileName, doc);
+          .upload(fileName, doc, { cacheControl: "31536000" });
         if (docErr)
           throw new Error(
             `${isEn ? "Error uploading PDF: " : "Erro ao carregar PDF: "}${
@@ -1289,7 +1400,7 @@ export default function EditarCampoParceiro({
       }
 
       setStatusText(
-        isEn ? "Syncing translations..." : "A sincronizar traduções (IA)..."
+        isEn ? "Syncing translations..." : "A sincronizar traduções..."
       );
 
       const paisEn = PAISES.find((p) => p.pt === pais)?.en || pais;
@@ -1388,7 +1499,6 @@ export default function EditarCampoParceiro({
         })
       );
 
-      // Aceita custo 0€ (Gratuito) sem descartar
       const todosPrecos = pacotesFormatados
         .flatMap((p) => p.variantes.map((v) => Math.max(0, Number(v.preco) || 0)));
       const precoMinimo = todosPrecos.length > 0 ? Math.min(...todosPrecos) : 0;
@@ -1728,7 +1838,7 @@ export default function EditarCampoParceiro({
             </div>
           </div>
 
-          {/* LINKS EXTERNOS (OBRIGATÓRIO EM AUTARQUIAS) */}
+          {/* LINKS EXTERNOS */}
           <div className="pt-6 border-t border-slate-100 space-y-4">
             <h2 className="text-lg font-black text-slate-900 m-0">
               🔗 {isEn ? "External Registration & Website" : "Inscrição Externa & Site Oficial"}
@@ -1901,7 +2011,9 @@ export default function EditarCampoParceiro({
               </div>
               <div className="flex-1 w-full space-y-2">
                 <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest">
-                  {isEn ? "Cover Image" : "Imagem de Capa do Programa"}
+                  {isEn
+                    ? "Cover Image (Auto-optimized Full HD WebP)"
+                    : "Imagem de Capa (Otimizada automaticamente para WebP Full HD)"}
                 </label>
                 <div className="flex flex-wrap gap-2">
                   <label className="bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-black uppercase tracking-widest px-4 py-2.5 rounded-xl cursor-pointer">
@@ -1933,7 +2045,6 @@ export default function EditarCampoParceiro({
               </div>
             </div>
 
-            {/* ESTADO ATIVO / RASCUNHO */}
             <label className="flex items-center justify-between bg-slate-50 p-5 rounded-2xl border border-slate-200 cursor-pointer">
               <div>
                 <span className="block text-sm font-black text-slate-900">
@@ -2891,15 +3002,15 @@ export default function EditarCampoParceiro({
               </div>
 
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 mt-6">
-                <div className="flex justify-between items-center mb-4">
+                <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
                   <div>
                     <label className="block text-xs font-black text-slate-800 uppercase tracking-widest m-0">
                       {isEn ? "Photo Gallery *" : "Galeria de Fotografias *"}
                     </label>
                     <p className="text-[11px] text-slate-500 m-0 mt-1">
                       {isEn
-                        ? "Hover over a photo to set it as Cover (⭐) or remove it."
-                        : "Clique numa foto para a definir como Capa (⭐) ou remover."}
+                        ? "Auto-optimized to Full HD WebP (high sharpness, fast loading). Hover to set Cover (⭐)."
+                        : "Otimizadas automaticamente para WebP Full HD (alta nitidez e carregamento rápido). Clique para definir Capa (⭐)."}
                     </p>
                   </div>
                   <label className="bg-[#167524] text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">
@@ -3468,7 +3579,7 @@ export default function EditarCampoParceiro({
                 />
               </label>
             </div>
-            <div className="px-6 py-4 border-t border-slate-200 bg-white flex justify-end gap-3">
+            <div className="px-6 py-4 border-t border-slate-100 bg-white flex justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setIsDescontoModalOpen(false)}
