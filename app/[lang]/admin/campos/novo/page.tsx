@@ -52,6 +52,89 @@ interface GaleriaItem {
   isCapa: boolean;
 }
 
+// ============================================================================
+// OTIMIZADOR CLIENT-SIDE GRATUITO (FULL HD 1920px • WEBP 86% • ZERO SERVIDOR)
+// ============================================================================
+async function otimizarImagemBrowser(
+  file: File,
+  maxLado = 1920,
+  qualidade = 0.86
+): Promise<File> {
+  if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
+    return file;
+  }
+
+  // Se já for WebP leve (< 350 KB), mantém intacto sem recomprimir
+  if (file.type === "image/webp" && file.size <= 350 * 1024) {
+    return file;
+  }
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+
+      let width = img.naturalWidth || img.width;
+      let height = img.naturalHeight || img.height;
+
+      // Redimensiona proporcionalmente apenas se exceder Full HD (1920px)
+      if (width > maxLado || height > maxLado) {
+        if (width >= height) {
+          height = Math.round((height * maxLado) / width);
+          width = maxLado;
+        } else {
+          width = Math.round((width * maxLado) / height);
+          height = maxLado;
+        }
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(file);
+        return;
+      }
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, 0, 0, width, height);
+
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            resolve(file);
+            return;
+          }
+          if (blob.size >= file.size && file.size <= 500 * 1024) {
+            resolve(file);
+            return;
+          }
+          const baseName = file.name.replace(/\.[^/.]+$/, "");
+          const webpFile = new File([blob], `${baseName}.webp`, {
+            type: "image/webp",
+            lastModified: Date.now(),
+          });
+          resolve(webpFile);
+        },
+        "image/webp",
+        qualidade
+      );
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(file);
+    };
+
+    img.src = objectUrl;
+  });
+}
+
 const CATEGORIAS = [
   { id: "Desporto", pt: "Desporto", en: "Sports", icon: "⚽" },
   { id: "Aventura & Natureza", pt: "Aventura & Natureza", en: "Adventure & Nature", icon: "🏕️" },
@@ -161,6 +244,7 @@ const PAISES_POR_CONTINENTE = [
     continente_en: "🌍 Africa",
     paises: [
       { pt: "África do Sul", en: "South Africa" },
+      { pt: "Marrocos", en: "Morocco" },
     ],
   },
 ];
@@ -646,17 +730,23 @@ export default function NovoCampoParceiro({
     }));
   };
 
-  // Gestão de Fotos e Documentos PDF
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Gestão de Fotos (Otimiza automaticamente no browser para WebP Full HD) e Documentos PDF
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return;
     const filesArray = Array.from(e.target.files);
-    const novosItens: GaleriaItem[] = filesArray.map((file, idx) => ({
-      id: `img_${Date.now()}_${idx}`,
-      file,
-      previewUrl: URL.createObjectURL(file),
-      isCapa: galeria.length === 0 && idx === 0,
-    }));
-    setGaleria((prev) => [...prev, ...novosItens]);
+    const otimizados = await Promise.all(
+      filesArray.map((f) => otimizarImagemBrowser(f, 1920, 0.86))
+    );
+
+    setGaleria((prev) => {
+      const novosItens: GaleriaItem[] = otimizados.map((file, idx) => ({
+        id: `img_${Date.now()}_${idx}`,
+        file,
+        previewUrl: URL.createObjectURL(file),
+        isCapa: prev.length === 0 && idx === 0,
+      }));
+      return [...prev, ...novosItens];
+    });
   };
 
   const setComoCapa = (idImg: string) => {
@@ -806,8 +896,8 @@ export default function NovoCampoParceiro({
     setSaving(true);
     setStatusText(
       isEn
-        ? "Uploading photos & brochures..."
-        : "A carregar fotografias e documentos..."
+        ? "Optimizing & uploading Full HD WebP photos..."
+        : "A otimizar (WebP Full HD) e enviar fotografias..."
     );
 
     try {
@@ -822,17 +912,27 @@ export default function NovoCampoParceiro({
         );
       }
 
-      // 1. Upload de Fotografias
+      // 1. Upload de Fotografias (Otimizadas Full HD WebP + Cache 1 ano)
       const uploadedUrls: string[] = [];
       let capaUrl = "";
 
-      for (const img of galeria) {
+      for (let idx = 0; idx < galeria.length; idx++) {
+        const img = galeria[idx];
         if (img.file) {
-          const cleanName = img.file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-          const fileName = `${session.user.id}_${Date.now()}_${cleanName}`;
+          setStatusText(
+            isEn
+              ? `Uploading photo ${idx + 1} of ${galeria.length}...`
+              : `A enviar foto ${idx + 1} de ${galeria.length}...`
+          );
+          const fileOtimizado = await otimizarImagemBrowser(img.file, 1920, 0.86);
+          const cleanName = fileOtimizado.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+          const fileName = `${session.user.id}_${Date.now()}_${idx}_${cleanName}`;
           const { error: uploadError } = await supabase.storage
             .from("campos-imagens")
-            .upload(fileName, img.file);
+            .upload(fileName, fileOtimizado, {
+              cacheControl: "31536000",
+              contentType: fileOtimizado.type || "image/webp",
+            });
           if (uploadError) {
             throw new Error(
               `${isEn ? "Error uploading photo: " : "Erro ao enviar fotografia: "}${
@@ -863,7 +963,7 @@ export default function NovoCampoParceiro({
         const fileName = `${session.user.id}_${Date.now()}_${cleanDocName}`;
         const { error: docErr } = await supabase.storage
           .from("campos-documentos")
-          .upload(fileName, doc);
+          .upload(fileName, doc, { cacheControl: "31536000" });
         if (docErr) {
           throw new Error(
             `${isEn ? "Error uploading PDF: " : "Erro ao carregar PDF: "}${
@@ -915,7 +1015,7 @@ export default function NovoCampoParceiro({
         ? { pt: polPadrao.pt, en: polPadrao.en }
         : await gerarParBilingue(formData.politica_cancelamento);
 
-      // Todas as colunas textuais traduzidas bidirecionalmente (incluindo racio_monitores!)
+      // Todas as colunas textuais traduzidas bidirecionalmente
       const [
         nomePar,
         localPar,
@@ -1005,10 +1105,9 @@ export default function NovoCampoParceiro({
         })
       );
 
-      // 7. Calcular Preço Mínimo e Regras de Comissão
+      // 7. Calcular Preço Mínimo (suporta 0€) e Regras de Comissão
       const todosPrecos = pacotesFormatados
-        .flatMap((p) => p.variantes.map((v) => Number(v.preco) || 0))
-        .filter((p) => p > 0);
+        .flatMap((p) => p.variantes.map((v) => Math.max(0, Number(v.preco) || 0)));
       const precoMinimo = todosPrecos.length > 0 ? Math.min(...todosPrecos) : 0;
 
       const isPersonalizado =
@@ -1022,7 +1121,6 @@ export default function NovoCampoParceiro({
           : "apenas_programa"
         : perfilParceiro.base_comissao;
 
-      // Se o Parceiro já tem Contrato Global Aprovado, herda o contrato e fica logo Aprovado e Ativo!
       const parceiroJaValidado =
         perfilParceiro.status_contrato === "Aprovado" &&
         !!perfilParceiro.contrato_dados;
@@ -1688,8 +1786,8 @@ export default function NovoCampoParceiro({
                   </h2>
                   <p className="text-xs text-slate-500 max-w-md m-0">
                     {isEn
-                      ? "Create your pricing packages (e.g., 1 Week, 2 Weeks, Single Day) and add price options (e.g., Full Day vs Half Day)."
-                      : "Crie os seus pacotes de inscrição (ex: 1 Semana, Quinzena, Dia Avulso) e defina os preços dentro de cada pacote."}
+                      ? "Create your pricing packages (e.g., 1 Week, 2 Weeks, Single Day) and add price options (0€ allowed for free)."
+                      : "Crie os seus pacotes de inscrição (ex: 1 Semana, Quinzena, Dia Avulso) e defina os preços (pode definir 0€ para gratuito)."}
                   </p>
                 </div>
                 <button
@@ -1780,7 +1878,11 @@ export default function NovoCampoParceiro({
                                   </span>
                                 )}
                               <span className="text-sm font-black text-[#167524]">
-                                {v.preco}€
+                                {Number(v.preco) === 0
+                                  ? isEn
+                                    ? "Free (0€)"
+                                    : "Gratuito (0€)"
+                                  : `${v.preco}€`}
                               </span>
                             </div>
                           </div>
@@ -2271,15 +2373,15 @@ export default function NovoCampoParceiro({
 
               {/* GALERIA DE FOTOS */}
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 mt-6">
-                <div className="flex justify-between items-center mb-4">
+                <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
                   <div>
                     <label className="block text-xs font-black text-slate-800 uppercase tracking-widest m-0">
                       {isEn ? "Photo Gallery *" : "Galeria de Fotografias *"}
                     </label>
                     <p className="text-[11px] text-slate-500 m-0 mt-1">
                       {isEn
-                        ? "Upload photos. The image marked with ⭐ will be the main cover."
-                        : "Adicione fotografias do campo. A foto marcada com ⭐ será a Foto de Capa."}
+                        ? "Auto-optimized to Full HD WebP (high sharpness, fast loading). Hover to set Cover (⭐)."
+                        : "Otimizadas automaticamente para WebP Full HD (alta nitidez e carregamento rápido). Clique para definir Capa (⭐)."}
                     </p>
                   </div>
                   <label className="bg-[#167524] text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer hover:bg-[#115a1b] transition-colors shadow-sm">
