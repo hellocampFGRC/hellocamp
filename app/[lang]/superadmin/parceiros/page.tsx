@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, use } from "react";
 import { supabase } from "@/lib/supabase";
+import { getCampoSlug } from "@/lib/campoSlug";
 import Link from "next/link";
 
 const STATUS_OPCOES = [
@@ -25,7 +26,8 @@ const DISTRITOS_PT = [
   "coimbra", "évora", "evora", "faro", "guarda", "leiria", "lisboa",
   "portalegre", "porto", "santarém", "santarem", "setúbal", "setubal",
   "viana do castelo", "vila real", "viseu", "açores", "acores", "madeira",
-  "portugal", "cascais", "sintra", "oeiras", "almada", "algarve", "alentejo"
+  "portugal", "cascais", "sintra", "oeiras", "almada", "algarve", "alentejo",
+  "alvados", "anadia", "estoril", "amadora", "carcavelos",
 ];
 
 export default function GestaoParceirosHQ({
@@ -44,7 +46,9 @@ export default function GestaoParceirosHQ({
   >({});
   const [loading, setLoading] = useState(true);
   const [pesquisa, setPesquisa] = useState("");
-  const [filtroRole, setFiltroRole] = useState<"todos" | "organizador" | "autarquia">("todos");
+  const [filtroRole, setFiltroRole] = useState<
+    "todos" | "organizador" | "autarquia"
+  >("todos");
 
   // Modal de Criação / Edição de Parceiro
   const [showModal, setShowModal] = useState(false);
@@ -67,7 +71,7 @@ export default function GestaoParceirosHQ({
     status_contrato: "Preparação HQ",
   });
 
-  // Modal de Pré-Visualização e Edição de E-mail / Convite Completo
+  // Modal de Pré-Visualização e Edição de E-mail / Convite
   const [showWelcomeModal, setShowWelcomeModal] = useState(false);
   const [activeEmailTab, setActiveEmailTab] = useState<"edit" | "preview">(
     "preview"
@@ -79,6 +83,7 @@ export default function GestaoParceirosHQ({
     role: string;
     nome: string;
     email: string;
+    telefone: string;
     password: string;
     empresa: string;
     taxa_comissao: number;
@@ -89,6 +94,7 @@ export default function GestaoParceirosHQ({
     role: "organizador",
     nome: "",
     email: "",
+    telefone: "",
     password: "",
     empresa: "",
     taxa_comissao: 12,
@@ -118,13 +124,13 @@ export default function GestaoParceirosHQ({
         supabase
           .from("campos")
           .select(
-            "id, nome, nome_en, categoria, local, Distrito, preco, ativo, status_aprovacao, organizador_id"
+            'id, slug, slug_en, nome, nome_en, categoria, local, "Distrito", pais, preco, ativo, status_aprovacao, organizador_id'
           )
           .order("created_at", { ascending: true }),
         supabase
           .from("institucional_iniciativas")
           .select(
-            "id, titulo, distrito, concelho, preco_base, is_active, organizador_id"
+            "id, slug, titulo, distrito, concelho, preco_base, is_active, organizador_id"
           )
           .not("organizador_id", "is", null)
           .order("created_at", { ascending: true }),
@@ -139,7 +145,8 @@ export default function GestaoParceirosHQ({
     const groupedCampos: Record<string, any[]> = {};
     (camposData || []).forEach((c: any) => {
       if (c.organizador_id) {
-        if (!groupedCampos[c.organizador_id]) groupedCampos[c.organizador_id] = [];
+        if (!groupedCampos[c.organizador_id])
+          groupedCampos[c.organizador_id] = [];
         groupedCampos[c.organizador_id].push(c);
       }
     });
@@ -166,7 +173,7 @@ export default function GestaoParceirosHQ({
     fetchParceiros();
   }, []);
 
-  // Deteta automaticamente o idioma com base no sítio onde está o campo ou e-mail do parceiro
+  // Deteta automaticamente o idioma com base no país/localização ou e-mail do parceiro
   const detetarIdiomaPorLocalizacao = (
     listaCampos: any[],
     parceiroObj: any
@@ -178,7 +185,7 @@ export default function GestaoParceirosHQ({
     }
 
     const locaisTexto = listaCampos
-      .map((c) => `${c.local || ""} ${c.Distrito || ""}`)
+      .map((c) => `${c.pais || ""} ${c.local || ""} ${c.Distrito || ""}`)
       .join(" ")
       .toLowerCase();
     const moradaParceiro = (parceiroObj?.morada_sede || "").toLowerCase();
@@ -187,11 +194,16 @@ export default function GestaoParceirosHQ({
 
     const primeiroCampo = listaCampos[0];
     const resumoLocal = primeiroCampo
-      ? `${primeiroCampo.local || ""}${primeiroCampo.Distrito && !String(primeiroCampo.local || "").includes(primeiroCampo.Distrito) ? ` (${primeiroCampo.Distrito})` : ""}`.trim()
+      ? `${primeiroCampo.local || ""}${
+          primeiroCampo.Distrito &&
+          !String(primeiroCampo.local || "").includes(primeiroCampo.Distrito)
+            ? ` (${primeiroCampo.Distrito})`
+            : ""
+        }`.trim()
       : parceiroObj?.morada_sede || "Portugal";
 
     if (
-      /\b(espanha|spain|españa|madrid|barcelona|valencia|sevilla|sevilha|malaga|málaga|bilbao|galiza|galicia|vigo|salamanca|andalucia|catalunya)\b/i.test(
+      /\b(espanha|spain|españa|madrid|barcelona|valencia|sevilla|sevilha|malaga|málaga|bilbao|galiza|galicia|vigo|salamanca|andalucia|catalunya|tarragona|alicante|lanzarote)\b/i.test(
         textoGlobal
       ) ||
       emailParceiro.endsWith(".es")
@@ -209,7 +221,7 @@ export default function GestaoParceirosHQ({
     }
 
     if (
-      /\b(uk|united kingdom|england|london|usa|united states|ireland|dublin|scotland|australia|canada|international|internacional|switzerland|zurich|germany|berlin|italy|netherlands)\b/i.test(
+      /\b(uk|united kingdom|reino unido|england|london|londres|usa|united states|ireland|dublin|scotland|edinburgh|australia|canada|international|internacional|switzerland|zurich|germany|berlin|italy|italia|cyprus|chipre|malta|south africa|africa do sul|netherlands)\b/i.test(
         textoGlobal
       ) ||
       emailParceiro.endsWith(".uk") ||
@@ -228,7 +240,7 @@ export default function GestaoParceirosHQ({
     return { idioma: "pt", resumoLocal: resumoLocal || "Portugal" };
   };
 
-  // Gera o Assunto e Corpo do E-mail no idioma selecionado
+  // Gera o Assunto e Corpo do E-mail no idioma selecionado usando SLUGS LIMPOS
   const construirTextoConvitePorIdioma = (
     idioma: InviteLang,
     dados: {
@@ -242,7 +254,16 @@ export default function GestaoParceirosHQ({
       localDetetado: string;
     }
   ) => {
-    const { id, role, nome, email, password, empresa, campos, localDetetado } = dados;
+    const {
+      id,
+      role,
+      nome,
+      email,
+      password,
+      empresa,
+      campos,
+      localDetetado,
+    } = dados;
     const primeiroNome = (nome || empresa || "Partner").split(" ")[0];
     const urlLang = idioma === "pt" ? "pt" : "en";
     const linkLogin = `https://www.hellocamp.pt/${urlLang}/login`;
@@ -255,7 +276,11 @@ export default function GestaoParceirosHQ({
           ? campos
               .map(
                 (c, idx) =>
-                  `   ${idx + 1}. ${c.titulo || c.nome}${c.local ? ` (${c.local})` : ""}\n      🔗 Ver em Autarquias: https://www.hellocamp.pt/pt/institucional/${c.id}`
+                  `   ${idx + 1}. ${c.titulo || c.nome}${
+                    c.local ? ` (${c.local})` : ""
+                  }\n      🔗 Ver em Autarquias: https://www.hellocamp.pt/pt/institucional/${
+                    c.slug || c.id
+                  }`
               )
               .join("\n\n")
           : `   • Os seus programas municipais estão prontos a ser editados no seu Painel.`;
@@ -263,7 +288,9 @@ export default function GestaoParceirosHQ({
       const assunto = `HelloCamp Autarquias — Acesso ao Painel e Programas de ${empresa}`;
       const corpo = `Olá ${primeiroNome},
 
-É com enorme gosto que informamos que a conta institucional da ${empresa}${localDetetado ? ` (${localDetetado})` : ""} e os respetivos programas já se encontram configurados na secção de Autarquias da HelloCamp!
+É com enorme gosto que informamos que a conta institucional da ${empresa}${
+        localDetetado ? ` (${localDetetado})` : ""
+      } e os respetivos programas já se encontram configurados na secção de Autarquias da HelloCamp!
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 1️⃣ PROGRAMAS CONFIGURADOS EM AUTARQUIAS (${campos.length})
@@ -300,13 +327,19 @@ Equipa HelloCamp
 
     if (idioma === "en") {
       const passVisivel =
-        password || "HelloCamp2026! (or set your own when signing the agreement)";
+        password ||
+        "HelloCamp2026! (or set your own when signing the agreement)";
       const linhasCampos =
         campos.length > 0
           ? campos
               .map(
                 (c, idx) =>
-                  `   ${idx + 1}. 🏕️ ${c.nome_en || c.nome}${c.local ? ` (${c.local})` : ""}\n      🔗 Preview Page (Admin View): https://www.hellocamp.pt/en/campo/${c.id}?preview=admin`
+                  `   ${idx + 1}. 🏕️ ${c.nome_en || c.nome}${
+                    c.local ? ` (${c.local})` : ""
+                  }\n      🔗 Preview Page (Admin View): https://www.hellocamp.pt/en/campo/${getCampoSlug(
+                    c,
+                    "en"
+                  )}?preview=admin`
               )
               .join("\n\n")
           : `   • Your programs are ready to be configured in your Organizer Dashboard.`;
@@ -314,7 +347,9 @@ Equipa HelloCamp
       const assunto = `🎉 Welcome to HelloCamp! ${empresa}'s Profile & Programs Ready for Review`;
       const corpo = `Hello ${primeiroNome},
 
-We are delighted to inform you that the official organizer profile for ${empresa}${localDetetado ? ` (${localDetetado})` : ""} and your respective camps/programs have been created and pre-configured by our team on the HelloCamp platform!
+We are delighted to inform you that the official organizer profile for ${empresa}${
+        localDetetado ? ` (${localDetetado})` : ""
+      } and your respective camps/programs have been created and pre-configured by our team on the HelloCamp platform!
 
 To publish and activate everything for families and schools, simply complete two quick steps:
 
@@ -361,7 +396,12 @@ The HelloCamp Team
           ? campos
               .map(
                 (c, idx) =>
-                  `   ${idx + 1}. 🏕️ ${c.nome}${c.local ? ` (${c.local})` : ""}\n      🔗 Vista Previa (Modo Admin): https://www.hellocamp.pt/en/campo/${c.id}?preview=admin`
+                  `   ${idx + 1}. 🏕️ ${c.nome_en || c.nome}${
+                    c.local ? ` (${c.local})` : ""
+                  }\n      🔗 Vista Previa (Modo Admin): https://www.hellocamp.pt/en/campo/${getCampoSlug(
+                    c,
+                    "en"
+                  )}?preview=admin`
               )
               .join("\n\n")
           : `   • Sus programas están listos para configurar en su Panel de Organizador.`;
@@ -369,7 +409,9 @@ The HelloCamp Team
       const assunto = `🎉 ¡Bienvenido a HelloCamp! Perfil y Programas de ${empresa} Listos para Revisión`;
       const corpo = `Hola ${primeiroNome},
 
-¡Es un placer informarle que el perfil oficial de organizador de ${empresa}${localDetetado ? ` (${localDetetado})` : ""} y sus respectivos campamentos/programas ya han sido creados y preconfigurados por nuestro equipo en la plataforma HelloCamp!
+¡Es un placer informarle que el perfil oficial de organizador de ${empresa}${
+        localDetetado ? ` (${localDetetado})` : ""
+      } y sus respectivos campamentos/programas ya han sido creados y preconfigurados por nuestro equipo en la plataforma HelloCamp!
 
 Para que todo quede publicado y activo para las familias y colegios, solo tiene que completar dos pasos rápidos:
 
@@ -410,13 +452,19 @@ El Equipo de HelloCamp
 
     if (idioma === "fr") {
       const passVisivel =
-        password || "HelloCamp2026! (ou définissez le vôtre lors de la signature)";
+        password ||
+        "HelloCamp2026! (ou définissez le vôtre lors de la signature)";
       const linhasCampos =
         campos.length > 0
           ? campos
               .map(
                 (c, idx) =>
-                  `   ${idx + 1}. 🏕️ ${c.nome_en || c.nome}${c.local ? ` (${c.local})` : ""}\n      🔗 Aperçu de la Page (Vue Admin) : https://www.hellocamp.pt/en/campo/${c.id}?preview=admin`
+                  `   ${idx + 1}. 🏕️ ${c.nome_en || c.nome}${
+                    c.local ? ` (${c.local})` : ""
+                  }\n      🔗 Aperçu de la Page (Vue Admin) : https://www.hellocamp.pt/en/campo/${getCampoSlug(
+                    c,
+                    "en"
+                  )}?preview=admin`
               )
               .join("\n\n")
           : `   • Vos programmes sont prêts à être configurés dans votre Espace Organisateur.`;
@@ -424,7 +472,9 @@ El Equipo de HelloCamp
       const assunto = `🎉 Bienvenue sur HelloCamp ! Profil et Programmes de ${empresa} Prêts pour Validation`;
       const corpo = `Bonjour ${primeiroNome},
 
-Nous avons le plaisir de vous informer que le profil officiel d'organisateur de ${empresa}${localDetetado ? ` (${localDetetado})` : ""} ainsi que vos séjours/programmes ont été créés et préconfigurés par notre équipe sur la plateforme HelloCamp !
+Nous avons le plaisir de vous informer que le profil officiel d'organisateur de ${empresa}${
+        localDetetado ? ` (${localDetetado})` : ""
+      } ainsi que vos séjours/programmes ont été créés et préconfigurés par notre équipe sur la plateforme HelloCamp !
 
 Pour publier et activer vos offres auprès des familles et des écoles, il vous suffit de compléter deux étapes rapides :
 
@@ -463,6 +513,7 @@ L'Équipe HelloCamp
       return { assunto, corpo };
     }
 
+    // Português (PT)
     const passVisivel =
       password || "HelloCamp2026! (ou defina a sua ao assinar o contrato)";
     const linhasCampos =
@@ -470,7 +521,12 @@ L'Équipe HelloCamp
         ? campos
             .map(
               (c, idx) =>
-                `   ${idx + 1}. 🏕️ ${c.nome}${c.local ? ` (${c.local})` : ""}\n      🔗 Pré-visualizar Página (Visão Admin): https://www.hellocamp.pt/pt/campo/${c.id}?preview=admin`
+                `   ${idx + 1}. 🏕️ ${c.nome}${
+                  c.local ? ` (${c.local})` : ""
+                }\n      🔗 Pré-visualizar Página (Visão Admin): https://www.hellocamp.pt/pt/campo/${getCampoSlug(
+                  c,
+                  "pt"
+                )}?preview=admin`
             )
             .join("\n\n")
         : `   • Os seus programas encontram-se prontos a configurar no seu Painel de Organizador.`;
@@ -478,7 +534,9 @@ L'Équipe HelloCamp
     const assunto = `🎉 Bem-vindo à HelloCamp! Perfil e Programas de ${empresa} Prontos para Revisão`;
     const corpo = `Olá ${primeiroNome},
 
-É com enorme gosto que informamos que o perfil oficial de organizador da ${empresa}${localDetetado ? ` (${localDetetado})` : ""} e os respetivos campos/programas já foram criados e pré-configurados pela nossa equipa na plataforma HelloCamp!
+É com enorme gosto que informamos que o perfil oficial de organizador da ${empresa}${
+      localDetetado ? ` (${localDetetado})` : ""
+    } e os respetivos campos/programas já foram criados e pré-configurados pela nossa equipa na plataforma HelloCamp!
 
 Para que tudo fique publicado e ativo para as famílias e escolas, basta concluir dois passos rápidos:
 
@@ -528,6 +586,7 @@ Equipa HelloCamp
       "Parceiro";
     const nomeResp = parceiroObj.nome_completo || empresa;
     const emailDestino = (parceiroObj.email || "").trim().toLowerCase();
+    const telefoneDestino = (parceiroObj.telefone || "").trim();
 
     const listaProgramas =
       role === "autarquia"
@@ -544,9 +603,11 @@ Equipa HelloCamp
       role,
       nome: nomeResp,
       email: emailDestino,
+      telefone: telefoneDestino,
       password: passwordTemp || "",
       empresa,
-      taxa_comissao: parceiroObj.taxa_comissao ?? (role === "autarquia" ? 0 : 12),
+      taxa_comissao:
+        parceiroObj.taxa_comissao ?? (role === "autarquia" ? 0 : 12),
       campos: listaProgramas,
       localDetetado: resumoLocal,
     };
@@ -604,10 +665,13 @@ Equipa HelloCamp
       empresa_nome: p.empresa_nome || p.nome_empresa || p.nome || "",
       nif_empresa: p.nif_empresa || "",
       telefone: p.telefone || "",
-      taxa_comissao: (p.taxa_comissao ?? (p.role === "autarquia" ? 0 : 12)).toString(),
+      taxa_comissao: (
+        p.taxa_comissao ?? (p.role === "autarquia" ? 0 : 12)
+      ).toString(),
       base_comissao: p.base_comissao || "total",
       modalidade_reserva:
-        p.modalidade_reserva || (p.role === "autarquia" ? "link_externo" : "direta"),
+        p.modalidade_reserva ||
+        (p.role === "autarquia" ? "link_externo" : "direta"),
       status_contrato: p.status_contrato || "Sem Contrato",
     });
     setIsEditing(true);
@@ -685,11 +749,14 @@ Equipa HelloCamp
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Erro ao criar parceiro.");
 
-        // Garantir role = 'autarquia' se selecionado na criação
         if (form.role === "autarquia" && data.user?.id) {
           await supabase
             .from("perfis")
-            .update({ role: "autarquia", taxa_comissao: 0, modalidade_reserva: "link_externo" })
+            .update({
+              role: "autarquia",
+              taxa_comissao: 0,
+              modalidade_reserva: "link_externo",
+            })
             .eq("id", data.user.id);
         }
 
@@ -703,6 +770,7 @@ Equipa HelloCamp
             nome_completo: form.nome_completo,
             empresa_nome: form.empresa_nome,
             email: form.email,
+            telefone: form.telefone,
             taxa_comissao: taxaFinal,
           },
           form.password
@@ -785,11 +853,11 @@ Equipa HelloCamp
       if (!res.ok) {
         throw new Error(
           data.error ||
-            "Não foi possível disparar via API. Pode usar o botão 'Abrir no App de E-mail'."
+            "Não foi possível disparar via API. Pode usar o botão 'App de E-mail'."
         );
       }
 
-      alert(`✅ E-mail enviado com sucesso para ${welcomeData.email}!`);
+      alert(`E-mail enviado com sucesso para ${welcomeData.email}!`);
     } catch (err: any) {
       alert("Aviso API: " + err.message);
     } finally {
@@ -806,115 +874,139 @@ Equipa HelloCamp
       .includes(pesquisa.toLowerCase());
   });
 
-  const totalOrganizadores = parceiros.filter((p) => p.role === "organizador").length;
-  const totalAutarquias = parceiros.filter((p) => p.role === "autarquia").length;
+  const totalOrganizadores = parceiros.filter(
+    (p) => p.role === "organizador"
+  ).length;
+  const totalAutarquias = parceiros.filter(
+    (p) => p.role === "autarquia"
+  ).length;
+  const totalAprovados = parceiros.filter(
+    (p) => p.status_contrato === "Aprovado"
+  ).length;
 
   const labelClass =
-    "text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 block";
+    "text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 block";
   const inputClass =
-    "w-full py-3 px-4 bg-[#F8FAFC] border border-slate-300 rounded-md text-sm font-bold text-[#0F172A] outline-none focus:border-[#2563EB] focus:bg-white transition-colors";
+    "w-full py-2.5 px-3.5 bg-slate-50 border border-slate-200 rounded-lg text-sm font-medium text-slate-900 outline-none focus:border-[#0E3A68] focus:bg-white transition-colors";
 
   const previewUrlLang = inviteLang === "pt" ? "pt" : "en";
+  const whatsappNumeroLimpo = welcomeData.telefone.replace(/\D/g, "");
+  const whatsappHref = whatsappNumeroLimpo
+    ? `https://wa.me/${whatsappNumeroLimpo}?text=${encodeURIComponent(
+        emailCorpoEditavel
+      )}`
+    : `https://wa.me/?text=${encodeURIComponent(emailCorpoEditavel)}`;
 
   return (
-    <div className="max-w-7xl mx-auto font-sans text-[#0F172A] pb-20">
-      {/* HEADER EXECUTIVO HELLO CAMP */}
-      <div className="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4 bg-white p-6 rounded-md border border-slate-200 shadow-sm">
+    <div className="max-w-7xl mx-auto font-sans text-slate-900 pb-20 space-y-6">
+      {/* HEADER CLEAN */}
+      <div className="bg-white p-6 md:p-8 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div>
-          <span className="inline-block bg-[#F59E0B] text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md mb-2">
-            SuperAdmin HQ • B2B & Autarquias
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#0E3A68] bg-blue-50 px-3 py-1 rounded-full mb-2">
+            SuperAdmin HQ
           </span>
-          <h1 className="text-2xl md:text-3xl font-black text-[#0F172A] tracking-tight m-0">
-            Gestão de Parceiros & Autarquias
+          <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight m-0">
+            Parceiros & Autarquias
           </h1>
-          <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mt-1 mb-0">
-            Contas, Comissões, Programas Municipais e Envio de Convites Multilingue
+          <p className="text-sm text-slate-500 mt-1 mb-0">
+            Gestão de contas, comissões, programas e convites de ativação.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <input
-            type="text"
-            value={pesquisa}
-            onChange={(e) => setPesquisa(e.target.value)}
-            placeholder="Pesquisar empresa, autarquia, email..."
-            className="bg-[#F8FAFC] border border-slate-300 rounded-md px-4 py-3 text-xs font-bold text-[#0F172A] outline-none focus:border-[#2563EB] min-w-[250px]"
-          />
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="relative">
+            <input
+              type="text"
+              value={pesquisa}
+              onChange={(e) => setPesquisa(e.target.value)}
+              placeholder="Pesquisar nome, e-mail ou NIF..."
+              className="w-full sm:w-72 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 outline-none focus:border-[#0E3A68] focus:bg-white transition-colors"
+            />
+          </div>
           <button
             type="button"
             onClick={abrirModalNovo}
-            className="bg-[#16A34A] hover:bg-green-700 text-white px-6 py-3 rounded-md text-xs uppercase tracking-widest font-black shadow-sm cursor-pointer transition-colors border-0"
+            className="bg-[#0E3A68] hover:bg-[#0b2b4d] text-white px-5 py-2.5 rounded-xl text-xs uppercase tracking-wider font-bold shadow-sm cursor-pointer transition-colors border-0 whitespace-nowrap"
           >
-            + Criar Nova Entidade
+            + Nova Entidade
           </button>
         </div>
       </div>
 
-      {/* FILTROS RÁPIDOS DE TIPO DE ENTIDADE */}
-      <div className="flex flex-wrap items-center gap-2 mb-4">
-        <button
-          type="button"
-          onClick={() => setFiltroRole("todos")}
-          className={`px-4 py-2 rounded-md text-[11px] font-black uppercase tracking-widest cursor-pointer border-0 ${
-            filtroRole === "todos"
-              ? "bg-[#0F172A] text-white"
-              : "bg-white text-slate-600 border border-slate-200"
-          }`}
-        >
-          Todos ({parceiros.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setFiltroRole("organizador")}
-          className={`px-4 py-2 rounded-md text-[11px] font-black uppercase tracking-widest cursor-pointer border-0 ${
-            filtroRole === "organizador"
-              ? "bg-[#2563EB] text-white"
-              : "bg-white text-slate-600 border border-slate-200"
-          }`}
-        >
-          🏢 Parceiros Privados ({totalOrganizadores})
-        </button>
-        <button
-          type="button"
-          onClick={() => setFiltroRole("autarquia")}
-          className={`px-4 py-2 rounded-md text-[11px] font-black uppercase tracking-widest cursor-pointer border-0 ${
-            filtroRole === "autarquia"
-              ? "bg-[#16A34A] text-white"
-              : "bg-white text-slate-600 border border-slate-200"
-          }`}
-        >
-          Autarquias ({totalAutarquias})
-        </button>
+      {/* KPIs & TABS DE FILTRO */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="inline-flex bg-white p-1 rounded-xl border border-slate-200/80 shadow-sm w-fit">
+          <button
+            type="button"
+            onClick={() => setFiltroRole("todos")}
+            className={`px-4 py-2 rounded-lg text-xs font-bold cursor-pointer border-0 transition-all ${
+              filtroRole === "todos"
+                ? "bg-slate-900 text-white shadow-sm"
+                : "bg-transparent text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            Todos ({parceiros.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setFiltroRole("organizador")}
+            className={`px-4 py-2 rounded-lg text-xs font-bold cursor-pointer border-0 transition-all ${
+              filtroRole === "organizador"
+                ? "bg-[#0E3A68] text-white shadow-sm"
+                : "bg-transparent text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            Parceiros ({totalOrganizadores})
+          </button>
+          <button
+            type="button"
+            onClick={() => setFiltroRole("autarquia")}
+            className={`px-4 py-2 rounded-lg text-xs font-bold cursor-pointer border-0 transition-all ${
+              filtroRole === "autarquia"
+                ? "bg-emerald-600 text-white shadow-sm"
+                : "bg-transparent text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            Autarquias ({totalAutarquias})
+          </button>
+        </div>
+
+        <div className="flex items-center gap-4 text-xs font-semibold text-slate-500">
+          <span>
+            Contratos Aprovados:{" "}
+            <strong className="text-emerald-700">{totalAprovados}</strong>
+          </span>
+        </div>
       </div>
 
-      {/* TABELA DE PARCEIROS & AUTARQUIAS */}
-      <div className="bg-white border border-slate-200 rounded-md overflow-x-auto shadow-sm">
-        <table className="w-full text-left min-w-[980px] border-collapse">
-          <thead className="bg-[#F8FAFC] border-b border-slate-200">
-            <tr>
-              <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">
-                Entidade / Tipo
+      {/* TABELA CLEAN */}
+      <div className="bg-white border border-slate-200/80 rounded-2xl overflow-x-auto shadow-sm">
+        <table className="w-full text-left min-w-[920px] border-collapse">
+          <thead>
+            <tr className="border-b border-slate-100 bg-slate-50/70">
+              <th className="px-6 py-4 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                Entidade
               </th>
-              <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">
-                Contacto & Login
+              <th className="px-6 py-4 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                Contacto & Acesso
               </th>
-              <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">
-                Programas & Localização
+              <th className="px-6 py-4 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                Programas
               </th>
-              <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">
-                Contrato / Comissão
+              <th className="px-6 py-4 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                Estado & Condições
               </th>
-              <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest text-right">
-                Ações de Conta & Convite
+              <th className="px-6 py-4 text-[11px] font-bold text-slate-400 uppercase tracking-wider text-right">
+                Ações
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200">
+          <tbody className="divide-y divide-slate-100">
             {loading ? (
               <tr>
                 <td
                   colSpan={5}
-                  className="p-12 text-center text-slate-400 font-bold text-xs uppercase tracking-widest animate-pulse"
+                  className="p-12 text-center text-slate-400 font-semibold text-xs uppercase tracking-widest animate-pulse"
                 >
                   A carregar entidades...
                 </td>
@@ -923,7 +1015,7 @@ Equipa HelloCamp
               <tr>
                 <td
                   colSpan={5}
-                  className="p-12 text-center text-slate-400 font-bold text-sm"
+                  className="p-12 text-center text-slate-400 font-medium text-sm"
                 >
                   Nenhuma entidade encontrada.
                 </td>
@@ -932,17 +1024,20 @@ Equipa HelloCamp
               parceirosFiltrados.map((p) => {
                 const isAutarquia = p.role === "autarquia";
                 const statusLabel = p.status_contrato || "Sem Contrato";
-                let statusBadgeClass = "bg-slate-600 text-white";
+                let statusBadgeClass =
+                  "bg-slate-100 text-slate-600 border-slate-200";
                 if (p.status_contrato === "Aprovado") {
-                  statusBadgeClass = "bg-[#16A34A] text-white";
+                  statusBadgeClass =
+                    "bg-emerald-50 text-emerald-700 border-emerald-200";
                 } else if (
                   p.status_contrato === "Pendente de Revisão" ||
                   p.status_contrato === "Pendente" ||
                   p.status_contrato === "Preparação HQ"
                 ) {
-                  statusBadgeClass = "bg-[#F59E0B] text-white";
+                  statusBadgeClass =
+                    "bg-amber-50 text-amber-700 border-amber-200";
                 } else if (p.status_contrato === "Rejeitado") {
-                  statusBadgeClass = "bg-[#F43F5E] text-white";
+                  statusBadgeClass = "bg-rose-50 text-rose-700 border-rose-200";
                 }
 
                 const listaProgramas = isAutarquia
@@ -957,119 +1052,140 @@ Equipa HelloCamp
                 return (
                   <tr
                     key={p.id}
-                    className="hover:bg-[#F8FAFC] transition-colors"
+                    className="hover:bg-slate-50/70 transition-colors"
                   >
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 align-top">
                       <div className="flex items-center gap-2 mb-1">
-                        {isAutarquia ? (
-                          <span className="bg-[#0F172A] text-white text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md">
-                            Autarquia
-                          </span>
-                        ) : (
-                          <span className="bg-blue-50 text-[#2563EB] border border-blue-200 text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md">
-                            Parceiro
+                        <span
+                          className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
+                            isAutarquia
+                              ? "bg-emerald-50 text-emerald-700"
+                              : "bg-blue-50 text-[#0E3A68]"
+                          }`}
+                        >
+                          {isAutarquia ? "Autarquia" : "Parceiro"}
+                        </span>
+                        {p.nif_empresa && (
+                          <span className="text-[11px] text-slate-400 font-mono">
+                            NIF {p.nif_empresa}
                           </span>
                         )}
                       </div>
-                      <div className="font-black text-sm text-[#0F172A]">
+                      <div className="font-bold text-sm text-slate-900">
                         {nomeEmp || (
-                          <span className="text-slate-400 italic">
+                          <span className="text-slate-400 italic font-normal">
                             Por definir
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] font-mono text-slate-500 mt-0.5">
-                        {p.nif_empresa ? `NIF: ${p.nif_empresa}` : "Sem NIF"}
-                      </div>
                     </td>
 
-                    <td className="px-6 py-4">
-                      <div className="text-sm font-bold text-[#0F172A]">
-                        {p.nome_completo || nomeEmp || "Sem Nome"}
+                    <td className="px-6 py-4 align-top">
+                      <div className="text-sm font-semibold text-slate-800">
+                        {p.nome_completo || nomeEmp || "Sem Responsável"}
                       </div>
-                      <div className="text-xs font-bold text-[#2563EB] mt-0.5 break-all">
+                      <div className="text-xs text-[#0E3A68] font-medium mt-0.5 break-all">
                         {p.email}
                       </div>
                       {p.telefone && (
-                        <div className="text-[11px] font-bold text-slate-500 mt-0.5">
-                          📞 {p.telefone}
+                        <div className="text-xs text-slate-400 mt-0.5">
+                          {p.telefone}
                         </div>
                       )}
                     </td>
 
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 align-top">
                       <div className="flex flex-col items-start gap-1.5">
                         <div className="flex items-center gap-1.5">
                           {isAutarquia ? (
                             <Link
                               href={`/${lang}/institucional`}
                               target="_blank"
-                              className="inline-flex items-center gap-1.5 bg-[#16A34A] hover:bg-green-700 text-white font-black text-[11px] px-3 py-1.5 rounded-md no-underline transition-colors"
+                              className="inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs px-2.5 py-1 rounded-lg no-underline transition-colors"
                             >
-                              🏛️ {numProgramas}{" "}
+                              {numProgramas}{" "}
                               {numProgramas === 1 ? "Programa" : "Programas"}
                             </Link>
                           ) : (
                             <Link
                               href={`/${lang}/superadmin/campos?parceiro=${p.id}`}
-                              className="inline-flex items-center gap-1.5 bg-[#0F172A] hover:bg-[#2563EB] text-white font-black text-[11px] px-3 py-1.5 rounded-md no-underline transition-colors"
+                              className="inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs px-2.5 py-1 rounded-lg no-underline transition-colors"
                             >
-                              🏕️ {numProgramas}{" "}
+                              {numProgramas}{" "}
                               {numProgramas === 1 ? "Campo" : "Campos"}
                             </Link>
                           )}
-                          <span className="bg-slate-100 border border-slate-200 text-[#0F172A] text-[9px] font-black uppercase px-2 py-1 rounded-md">
-                            {idiomaDetetado.toUpperCase()}
+                          <span className="text-[10px] font-bold uppercase text-slate-500 bg-slate-50 border border-slate-200 px-1.5 py-0.5 rounded">
+                            {idiomaDetetado}
                           </span>
                         </div>
+
                         {resumoLocal && (
-                          <span className="text-[10px] font-bold text-slate-500">
-                            📍 {resumoLocal}
+                          <span className="text-xs text-slate-400 line-clamp-1 max-w-[200px]">
+                            {resumoLocal}
                           </span>
                         )}
+
                         {numProgramas > 0 && (
                           <Link
                             href={
                               isAutarquia
-                                ? `/${lang}/institucional/${listaProgramas[0].id}`
-                                : `/${lang}/campo/${listaProgramas[0].id}?preview=admin`
+                                ? `/pt/institucional/${
+                                    listaProgramas[0].slug ||
+                                    listaProgramas[0].id
+                                  }`
+                                : `/${
+                                    idiomaDetetado === "pt" ? "pt" : "en"
+                                  }/campo/${getCampoSlug(
+                                    listaProgramas[0],
+                                    idiomaDetetado === "pt" ? "pt" : "en"
+                                  )}?preview=admin`
                             }
                             target="_blank"
-                            className="text-[10px] font-black text-[#2563EB] hover:underline no-underline"
+                            className="text-[11px] font-semibold text-[#0E3A68] hover:underline no-underline"
                           >
-                            👁️{" "}
-                            {isAutarquia
-                              ? "Ver 1.º Programa (Autarquias) ↗"
-                              : "Ver 1.º Campo (Admin) ↗"}
+                            Pré-visualizar ↗
                           </Link>
                         )}
                       </div>
                     </td>
 
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 align-top">
                       <div className="flex flex-col items-start gap-1.5">
                         <span
-                          className={`text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md ${statusBadgeClass}`}
+                          className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border ${statusBadgeClass}`}
                         >
                           {statusLabel}
                         </span>
-                        <span className="text-[10px] font-black text-[#0F172A] bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200">
+                        <span className="text-xs text-slate-500 font-medium">
                           {p.taxa_comissao ?? (isAutarquia ? 0 : 12)}% •{" "}
-                          {p.modalidade_reserva ||
-                            (isAutarquia ? "link_externo" : "direta")}
+                          {p.modalidade_reserva === "link_externo"
+                            ? "Link Externo"
+                            : p.modalidade_reserva === "email"
+                            ? "Sob Consulta"
+                            : "Checkout Direto"}
                         </span>
                       </div>
                     </td>
 
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex justify-end gap-2 flex-wrap">
+                    <td className="px-6 py-4 align-top text-right">
+                      <div className="flex justify-end items-center gap-1.5 flex-wrap">
                         <button
                           type="button"
                           onClick={() => prepararModalConvite(p)}
-                          className="bg-[#F59E0B] hover:bg-amber-600 text-white px-3.5 py-2 rounded-md text-[10px] uppercase tracking-widest font-black cursor-pointer transition-colors border-0 shadow-sm"
+                          className="bg-[#0E3A68] hover:bg-[#0b2b4d] text-white px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer transition-colors border-0 shadow-sm"
                           title="Pré-visualizar, editar e enviar E-mail Completo"
                         >
-                          📧 Convite ({idiomaDetetado.toUpperCase()})
+                          Convite ({idiomaDetetado.toUpperCase()})
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => abrirModalEditar(p)}
+                          className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg text-xs font-bold cursor-pointer transition-colors border-0"
+                          title="Editar dados da entidade"
+                        >
+                          Editar
                         </button>
 
                         <button
@@ -1080,25 +1196,19 @@ Equipa HelloCamp
                             setNovaPassManual(suggested);
                             setResetModalParceiro(p);
                           }}
-                          className="bg-[#16A34A] hover:bg-green-700 text-white px-3.5 py-2 rounded-md text-[10px] uppercase tracking-widest font-black cursor-pointer transition-colors border-0 shadow-sm"
+                          className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg text-xs font-bold cursor-pointer transition-colors border-0"
+                          title="Definir nova password temporária"
                         >
-                          🔑 Definir Pass
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => abrirModalEditar(p)}
-                          className="bg-[#2563EB] hover:bg-blue-700 text-white px-3.5 py-2 rounded-md text-[10px] uppercase tracking-widest font-black cursor-pointer transition-colors border-0 shadow-sm"
-                        >
-                          ✏️ Editar
+                          Pass
                         </button>
 
                         <button
                           type="button"
                           onClick={() => handleEnviarEmailRecuperacao(p.email)}
-                          className="bg-[#0F172A] hover:bg-slate-800 text-white px-3 py-2 rounded-md text-[10px] uppercase tracking-widest font-black cursor-pointer transition-colors border-0"
+                          className="bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 px-2.5 py-2 rounded-lg text-xs font-bold cursor-pointer transition-colors border-0"
+                          title="Enviar e-mail automático de recuperação"
                         >
-                          🔄 Reset Link
+                          Reset
                         </button>
                       </div>
                     </td>
@@ -1115,43 +1225,46 @@ Equipa HelloCamp
       {/* ===================================================================== */}
       {showModal && (
         <div
-          className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
+          className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
           onClick={() => setShowModal(false)}
         >
           <div
-            className="bg-white w-full max-w-3xl max-h-[90vh] rounded-md flex flex-col overflow-hidden shadow-2xl border border-slate-300"
+            className="bg-white w-full max-w-2xl max-h-[90vh] rounded-2xl flex flex-col overflow-hidden shadow-2xl border border-slate-200"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-8 py-5 border-b border-slate-200 flex justify-between items-center bg-[#0F172A] text-white">
-              <h2 className="text-lg font-black m-0">
-                {isEditing
-                  ? "✏️ Editar Entidade"
-                  : "🏢 Criar Nova Conta de Entidade"}
-              </h2>
+            <div className="px-6 py-5 border-b border-slate-100 flex justify-between items-center bg-white">
+              <div>
+                <h2 className="text-lg font-black text-slate-900 m-0">
+                  {isEditing ? "Editar Entidade" : "Nova Entidade"}
+                </h2>
+                <p className="text-xs text-slate-400 m-0 mt-0.5">
+                  Configure credenciais, condições comerciais e dados fiscais.
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="w-8 h-8 rounded-md bg-slate-800 text-white font-black cursor-pointer border-0"
+                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold cursor-pointer border-0"
               >
                 ✕
               </button>
             </div>
 
-            <div className="p-8 overflow-y-auto flex-1 bg-[#F8FAFC]">
+            <div className="p-6 overflow-y-auto flex-1 bg-slate-50/50">
               <form
                 id="partner-form"
                 onSubmit={handleSubmeter}
-                className="space-y-6"
+                className="space-y-5"
               >
                 {/* 1. TIPO & CREDENCIAIS */}
-                <div className="bg-white p-6 rounded-md border border-slate-200 shadow-sm">
-                  <h3 className="text-[10px] font-black text-[#2563EB] uppercase tracking-widest mb-4 border-b border-slate-100 pb-2">
-                    1. Tipo de Conta & Credenciais
+                <div className="bg-white p-5 rounded-xl border border-slate-200/80 space-y-4">
+                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider m-0">
+                    1. Tipo de Conta & Acesso
                   </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="md:col-span-2">
                       <label className={labelClass}>Tipo de Entidade *</label>
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-2 gap-2.5">
                         <button
                           type="button"
                           onClick={() =>
@@ -1159,16 +1272,18 @@ Equipa HelloCamp
                               ...form,
                               role: "organizador",
                               taxa_comissao:
-                                form.taxa_comissao === "0" ? "12" : form.taxa_comissao,
+                                form.taxa_comissao === "0"
+                                  ? "12"
+                                  : form.taxa_comissao,
                             })
                           }
-                          className={`p-3 rounded-md text-xs font-black uppercase tracking-widest cursor-pointer border ${
+                          className={`p-3 rounded-xl text-xs font-bold cursor-pointer border transition-all ${
                             form.role === "organizador"
-                              ? "bg-[#2563EB] text-white border-[#2563EB]"
-                              : "bg-slate-50 text-slate-600 border-slate-300"
+                              ? "bg-[#0E3A68] text-white border-[#0E3A68]"
+                              : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
                           }`}
                         >
-                          🏢 Parceiro Organizador
+                          Parceiro Organizador
                         </button>
                         <button
                           type="button"
@@ -1180,13 +1295,13 @@ Equipa HelloCamp
                               modalidade_reserva: "link_externo",
                             })
                           }
-                          className={`p-3 rounded-md text-xs font-black uppercase tracking-widest cursor-pointer border ${
+                          className={`p-3 rounded-xl text-xs font-bold cursor-pointer border transition-all ${
                             form.role === "autarquia"
-                              ? "bg-[#0F172A] text-white border-[#0F172A]"
-                              : "bg-slate-50 text-slate-600 border-slate-300"
+                              ? "bg-emerald-600 text-white border-emerald-600"
+                              : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
                           }`}
                         >
-                          🏛️ Autarquia / Câmara Municipal
+                          Autarquia / Município
                         </button>
                       </div>
                     </div>
@@ -1202,7 +1317,7 @@ Equipa HelloCamp
                         onChange={(e) =>
                           setForm({ ...form, nome_completo: e.target.value })
                         }
-                        placeholder="Ex: Bernardo Martins da Costa"
+                        placeholder="Ex: Jorge Victorino"
                       />
                     </div>
                     <div>
@@ -1243,14 +1358,14 @@ Equipa HelloCamp
                 </div>
 
                 {/* 2. GESTÃO COMERCIAL */}
-                <div className="bg-white p-6 rounded-md border border-slate-200 shadow-sm">
-                  <h3 className="text-[10px] font-black text-[#F59E0B] uppercase tracking-widest mb-4 border-b border-slate-100 pb-2">
-                    2. Condições Comerciais (0% para Autarquias)
+                <div className="bg-white p-5 rounded-xl border border-slate-200/80 space-y-4">
+                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider m-0">
+                    2. Condições Comerciais
                   </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <label className={labelClass}>
-                        Taxa de Comissão Base (%) *
+                        Taxa de Comissão (%) *
                       </label>
                       <input
                         type="number"
@@ -1265,10 +1380,43 @@ Equipa HelloCamp
                       />
                     </div>
 
+                    <div>
+                      <label className={labelClass}>Base de Comissão</label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setForm({ ...form, base_comissao: "total" })
+                          }
+                          className={`py-2.5 px-2 rounded-lg text-xs font-bold cursor-pointer border ${
+                            form.base_comissao === "total"
+                              ? "bg-slate-900 text-white border-slate-900"
+                              : "bg-slate-50 text-slate-600 border-slate-200"
+                          }`}
+                        >
+                          Valor Total
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setForm({
+                              ...form,
+                              base_comissao: "apenas_programa",
+                            })
+                          }
+                          className={`py-2.5 px-2 rounded-lg text-xs font-bold cursor-pointer border ${
+                            form.base_comissao === "apenas_programa"
+                              ? "bg-slate-900 text-white border-slate-900"
+                              : "bg-slate-50 text-slate-600 border-slate-200"
+                          }`}
+                        >
+                          Só Programa
+                        </button>
+                      </div>
+                    </div>
+
                     <div className="relative">
-                      <label className={labelClass}>
-                        Status do Contrato / Conta *
-                      </label>
+                      <label className={labelClass}>Status do Contrato *</label>
                       <div
                         onClick={() =>
                           setOpenDropdown(
@@ -1281,7 +1429,7 @@ Equipa HelloCamp
                         <span className="text-[10px] text-slate-400">▼</span>
                       </div>
                       {openDropdown === "status" && (
-                        <div className="absolute top-[calc(100%+4px)] left-0 w-full bg-white border border-slate-300 rounded-md shadow-xl z-50 overflow-hidden">
+                        <div className="absolute top-[calc(100%+4px)] left-0 w-full bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden">
                           {STATUS_OPCOES.map((st) => (
                             <div
                               key={st}
@@ -1289,7 +1437,7 @@ Equipa HelloCamp
                                 setForm({ ...form, status_contrato: st });
                                 setOpenDropdown(null);
                               }}
-                              className="p-3 text-xs font-bold hover:bg-blue-50 cursor-pointer border-b border-slate-100 last:border-0"
+                              className="p-3 text-xs font-semibold hover:bg-slate-50 cursor-pointer border-b border-slate-100 last:border-0"
                             >
                               {st}
                             </div>
@@ -1298,27 +1446,27 @@ Equipa HelloCamp
                       )}
                     </div>
 
-                    <div className="md:col-span-2 relative">
-                      <label className={labelClass}>
-                        Modalidade de Reserva Padrão
-                      </label>
+                    <div className="relative">
+                      <label className={labelClass}>Modalidade de Reserva</label>
                       <div
                         onClick={() =>
                           setOpenDropdown(openDropdown === "mod" ? null : "mod")
                         }
                         className={`${inputClass} bg-white cursor-pointer flex justify-between items-center`}
                       >
-                        <span>
+                        <span className="truncate">
                           {
                             MODALIDADES_OPCOES.find(
                               (m) => m.id === form.modalidade_reserva
                             )?.label
                           }
                         </span>
-                        <span className="text-[10px] text-slate-400">▼</span>
+                        <span className="text-[10px] text-slate-400 ml-2">
+                          ▼
+                        </span>
                       </div>
                       {openDropdown === "mod" && (
-                        <div className="absolute top-[calc(100%+4px)] left-0 w-full bg-white border border-slate-300 rounded-md shadow-xl z-50 overflow-hidden">
+                        <div className="absolute top-[calc(100%+4px)] left-0 w-full bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden">
                           {MODALIDADES_OPCOES.map((m) => (
                             <div
                               key={m.id}
@@ -1326,7 +1474,7 @@ Equipa HelloCamp
                                 setForm({ ...form, modalidade_reserva: m.id });
                                 setOpenDropdown(null);
                               }}
-                              className="p-3 text-xs font-bold hover:bg-blue-50 cursor-pointer border-b border-slate-100 last:border-0"
+                              className="p-3 text-xs font-semibold hover:bg-slate-50 cursor-pointer border-b border-slate-100 last:border-0"
                             >
                               {m.label}
                             </div>
@@ -1337,12 +1485,12 @@ Equipa HelloCamp
                   </div>
                 </div>
 
-                {/* 3. DADOS FISCAIS */}
-                <div className="bg-white p-6 rounded-md border border-slate-200 shadow-sm">
-                  <h3 className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-4 border-b border-slate-100 pb-2">
+                {/* 3. DADOS DA ENTIDADE */}
+                <div className="bg-white p-5 rounded-xl border border-slate-200/80 space-y-4">
+                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider m-0">
                     3. Dados da Entidade
                   </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="md:col-span-2">
                       <label className={labelClass}>
                         Nome da Empresa / Autarquia
@@ -1353,7 +1501,7 @@ Equipa HelloCamp
                         onChange={(e) =>
                           setForm({ ...form, empresa_nome: e.target.value })
                         }
-                        placeholder="Ex: Câmara Municipal de Cascais"
+                        placeholder="Ex: Quinta da Escola"
                       />
                     </div>
                     <div>
@@ -1375,7 +1523,7 @@ Equipa HelloCamp
                         onChange={(e) =>
                           setForm({ ...form, telefone: e.target.value })
                         }
-                        placeholder="+351 210 000 000"
+                        placeholder="+351 910 000 000"
                       />
                     </div>
                   </div>
@@ -1383,11 +1531,11 @@ Equipa HelloCamp
               </form>
             </div>
 
-            <div className="px-8 py-5 border-t border-slate-200 bg-white flex justify-end gap-3">
+            <div className="px-6 py-4 border-t border-slate-100 bg-white flex justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="bg-slate-600 hover:bg-slate-700 text-white font-bold px-6 py-3 rounded-md text-xs uppercase tracking-widest cursor-pointer border-0"
+                className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-5 py-2.5 rounded-xl text-xs cursor-pointer border-0"
               >
                 Cancelar
               </button>
@@ -1395,13 +1543,13 @@ Equipa HelloCamp
                 type="submit"
                 form="partner-form"
                 disabled={saving}
-                className="bg-[#2563EB] hover:bg-blue-700 text-white font-black px-8 py-3 rounded-md text-xs uppercase tracking-widest shadow-sm cursor-pointer border-0"
+                className="bg-[#0E3A68] hover:bg-[#0b2b4d] text-white font-bold px-6 py-2.5 rounded-xl text-xs shadow-sm cursor-pointer border-0"
               >
                 {saving
                   ? "A guardar..."
                   : isEditing
                   ? "Guardar Alterações"
-                  : "Criar Conta & Abrir Convite"}
+                  : "Criar & Abrir Convite"}
               </button>
             </div>
           </div>
@@ -1413,20 +1561,22 @@ Equipa HelloCamp
       {/* ===================================================================== */}
       {resetModalParceiro && (
         <div
-          className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
+          className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
           onClick={() => setResetModalParceiro(null)}
         >
           <div
-            className="bg-white w-full max-w-md rounded-md p-6 md:p-8 shadow-2xl border border-slate-300"
+            className="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl border border-slate-200"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-lg font-black text-[#0F172A] m-0 mb-2">
-              🔑 Definir Password e Rever E-mail de Convite
+            <h3 className="text-lg font-black text-slate-900 m-0 mb-1.5">
+              Definir Nova Password
             </h3>
-            <p className="text-xs text-slate-600 mb-5 leading-relaxed">
+            <p className="text-xs text-slate-500 mb-5 leading-relaxed">
               Defina uma password temporária para{" "}
-              <strong>{resetModalParceiro.email}</strong>. Ao confirmar, abrirá
-              a janela de pré-visualização e edição do e-mail.
+              <strong className="text-slate-800">
+                {resetModalParceiro.email}
+              </strong>
+              . De seguida abrirá o e-mail de convite atualizado.
             </p>
             <form onSubmit={handleDefinirPasswordDireta} className="space-y-4">
               <div>
@@ -1444,18 +1594,16 @@ Equipa HelloCamp
                 <button
                   type="button"
                   onClick={() => setResetModalParceiro(null)}
-                  className="px-4 py-2.5 rounded-md bg-slate-600 hover:bg-slate-700 text-white text-xs font-bold cursor-pointer border-0"
+                  className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer border-0"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={savingPass}
-                  className="bg-[#16A34A] hover:bg-green-700 text-white font-black uppercase tracking-widest text-xs px-6 py-2.5 rounded-md cursor-pointer border-0"
+                  className="bg-[#0E3A68] hover:bg-[#0b2b4d] text-white font-bold text-xs px-5 py-2.5 rounded-xl cursor-pointer border-0"
                 >
-                  {savingPass
-                    ? "A atualizar..."
-                    : "Guardar & Pré-Visualizar E-mail →"}
+                  {savingPass ? "A atualizar..." : "Guardar & Abrir Convite →"}
                 </button>
               </div>
             </form>
@@ -1468,55 +1616,58 @@ Equipa HelloCamp
       {/* ===================================================================== */}
       {showWelcomeModal && (
         <div
-          className="fixed inset-0 bg-slate-900/80 z-[60] flex items-center justify-center p-4 backdrop-blur-md"
+          className="fixed inset-0 bg-slate-900/60 z-[60] flex items-center justify-center p-4 backdrop-blur-sm"
           onClick={() => setShowWelcomeModal(false)}
         >
           <div
-            className="bg-white w-full max-w-4xl max-h-[92vh] rounded-md flex flex-col overflow-hidden shadow-2xl border border-slate-300"
+            className="bg-white w-full max-w-4xl max-h-[92vh] rounded-2xl flex flex-col overflow-hidden shadow-2xl border border-slate-200"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bg-[#0F172A] px-6 py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-white border-b border-slate-800">
+            {/* CABEÇALHO DO MODAL */}
+            <div className="bg-white px-6 py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100">
               <div>
-                <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                  <span className="inline-block bg-[#F59E0B] text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md">
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#0E3A68] bg-blue-50 px-2.5 py-0.5 rounded-full">
                     {welcomeData.role === "autarquia"
-                      ? `🏛️ Autarquia • ${welcomeData.campos.length} Programas`
-                      : `Onboarding B2B • ${welcomeData.campos.length} Campos`}
+                      ? `Autarquia • ${welcomeData.campos.length} Programas`
+                      : `Convite B2B • ${welcomeData.campos.length} Campos`}
                   </span>
                   {welcomeData.localDetetado && (
-                    <span className="inline-block bg-slate-800 text-slate-200 text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md border border-slate-700">
-                      📍 {welcomeData.localDetetado}
+                    <span className="text-xs text-slate-400 font-medium">
+                      • {welcomeData.localDetetado}
                     </span>
                   )}
                 </div>
-                <h2 className="text-xl font-black m-0">
-                  📧 Rever & Enviar E-mail de Convite — {welcomeData.empresa}
+                <h2 className="text-xl font-black text-slate-900 m-0">
+                  Convite — {welcomeData.empresa}
                 </h2>
-                <p className="text-slate-300 text-xs mt-1 mb-0">
-                  Destinatário:{" "}
-                  <strong className="text-white">{welcomeData.email}</strong>
+                <p className="text-slate-500 text-xs mt-0.5 mb-0">
+                  Para:{" "}
+                  <strong className="text-slate-800">
+                    {welcomeData.email}
+                  </strong>
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
                 {welcomeData.role !== "autarquia" && (
-                  <div className="flex bg-slate-800 p-1 rounded-md border border-slate-700">
+                  <div className="flex bg-slate-100 p-1 rounded-xl">
                     {(
                       [
-                        { code: "pt", label: "🇵🇹 PT" },
-                        { code: "en", label: "🇬🇧 EN" },
-                        { code: "es", label: "🇪🇸 ES" },
-                        { code: "fr", label: "🇫🇷 FR" },
+                        { code: "pt", label: "PT" },
+                        { code: "en", label: "EN" },
+                        { code: "es", label: "ES" },
+                        { code: "fr", label: "FR" },
                       ] as { code: InviteLang; label: string }[]
                     ).map((item) => (
                       <button
                         key={item.code}
                         type="button"
                         onClick={() => handleMudarIdiomaConvite(item.code)}
-                        className={`px-2.5 py-1.5 rounded-md text-[10px] font-black uppercase cursor-pointer border-0 transition-colors ${
+                        className={`px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer border-0 transition-colors ${
                           inviteLang === item.code
-                            ? "bg-[#16A34A] text-white"
-                            : "bg-transparent text-slate-300 hover:text-white"
+                            ? "bg-white text-slate-900 shadow-sm"
+                            : "bg-transparent text-slate-500 hover:text-slate-900"
                         }`}
                       >
                         {item.label}
@@ -1525,39 +1676,42 @@ Equipa HelloCamp
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => setActiveEmailTab("preview")}
-                  className={`px-3.5 py-2 rounded-md text-[10px] font-black uppercase tracking-widest cursor-pointer border-0 transition-colors ${
-                    activeEmailTab === "preview"
-                      ? "bg-[#2563EB] text-white"
-                      : "bg-slate-800 text-white hover:bg-slate-700"
-                  }`}
-                >
-                  👁️ Preview
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveEmailTab("edit")}
-                  className={`px-3.5 py-2 rounded-md text-[10px] font-black uppercase tracking-widest cursor-pointer border-0 transition-colors ${
-                    activeEmailTab === "edit"
-                      ? "bg-[#F59E0B] text-white"
-                      : "bg-slate-800 text-white hover:bg-slate-700"
-                  }`}
-                >
-                  ✏️ Editar
-                </button>
+                <div className="flex bg-slate-100 p-1 rounded-xl">
+                  <button
+                    type="button"
+                    onClick={() => setActiveEmailTab("preview")}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer border-0 transition-colors ${
+                      activeEmailTab === "preview"
+                        ? "bg-white text-slate-900 shadow-sm"
+                        : "bg-transparent text-slate-500 hover:text-slate-900"
+                    }`}
+                  >
+                    Preview
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveEmailTab("edit")}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer border-0 transition-colors ${
+                      activeEmailTab === "edit"
+                        ? "bg-white text-slate-900 shadow-sm"
+                        : "bg-transparent text-slate-500 hover:text-slate-900"
+                    }`}
+                  >
+                    Editar Texto
+                  </button>
+                </div>
               </div>
             </div>
 
-            <div className="p-6 md:p-8 overflow-y-auto flex-1 bg-[#F8FAFC]">
-              <div className="mb-4">
+            {/* CONTEÚDO DO MODAL */}
+            <div className="p-6 md:p-8 overflow-y-auto flex-1 bg-slate-50/70 space-y-5">
+              <div>
                 <label className={labelClass}>Assunto do E-mail</label>
                 <input
                   type="text"
                   value={emailAssunto}
                   onChange={(e) => setEmailAssunto(e.target.value)}
-                  className="w-full py-3 px-4 bg-white border border-slate-300 rounded-md text-sm font-black text-[#0F172A] outline-none focus:border-[#2563EB]"
+                  className="w-full py-2.5 px-4 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-900 outline-none focus:border-[#0E3A68]"
                 />
               </div>
 
@@ -1568,78 +1722,45 @@ Equipa HelloCamp
                     value={emailCorpoEditavel}
                     onChange={(e) => setEmailCorpoEditavel(e.target.value)}
                     rows={16}
-                    className="w-full p-4 bg-white border border-slate-300 rounded-md text-xs font-mono text-[#0F172A] outline-none focus:border-[#2563EB] leading-relaxed resize-y"
+                    className="w-full p-4 bg-white border border-slate-200 rounded-xl text-xs font-mono text-slate-800 outline-none focus:border-[#0E3A68] leading-relaxed resize-y"
                   />
                 </div>
               ) : (
-                <div className="bg-white border border-slate-300 rounded-md overflow-hidden shadow-sm">
-                  <div className="bg-slate-100 px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div>
-                      <span className="font-black text-slate-500 uppercase text-[10px] mr-2">
-                        Para:
-                      </span>
-                      <span className="font-bold text-[#0F172A]">
-                        {welcomeData.nome} &lt;{welcomeData.email}&gt;
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setActiveEmailTab("edit")}
-                      className="bg-[#F59E0B] hover:bg-amber-600 text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md cursor-pointer border-0"
-                    >
-                      ✏️ Editar Texto
-                    </button>
-                  </div>
-
-                  <div className="p-6 md:p-8 space-y-6">
-                    <div className="bg-[#0F172A] text-white p-6 rounded-md flex items-center justify-between">
-                      <div>
-                        <span className="bg-[#F59E0B] text-white text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md inline-block mb-2">
-                          {welcomeData.role === "autarquia"
-                            ? "HelloCamp Autarquias"
-                            : `HelloCamp Partner Portal (${inviteLang.toUpperCase()})`}
-                        </span>
-                        <h3 className="text-xl font-black m-0">
-                          {welcomeData.empresa}
-                        </h3>
-                      </div>
-                      <span className="text-3xl">
-                        {welcomeData.role === "autarquia" ? "🏛️" : "🏕️"}
-                      </span>
-                    </div>
-
-                    <div className="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed font-medium bg-[#F8FAFC] p-5 rounded-md border border-slate-200">
+                <div className="bg-white border border-slate-200/80 rounded-xl overflow-hidden shadow-sm">
+                  <div className="p-6 md:p-8 space-y-5">
+                    <div className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed font-normal bg-slate-50/70 p-5 rounded-xl border border-slate-100">
                       {emailCorpoEditavel}
                     </div>
 
-                    <div className="border-t border-slate-200 pt-5">
-                      <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-500 m-0 mb-3">
-                        🔍 Testar Links Incluídos no E-mail:
+                    {/* LINKS RÁPIDOS DE VERIFICAÇÃO COM SLUGS LIMPOS */}
+                    <div className="border-t border-slate-100 pt-5">
+                      <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 m-0 mb-3">
+                        Testar Links Incluídos no E-mail
                       </h4>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         {welcomeData.role === "autarquia" ? (
                           <>
                             <a
-                              href={`/${previewUrlLang}/institucional`}
+                              href="/pt/institucional"
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="p-3 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-md text-xs font-black text-[#2563EB] no-underline flex items-center justify-between"
+                              className="p-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 no-underline flex items-center justify-between transition-colors"
                             >
-                              <span>Ver Página de Autarquias</span>
-                              <span>↗</span>
+                              <span>Página Geral de Autarquias</span>
+                              <span className="text-slate-400">↗</span>
                             </a>
                             {welcomeData.campos.map((c: any) => (
                               <a
                                 key={c.id}
-                                href={`/${previewUrlLang}/institucional/${c.id}`}
+                                href={`/pt/institucional/${c.slug || c.id}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="p-3 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-md text-xs font-black text-[#16A34A] no-underline flex items-center justify-between"
+                                className="p-3 bg-emerald-50/60 hover:bg-emerald-50 border border-emerald-200/80 rounded-xl text-xs font-bold text-emerald-800 no-underline flex items-center justify-between transition-colors"
                               >
                                 <span className="truncate pr-2">
                                   {c.titulo || c.nome}
                                 </span>
-                                <span className="flex-shrink-0">Ver ↗</span>
+                                <span className="flex-shrink-0">↗</span>
                               </a>
                             ))}
                           </>
@@ -1650,12 +1771,12 @@ Equipa HelloCamp
                                 href={`/${previewUrlLang}/parceiro/${welcomeData.id}?preview=admin`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="p-3 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-md text-xs font-black text-[#2563EB] no-underline flex items-center justify-between"
+                                className="p-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 no-underline flex items-center justify-between transition-colors"
                               >
                                 <span>
-                                  🏢 Ver Montra Pública ({previewUrlLang.toUpperCase()})
+                                  Montra Pública ({previewUrlLang.toUpperCase()})
                                 </span>
-                                <span>↗</span>
+                                <span className="text-slate-400">↗</span>
                               </a>
                             )}
                             {welcomeData.id && (
@@ -1663,29 +1784,34 @@ Equipa HelloCamp
                                 href={`/${previewUrlLang}/assinatura-contrato/${welcomeData.id}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="p-3 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-md text-xs font-black text-amber-900 no-underline flex items-center justify-between"
+                                className="p-3 bg-amber-50/60 hover:bg-amber-50 border border-amber-200/80 rounded-xl text-xs font-bold text-amber-900 no-underline flex items-center justify-between transition-colors"
                               >
                                 <span>
-                                  📄 Ver Assinatura de Contrato (
+                                  Assinatura de Contrato (
                                   {previewUrlLang.toUpperCase()})
                                 </span>
                                 <span>↗</span>
                               </a>
                             )}
-                            {welcomeData.campos.map((c: any) => (
-                              <a
-                                key={c.id}
-                                href={`/${previewUrlLang}/campo/${c.id}?preview=admin`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="p-3 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-md text-xs font-black text-[#16A34A] no-underline flex items-center justify-between"
-                              >
-                                <span className="truncate pr-2">
-                                  🏕️ {inviteLang !== "pt" && c.nome_en ? c.nome_en : c.nome}
-                                </span>
-                                <span className="flex-shrink-0">Ver Admin ↗</span>
-                              </a>
-                            ))}
+                            {welcomeData.campos.map((c: any) => {
+                              const campoSlug = getCampoSlug(c, previewUrlLang);
+                              return (
+                                <a
+                                  key={c.id}
+                                  href={`/${previewUrlLang}/campo/${campoSlug}?preview=admin`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="p-3 bg-blue-50/60 hover:bg-blue-50 border border-blue-200/80 rounded-xl text-xs font-bold text-[#0E3A68] no-underline flex items-center justify-between transition-colors"
+                                >
+                                  <span className="truncate pr-2">
+                                    {inviteLang !== "pt" && c.nome_en
+                                      ? c.nome_en
+                                      : c.nome}
+                                  </span>
+                                  <span className="flex-shrink-0">↗</span>
+                                </a>
+                              );
+                            })}
                           </>
                         )}
                       </div>
@@ -1695,16 +1821,17 @@ Equipa HelloCamp
               )}
             </div>
 
-            <div className="px-6 py-4 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            {/* RODAPÉ DE AÇÕES */}
+            <div className="px-6 py-4 bg-white border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => setShowWelcomeModal(false)}
-                className="bg-slate-600 hover:bg-slate-700 text-white font-black uppercase tracking-widest text-[10px] px-5 py-3.5 rounded-md cursor-pointer border-0"
+                className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-4 py-2.5 rounded-xl cursor-pointer border-0"
               >
-                Fechar Janela
+                Fechar
               </button>
 
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -1713,42 +1840,38 @@ Equipa HelloCamp
                     );
                     alert("Assunto e mensagem copiados!");
                   }}
-                  className="bg-[#0F172A] hover:bg-slate-800 text-white font-black uppercase tracking-widest text-[10px] px-5 py-3.5 rounded-md cursor-pointer border-0"
+                  className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs px-4 py-2.5 rounded-xl cursor-pointer border-0"
                 >
-                  📋 Copiar Texto
+                  Copiar
                 </button>
 
                 <a
-                  href={`https://wa.me/?text=${encodeURIComponent(
-                    emailCorpoEditavel
-                  )}`}
+                  href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="bg-[#16A34A] hover:bg-green-700 text-white font-black uppercase tracking-widest text-[10px] px-5 py-3.5 rounded-md no-underline inline-flex items-center justify-center"
+                  className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs px-4 py-2.5 rounded-xl no-underline inline-flex items-center justify-center"
                 >
-                  💬 Enviar WhatsApp
+                  WhatsApp
                 </a>
 
                 <a
-                  href={`mailto:${
+                  href={`mailto:${encodeURIComponent(
                     welcomeData.email
-                  }?subject=${encodeURIComponent(
+                  )}?subject=${encodeURIComponent(
                     emailAssunto
                   )}&body=${encodeURIComponent(emailCorpoEditavel)}`}
-                  className="bg-[#F59E0B] hover:bg-amber-600 text-white font-black uppercase tracking-widest text-[10px] px-5 py-3.5 rounded-md no-underline inline-flex items-center justify-center"
+                  className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs px-4 py-2.5 rounded-xl no-underline inline-flex items-center justify-center"
                 >
-                  ✉️ Abrir no App de E-mail
+                  App E-mail
                 </a>
 
                 <button
                   type="button"
                   disabled={sendingEmail}
                   onClick={handleDispararEmailAPI}
-                  className="bg-[#2563EB] hover:bg-blue-700 text-white font-black uppercase tracking-widest text-[10px] px-6 py-3.5 rounded-md cursor-pointer border-0 shadow-md"
+                  className="bg-[#0E3A68] hover:bg-[#0b2b4d] text-white font-bold text-xs px-5 py-2.5 rounded-xl cursor-pointer border-0 shadow-sm"
                 >
-                  {sendingEmail
-                    ? "A enviar E-mail..."
-                    : "🚀 Confirmar & Enviar E-mail Agora"}
+                  {sendingEmail ? "A enviar..." : "Enviar E-mail Agora"}
                 </button>
               </div>
             </div>
