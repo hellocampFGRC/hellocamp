@@ -28,7 +28,6 @@ function pareceMoradaOuCodigoPostal(texto: string): boolean {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // Queries em paralelo com slugs dos campos incluídos
   const [
     { data: campos },
     { data: parceiros },
@@ -68,9 +67,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // 1. Páginas Estáticas Principais
   const rotasEstaticas = [
     { path: "", freq: "daily" as const, prio: 1.0 },
-    { path: "/pesquisa", freq: "daily" as const, prio: 0.9 },
+    { path: "/pesquisa", freq: "daily" as const, prio: 0.95 },
     { path: "/institucional", freq: "daily" as const, prio: 0.9 },
-    { path: "/mapa", freq: "weekly" as const, prio: 0.8 },
+    { path: "/mapa", freq: "weekly" as const, prio: 0.85 },
     { path: "/blog", freq: "weekly" as const, prio: 0.8 },
     { path: "/guia-pais", freq: "monthly" as const, prio: 0.75 },
     { path: "/seguranca", freq: "monthly" as const, prio: 0.75 },
@@ -91,7 +90,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  // 2. Páginas Dedicadas de Temporadas (/[lang]/verao, /natal, /pascoa, /carnaval)
+  // 2. Páginas Dedicadas de Temporadas (Verão, Natal, Páscoa, Carnaval)
   const temporadas = ["verao", "natal", "pascoa", "carnaval"];
   for (const lang of langs) {
     for (const temp of temporadas) {
@@ -104,7 +103,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  // 3. Páginas Individuais de cada Campo Privado Ativo (com Slugs Limpos PT/EN)
+  // 3. Páginas Individuais de cada Campo Ativo (com Slugs Limpos PT/EN)
   if (campos && campos.length > 0) {
     for (const campo of campos) {
       const lastMod = campo.created_at ? new Date(campo.created_at) : now;
@@ -128,7 +127,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  // 4. Páginas de Montra Pública de Parceiros Organizadores
+  // 4. Páginas Públicas de Parceiros
   if (parceiros && parceiros.length > 0) {
     for (const p of parceiros) {
       const lastMod = p.created_at ? new Date(p.created_at) : now;
@@ -143,7 +142,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  // 5. Páginas de Autarquias (Slugs Limpos) + Páginas de Autarquias por Distrito
+  // 5. Páginas de Autarquias + Distritos
   const distritosInstSet = new Set<string>();
   const concelhosInstSet = new Set<string>();
 
@@ -166,7 +165,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  // Diretórios de Autarquias por Distrito + Páginas de Distrito Privadas
   const distritosUnicos = Array.from(distritosInstSet);
   for (const distrito of distritosUnicos) {
     const distSlug = slugify(distrito);
@@ -243,11 +241,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "viseu",
     "santarem",
     "evora",
-    "espanha",
     "reino-unido",
+    "espanha",
+    "malta",
     "italia",
     "chipre",
-    "malta",
+    "marrocos",
+    "africa-do-sul",
   ]);
 
   if (campos && campos.length > 0) {
@@ -256,7 +256,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         localizacoesSet.add(slugify(c.Distrito));
       }
       if (c.local) {
-        // Extrai apenas partes limpas (cidades/regiões), ignorando ruas e códigos postais
         const partesLimpas = c.local
           .split(",")
           .map((p: string) => p.split("(")[0].trim())
@@ -271,7 +270,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
-  // Inclui também todos os concelhos e distritos das Autarquias ativas
   distritosUnicos.forEach((d) => {
     const s = slugify(d);
     if (s) localizacoesSet.add(s);
