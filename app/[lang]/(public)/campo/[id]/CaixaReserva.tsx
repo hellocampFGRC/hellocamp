@@ -9,6 +9,7 @@ interface Variante {
   preco: number;
   nome_en?: string;
   taxa_comissao?: number | null;
+  meses?: number[]; // Ex: [7, 8] para Julho e Agosto, [9,10,11,12,1,2,3,4,5,6] para Set-Jun
 }
 
 interface Pacote {
@@ -111,8 +112,6 @@ function calcularJanelaLisboa(horaLimiteVespera: string | null) {
   const jaPassouHoraLimiteHoje =
     cutoffMinutes !== null && currentMinutes >= cutoffMinutes;
 
-  // Antes das 17:00 -> dia seguinte (+1 dia)
-  // A partir das 17:00 (>= 17:00) -> dois dias depois (+2 dias)
   const dataMinimaReservavelISO =
     cutoffMinutes !== null
       ? jaPassouHoraLimiteHoje
@@ -147,6 +146,61 @@ function formatShortDate(iso: string, isEn: boolean): string {
         "Jul", "Ago", "Set", "Out", "Nov", "Dez",
       ];
   return `${dt.getDate()} ${meses[dt.getMonth()]}`;
+}
+
+// =========================================================================
+// DETEÇÃO AUTOMÁTICA DE REGRAS SAZONAIS POR MÊS
+// =========================================================================
+function inferirMesesDaVariante(v: Variante): number[] | null {
+  if (Array.isArray(v.meses) && v.meses.length > 0) {
+    return v.meses.map(Number);
+  }
+  const txt = `${v.nome || ""} ${v.nome_en || ""}`
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+  // Setembro a Junho / Época Normal / Regular Season / Low Season
+  if (
+    /setembro\s*(a|ate|-|–)\s*junho/.test(txt) ||
+    /september\s*(to|-|–)\s*june/.test(txt) ||
+    /epoca\s*normal|regular\s*season|low\s*season|epoca\s*baixa/.test(txt)
+  ) {
+    return [9, 10, 11, 12, 1, 2, 3, 4, 5, 6];
+  }
+
+  // Julho e Agosto / Época Alta / High Season
+  if (
+    /julho\s*(e|a|-|–)\s*agosto/.test(txt) ||
+    /july\s*(and|&|to|-|–)\s*august/.test(txt) ||
+    /epoca\s*alta|high\s*season|peak\s*season/.test(txt)
+  ) {
+    return [7, 8];
+  }
+
+  // Junho a Setembro (Verão)
+  if (/junho\s*(a|-|–)\s*setembro|jun\s*-\s*set|jun\s*-\s*sep/.test(txt)) {
+    return [6, 7, 8, 9];
+  }
+
+  return null;
+}
+
+function isPacoteComTarifaSazonal(pac: Pacote | null): boolean {
+  if (!pac || !Array.isArray(pac.variantes) || pac.variantes.length < 2) {
+    return false;
+  }
+  return pac.variantes.every((v) => inferirMesesDaVariante(v) !== null);
+}
+
+function resolverVarianteParaMes(pac: Pacote, mes1a12: number): Variante {
+  for (const v of pac.variantes) {
+    const meses = inferirMesesDaVariante(v);
+    if (meses && meses.includes(mes1a12)) {
+      return v;
+    }
+  }
+  return pac.variantes[0];
 }
 
 export function ReservaProvider({
@@ -193,7 +247,6 @@ export function ReservaProvider({
     calcularJanelaLisboa(horaLimiteVespera)
   );
 
-  // Atualiza automaticamente a hora de Lisboa a cada 15s
   useEffect(() => {
     if (!horaLimiteVespera) return;
     const interval = setInterval(() => {
@@ -358,10 +411,14 @@ export function ReservaProvider({
   const totalSemanasDisponiveis = semanasDisponiveisMap.size;
 
   const isModoSemana = pacoteSelecionado?.tipo === "semana";
+  const isSazonalAuto = isPacoteComTarifaSazonal(pacoteSelecionado);
 
-  const matchPackVariante = !isModoSemana
-    ? (varianteSelecionada?.nome || "").match(/\b(?:pack\s+)?([2-9])\s+dias?\b/i)
-    : null;
+  const matchPackVariante =
+    !isModoSemana && !isSazonalAuto
+      ? (varianteSelecionada?.nome || "").match(
+          /\b(?:pack\s+)?([2-9])\s+dias?\b/i
+        )
+      : null;
   const diasDaVarianteFixa = matchPackVariante
     ? parseInt(matchPackVariante[1], 10)
     : null;
@@ -545,13 +602,72 @@ export function ReservaProvider({
     return celulas;
   };
 
-  const precoBase =
-    varianteSelecionada?.preco !== undefined &&
-    varianteSelecionada?.preco !== null
-      ? Number(varianteSelecionada.preco)
-      : Number(campo.preco) || 0;
+  // =========================================================================
+  // MOTOR AUTOMÁTICO DE PREÇOS (COM SUPORTE SAZONAL POR MÊS DO CALENDÁRIO)
+  // =========================================================================
+  const calculoSazonal = React.useMemo(() => {
+    if (!isSazonalAuto || !pacoteSelecionado) return null;
 
-  const multiplicadorPrecoBase = isModoSemana
+    if (diasSelecionados.length === 0) {
+      const mesCalendario = mesAtual.getMonth() + 1;
+      const varMes = resolverVarianteParaMes(pacoteSelecionado, mesCalendario);
+      return {
+        precoUnitarioTotalPorCrianca: Number(varMes.preco) || 0,
+        varianteAtual: varMes,
+        variantesUsadas: [varMes],
+        detalheEpocas: [] as { variante: Variante; count: number }[],
+      };
+    }
+
+    const unidadesDatas = isModoSemana
+      ? getSemanasSelecionadas()
+      : [...diasSelecionados].sort();
+
+    let somaPorCrianca = 0;
+    const mapaContagem = new Map<
+      string,
+      { variante: Variante; count: number }
+    >();
+
+    unidadesDatas.forEach((iso) => {
+      const mes = parseIsoLocal(iso).getMonth() + 1;
+      const v = resolverVarianteParaMes(pacoteSelecionado, mes);
+      somaPorCrianca += Number(v.preco) || 0;
+      const prev = mapaContagem.get(v.nome);
+      if (prev) prev.count += 1;
+      else mapaContagem.set(v.nome, { variante: v, count: 1 });
+    });
+
+    const listaUsadas = Array.from(mapaContagem.values());
+    return {
+      precoUnitarioTotalPorCrianca: somaPorCrianca,
+      varianteAtual: listaUsadas[0]?.variante || pacoteSelecionado.variantes[0],
+      variantesUsadas: listaUsadas.map((x) => x.variante),
+      detalheEpocas: listaUsadas,
+    };
+  }, [
+    isSazonalAuto,
+    pacoteSelecionado,
+    diasSelecionados,
+    mesAtual,
+    isModoSemana,
+  ]);
+
+  const varianteEfetiva = isSazonalAuto
+    ? calculoSazonal?.varianteAtual || varianteSelecionada
+    : varianteSelecionada;
+
+  const precoBase = isSazonalAuto
+    ? calculoSazonal?.precoUnitarioTotalPorCrianca || 0
+    : varianteSelecionada?.preco !== undefined &&
+      varianteSelecionada?.preco !== null
+    ? Number(varianteSelecionada.preco)
+    : Number(campo.preco) || 0;
+
+  // Se for sazonal, `precoBase` já soma todos os dias selecionados para 1 criança
+  const multiplicadorPrecoBase = isSazonalAuto
+    ? 1
+    : isModoSemana
     ? 1
     : isDiaAvulsoFlexivel
     ? Math.max(1, diasSelecionados.length)
@@ -698,7 +814,7 @@ export function ReservaProvider({
   const isEsgotado = vagasTotais !== null && Number(vagasTotais) <= 0;
   const disabledReserva =
     !pacoteSelecionado ||
-    !varianteSelecionada ||
+    !varianteEfetiva ||
     isEsgotado ||
     !escolhasCompletas;
 
@@ -706,15 +822,32 @@ export function ReservaProvider({
     isEn && pacoteSelecionado?.titulo_en
       ? pacoteSelecionado.titulo_en
       : pacoteSelecionado?.titulo;
-  const nomeVarLocal =
-    isEn && varianteSelecionada?.nome_en
-      ? varianteSelecionada.nome_en
-      : varianteSelecionada?.nome;
-  const nomeProgramaCompleto = `${tituloPacoteLocal || ""} ${
-    (pacoteSelecionado?.variantes?.length || 0) > 1 && varianteSelecionada
-      ? `(${nomeVarLocal})`
-      : ""
-  }`.trim();
+
+  const nomeProgramaCompleto = React.useMemo(() => {
+    if (!pacoteSelecionado) return "";
+    if (isSazonalAuto && calculoSazonal) {
+      const nomesEpocas = calculoSazonal.variantesUsadas
+        .map((v) => (isEn && v.nome_en ? v.nome_en : v.nome))
+        .join(" + ");
+      return `${tituloPacoteLocal || ""} (${nomesEpocas})`.trim();
+    }
+    const nomeVarLocal =
+      isEn && varianteSelecionada?.nome_en
+        ? varianteSelecionada.nome_en
+        : varianteSelecionada?.nome;
+    return `${tituloPacoteLocal || ""} ${
+      (pacoteSelecionado?.variantes?.length || 0) > 1 && varianteSelecionada
+        ? `(${nomeVarLocal})`
+        : ""
+    }`.trim();
+  }, [
+    pacoteSelecionado,
+    isSazonalAuto,
+    calculoSazonal,
+    tituloPacoteLocal,
+    varianteSelecionada,
+    isEn,
+  ]);
 
   const handleReservar = () => {
     if (disabledReserva) return;
@@ -757,7 +890,7 @@ export function ReservaProvider({
           diasSelecionados[0] ||
           calendario.data_inicio ||
           janelaAtual.dataMinimaReservavelISO,
-        preco: varianteSelecionada?.preco,
+        preco: precoBase,
         tipo: pacoteSelecionado?.tipo,
         quantidade: totalUnidadesTempo,
         multiplicador: multiplicadorPrecoBase,
@@ -859,8 +992,10 @@ export function ReservaProvider({
         pacotes,
         pacoteSelecionado,
         setPacoteSelecionado: trocarPacote,
-        varianteSelecionada,
+        varianteSelecionada: varianteEfetiva,
         setVarianteSelecionada: trocarVariante,
+        isSazonalAuto,
+        calculoSazonal,
         opcoesAlojamento,
         alojamentoSelecionado,
         setAlojamentoSelecionado,
@@ -1029,6 +1164,7 @@ export function SeletorOpcoes() {
             const precoMinPac = Math.min(
               ...pac.variantes.map((v) => Number(v.preco) || 0)
             );
+            const pacSazonal = isPacoteComTarifaSazonal(pac);
             return (
               <button
                 key={pac.id}
@@ -1052,52 +1188,107 @@ export function SeletorOpcoes() {
                       : `${pac.quantidade} ${ctx.isEn ? "Day(s)" : "Dia(s)"}`}
                   </span>
                 </div>
-                <span className="text-lg font-black text-[#0E3A68] shrink-0">
-                  {precoMinPac === 0
-                    ? ctx.isEn
-                      ? "Free"
-                      : "0€"
-                    : `${precoMinPac}€`}
-                </span>
+                <div className="text-right shrink-0">
+                  {pacSazonal && (
+                    <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                      {ctx.isEn ? "From" : "Desde"}
+                    </span>
+                  )}
+                  <span className="text-lg font-black text-[#0E3A68]">
+                    {precoMinPac === 0
+                      ? ctx.isEn
+                        ? "Free"
+                        : "0€"
+                      : `${precoMinPac}€`}
+                  </span>
+                </div>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* 2. OPÇÃO DE PREÇO */}
+      {/* 2. TABELA INFORMATIVA DE ÉPOCAS (QUANDO AUTOMÁTICA) OU OPÇÕES DE ESCOLHA */}
       {ctx.pacoteSelecionado &&
         ctx.pacoteSelecionado.variantes &&
         ctx.pacoteSelecionado.variantes.length > 1 && (
           <div>
-            <label className="block text-[11px] font-black uppercase tracking-widest text-slate-400 mb-3">
-              2. {ctx.isEn ? "Select Option" : "Escolha a Opção"}
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {ctx.pacoteSelecionado.variantes.map(
-                (v: Variante, idx: number) => {
-                  const isVarSel = ctx.varianteSelecionada?.nome === v.nome;
-                  const nomeV = ctx.isEn && v.nome_en ? v.nome_en : v.nome;
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => ctx.setVarianteSelecionada(v)}
-                      className={`p-3.5 rounded-xl border text-left cursor-pointer flex items-center justify-between gap-2 ${
-                        isVarSel
-                          ? "border-[#167524] bg-emerald-50/50 font-black"
-                          : "border-slate-200 bg-slate-50 hover:bg-white font-bold"
-                      }`}
-                    >
-                      <span className="text-xs text-slate-800">{nomeV}</span>
-                      <span className="text-sm font-black text-[#167524] shrink-0">
-                        {v.preco}€
-                      </span>
-                    </button>
-                  );
-                }
-              )}
-            </div>
+            {ctx.isSazonalAuto ? (
+              <>
+                <label className="block text-[11px] font-black uppercase tracking-widest text-slate-400 mb-3">
+                  2.{" "}
+                  {ctx.isEn
+                    ? "Seasonal Rates (Applied Automatically by Calendar Date)"
+                    : "Tarifário por Época (Aplicado Automaticamente pelo Calendário)"}
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {ctx.pacoteSelecionado.variantes.map(
+                    (v: Variante, idx: number) => {
+                      const nomeV =
+                        ctx.isEn && v.nome_en ? v.nome_en : v.nome;
+                      const isAtiva = ctx.calculoSazonal?.variantesUsadas?.some(
+                        (vu: Variante) => vu.nome === v.nome
+                      );
+                      return (
+                        <div
+                          key={idx}
+                          className={`p-3.5 rounded-xl border flex items-center justify-between gap-2 transition-colors ${
+                            isAtiva
+                              ? "border-[#0E3A68] bg-blue-50/40"
+                              : "border-slate-200 bg-slate-50/70"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`w-2 h-2 rounded-full shrink-0 ${
+                                isAtiva ? "bg-[#0E3A68]" : "bg-slate-300"
+                              }`}
+                            />
+                            <span className="text-xs font-bold text-slate-700">
+                              {nomeV}
+                            </span>
+                          </div>
+                          <span className="text-sm font-black text-[#0E3A68] shrink-0">
+                            {v.preco}€
+                          </span>
+                        </div>
+                      );
+                    }
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <label className="block text-[11px] font-black uppercase tracking-widest text-slate-400 mb-3">
+                  2. {ctx.isEn ? "Select Option" : "Escolha a Opção"}
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {ctx.pacoteSelecionado.variantes.map(
+                    (v: Variante, idx: number) => {
+                      const isVarSel = ctx.varianteSelecionada?.nome === v.nome;
+                      const nomeV = ctx.isEn && v.nome_en ? v.nome_en : v.nome;
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => ctx.setVarianteSelecionada(v)}
+                          className={`p-3.5 rounded-xl border text-left cursor-pointer flex items-center justify-between gap-2 ${
+                            isVarSel
+                              ? "border-[#167524] bg-emerald-50/50 font-black"
+                              : "border-slate-200 bg-slate-50 hover:bg-white font-bold"
+                          }`}
+                        >
+                          <span className="text-xs text-slate-800">{nomeV}</span>
+                          <span className="text-sm font-black text-[#167524] shrink-0">
+                            {v.preco}€
+                          </span>
+                        </button>
+                      );
+                    }
+                  )}
+                </div>
+              </>
+            )}
           </div>
         )}
 
@@ -1197,7 +1388,6 @@ export function SeletorOpcoes() {
             })}
           </div>
 
-          {/* Nota discreta de rodapé apenas quando há hora limite configurada */}
           {ctx.horaLimiteVespera && (
             <p className="text-[11px] font-medium text-slate-500 mt-3 mb-0 text-right">
               ⏰{" "}
@@ -1429,20 +1619,47 @@ export function CaixaResumo() {
         <div className="flex justify-between gap-2 font-bold text-slate-700">
           <div>
             <span className="block">{ctx.nomeProgramaCompleto}</span>
-            <span className="text-[10px] font-semibold text-slate-400">
-              {ctx.isDiaAvulsoFlexivel && ctx.diasSelecionados.length > 0
-                ? `${ctx.precoBase.toFixed(2)}€ × ${ctx.diasSelecionados.length} ${
-                    ctx.isEn ? "day(s)" : "dia(s)"
-                  }`
-                : `${ctx.precoBase.toFixed(2)}€ / ${
-                    ctx.isEn ? "participant" : "participante"
-                  }`}
-              {ctx.quantidade > 1
-                ? ` × ${ctx.quantidade} ${
-                    ctx.isEn ? "children" : "participantes"
-                  }`
-                : ""}
-            </span>
+            {ctx.isSazonalAuto &&
+            ctx.calculoSazonal?.detalheEpocas?.length > 0 ? (
+              <span className="block text-[10px] font-semibold text-slate-400 mt-0.5">
+                {ctx.calculoSazonal.detalheEpocas
+                  .map(
+                    (item: any) =>
+                      `${Number(item.variante.preco).toFixed(2)}€ × ${
+                        item.count
+                      } ${
+                        ctx.isModoSemana
+                          ? ctx.isEn
+                            ? "wk"
+                            : "sem"
+                          : ctx.isEn
+                          ? "day(s)"
+                          : "dia(s)"
+                      }`
+                  )
+                  .join(" + ")}
+                {ctx.quantidade > 1
+                  ? ` × ${ctx.quantidade} ${
+                      ctx.isEn ? "children" : "participantes"
+                    }`
+                  : ""}
+              </span>
+            ) : (
+              <span className="text-[10px] font-semibold text-slate-400">
+                {ctx.isDiaAvulsoFlexivel && ctx.diasSelecionados.length > 0
+                  ? `${ctx.precoBase.toFixed(2)}€ × ${
+                      ctx.diasSelecionados.length
+                    } ${ctx.isEn ? "day(s)" : "dia(s)"}`
+                  : `${ctx.precoBase.toFixed(2)}€ / ${
+                      ctx.isEn ? "participant" : "participante"
+                    }`}
+                {ctx.quantidade > 1
+                  ? ` × ${ctx.quantidade} ${
+                      ctx.isEn ? "children" : "participantes"
+                    }`
+                  : ""}
+              </span>
+            )}
           </div>
           <span className="shrink-0">{ctx.subtotalPrograma.toFixed(2)}€</span>
         </div>
