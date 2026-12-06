@@ -46,7 +46,6 @@ interface Desconto {
 
 const ReservaContext = createContext<any>(null);
 
-// Helpers seguros contra desvios de fuso horário
 function parseIsoLocal(iso: string): Date {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(y, (m || 1) - 1, d || 1, 12, 0, 0);
@@ -65,7 +64,6 @@ function addDaysIso(iso: string, days: number): string {
   return formatDateIso(dt);
 }
 
-// Obtém a data e hora exatas em Lisboa (Europe/Lisbon)
 function getLisbonNowParts(): {
   todayLisbonISO: string;
   currentMinutes: number;
@@ -113,8 +111,8 @@ function calcularJanelaLisboa(horaLimiteVespera: string | null) {
   const jaPassouHoraLimiteHoje =
     cutoffMinutes !== null && currentMinutes >= cutoffMinutes;
 
-  // Antes das 17:00 -> +1 dia (amanhã)
-  // A partir das 17:00 (>= 17:00) -> +2 dias (dois dias depois)
+  // Antes das 17:00 -> dia seguinte (+1 dia)
+  // A partir das 17:00 (>= 17:00) -> dois dias depois (+2 dias)
   const dataMinimaReservavelISO =
     cutoffMinutes !== null
       ? jaPassouHoraLimiteHoje
@@ -195,7 +193,7 @@ export function ReservaProvider({
     calcularJanelaLisboa(horaLimiteVespera)
   );
 
-  // Atualiza automaticamente a hora de Lisboa a cada 15s (caso passem as 17h00 com a página aberta)
+  // Atualiza automaticamente a hora de Lisboa a cada 15s
   useEffect(() => {
     if (!horaLimiteVespera) return;
     const interval = setInterval(() => {
@@ -227,7 +225,6 @@ export function ReservaProvider({
   const [quantidade, setQuantidade] = useState(1);
   const [diasSelecionados, setDiasSelecionados] = useState<string[]>([]);
 
-  // Remove automaticamente qualquer dia selecionado que deixe de ser válido após as 17h00
   useEffect(() => {
     setDiasSelecionados((prev) => {
       const filtrados = prev.filter((d) => d >= dataMinimaReservavelISO);
@@ -248,11 +245,9 @@ export function ReservaProvider({
     )
   );
 
-  // Extras e Suplementos
   const [extraSeguro, setExtraSeguro] = useState(false);
   const [extraTransporte, setExtraTransporte] = useState(false);
 
-  // Modal de Lead Externa
   const [showLeadModal, setShowLeadModal] = useState(false);
   const [submittingLead, setSubmittingLead] = useState(false);
   const [leadForm, setLeadForm] = useState({
@@ -261,7 +256,6 @@ export function ReservaProvider({
     telefone: "",
   });
 
-  // Perguntas de Escolha Múltipla (Suporta PT e EN)
   const rawPerguntas =
     isEn &&
     Array.isArray(campo.perguntas_customizadas_en) &&
@@ -320,7 +314,6 @@ export function ReservaProvider({
     }));
   };
 
-  // Gerar todas as datas válidas do calendário de funcionamento
   const datasDisponiveis = React.useMemo(() => {
     const inicioStr = calendario.data_inicio || dataMinimaReservavelISO;
     const fimStr =
@@ -352,7 +345,6 @@ export function ReservaProvider({
     return lista;
   }, [calendario, dataMinimaReservavelISO]);
 
-  // Agrupar datas disponíveis por semana
   const semanasDisponiveisMap = React.useMemo(() => {
     const mapa = new Map<string, string[]>();
     datasDisponiveis.forEach((iso) => {
@@ -553,9 +545,6 @@ export function ReservaProvider({
     return celulas;
   };
 
-  // =========================================================================
-  // MOTOR AUTOMÁTICO DE PREÇOS
-  // =========================================================================
   const precoBase =
     varianteSelecionada?.preco !== undefined &&
     varianteSelecionada?.preco !== null
@@ -730,7 +719,6 @@ export function ReservaProvider({
   const handleReservar = () => {
     if (disabledReserva) return;
 
-    // Revalida o corte horário no exato momento do clique
     const janelaAtual = calcularJanelaLisboa(horaLimiteVespera);
     setJanelaTempo(janelaAtual);
 
@@ -740,17 +728,6 @@ export function ReservaProvider({
     if (algumDiaExpirou) {
       setDiasSelecionados((prev) =>
         prev.filter((d) => d >= janelaAtual.dataMinimaReservavelISO)
-      );
-      alert(
-        isEn
-          ? `The ${horaLimiteVespera} (Lisbon time) cut-off for tomorrow has passed. Please select a date starting from ${formatShortDate(
-              janelaAtual.dataMinimaReservavelISO,
-              true
-            )}.`
-          : `Já passaram as ${horaLimiteVespera} (hora de Lisboa), pelo que as inscrições para amanhã fecharam. Selecione uma data a partir de ${formatShortDate(
-              janelaAtual.dataMinimaReservavelISO,
-              false
-            )}.`
       );
       return;
     }
@@ -978,11 +955,6 @@ export function SeletorOpcoes() {
         "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
       ];
 
-  const primeiraDataLabel = formatShortDate(
-    ctx.dataMinimaReservavelISO,
-    ctx.isEn
-  );
-
   return (
     <div
       className="bg-white p-6 md:p-8 rounded-[2rem] shadow-sm border border-slate-200 relative z-20 space-y-8"
@@ -1131,7 +1103,7 @@ export function SeletorOpcoes() {
 
       {/* 3. CALENDÁRIO INTERATIVO DE SELEÇÃO DE SEMANAS / DIAS */}
       <div>
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <label className="text-[11px] font-black uppercase tracking-widest text-slate-400">
             📅{" "}
             {ctx.isEn
@@ -1160,40 +1132,6 @@ export function SeletorOpcoes() {
                 }`}
           </span>
         </div>
-
-        {/* NOTA INFORMATIVA DO CORTE ÀS 17H00 DA VÉSPERA (HORA DE LISBOA) */}
-        {ctx.horaLimiteVespera && (
-          <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-3 flex items-start gap-2.5 text-xs text-amber-950">
-            <span className="text-sm leading-none mt-0.5">⏰</span>
-            <div className="space-y-0.5 leading-relaxed">
-              {ctx.isEn ? (
-                <>
-                  <p className="m-0 font-black">
-                    Bookings must be made before {ctx.horaLimiteVespera}{" "}
-                    (Lisbon time) on the day before the activity.
-                  </p>
-                  <p className="m-0 font-medium text-amber-900">
-                    {ctx.jaPassouHoraLimiteHoje
-                      ? `It is now past ${ctx.horaLimiteVespera} (Lisbon time), so tomorrow is closed — bookings are open starting ${primeiraDataLabel} (2 days ahead).`
-                      : `Since it is before ${ctx.horaLimiteVespera} (Lisbon time), you can book starting tomorrow (${primeiraDataLabel}). After ${ctx.horaLimiteVespera}, bookings open from 2 days ahead.`}
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="m-0 font-black">
-                    As reservas têm de ser feitas até às {ctx.horaLimiteVespera}{" "}
-                    (hora de Lisboa) da véspera da atividade.
-                  </p>
-                  <p className="m-0 font-medium text-amber-900">
-                    {ctx.jaPassouHoraLimiteHoje
-                      ? `Como já passaram as ${ctx.horaLimiteVespera} (hora de Lisboa), amanhã já não está disponível — reservas abertas a partir de ${primeiraDataLabel} (dois dias depois).`
-                      : `Como ainda não são ${ctx.horaLimiteVespera} (hora de Lisboa), pode reservar já para amanhã (${primeiraDataLabel}). Depois das ${ctx.horaLimiteVespera}, apenas a partir de dois dias depois.`}
-                  </p>
-                </>
-              )}
-            </div>
-          </div>
-        )}
 
         {ctx.pacoteSelecionado?.tipo === "semana" && (
           <p className="text-[11px] font-bold text-slate-500 mt-0 mb-3">
@@ -1258,6 +1196,16 @@ export function SeletorOpcoes() {
               );
             })}
           </div>
+
+          {/* Nota discreta de rodapé apenas quando há hora limite configurada */}
+          {ctx.horaLimiteVespera && (
+            <p className="text-[11px] font-medium text-slate-500 mt-3 mb-0 text-right">
+              ⏰{" "}
+              {ctx.isEn
+                ? `Bookings close at ${ctx.horaLimiteVespera} (Lisbon time) on the day before.`
+                : `Reservas até às ${ctx.horaLimiteVespera} (hora de Lisboa) da véspera.`}
+            </p>
+          )}
         </div>
       </div>
 
