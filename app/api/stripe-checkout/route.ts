@@ -4,6 +4,45 @@ import { createClient } from '@supabase/supabase-js';
 
 export const dynamic = 'force-dynamic';
 
+function addDaysIso(iso: string, days: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(y, (m || 1) - 1, d || 1, 12, 0, 0);
+  dt.setDate(dt.getDate() + days);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(
+    2,
+    '0'
+  )}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+
+function getLisbonMinAllowedIso(horaLimiteVespera?: string | null): string | null {
+  if (!horaLimiteVespera || typeof horaLimiteVespera !== 'string') return null;
+  const match = horaLimiteVespera.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return null;
+  const cutoffMinutes = parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
+
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Lisbon',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(new Date());
+
+  const get = (type: string) =>
+    parts.find((p) => p.type === type)?.value || '00';
+  const todayLisbonISO = `${get('year')}-${get('month')}-${get('day')}`;
+  const currentMinutes =
+    (parseInt(get('hour'), 10) % 24) * 60 + parseInt(get('minute'), 10);
+
+  // Antes das 17:00 -> dia seguinte (+1 dia)
+  // A partir das 17:00 (>= 17:00) -> dois dias depois (+2 dias)
+  return currentMinutes >= cutoffMinutes
+    ? addDaysIso(todayLisbonISO, 2)
+    : addDaysIso(todayLisbonISO, 1);
+}
+
 export async function POST(req: Request) {
   const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -48,7 +87,7 @@ export async function POST(req: Request) {
     let taxaComissao = 0.12;
     let organizadorId = null;
 
-    // 1. Buscar comissão e organizador do campo
+    // 1. Buscar comissão, organizador e regras de calendário do campo
     let idCampoParaConsulta = campoId;
     if (!idCampoParaConsulta && reservasIds && reservasIds.length > 0) {
       const { data: resExistente } = await supabaseAdmin
@@ -62,15 +101,21 @@ export async function POST(req: Request) {
       }
     }
 
+    let horaLimiteVespera: string | null = null;
+
     if (idCampoParaConsulta) {
       const { data: campoData } = await supabaseAdmin
         .from('campos')
-        .select('taxa_comissao, organizador_id, slug, slug_en')
+        .select(
+          'taxa_comissao, organizador_id, slug, slug_en, calendario_funcionamento'
+        )
         .eq('id', idCampoParaConsulta)
         .single();
 
       if (campoData) {
         organizadorId = campoData.organizador_id;
+        horaLimiteVespera =
+          campoData.calendario_funcionamento?.hora_limite_vespera || null;
         if (
           campoData.taxa_comissao !== null &&
           campoData.taxa_comissao !== undefined
@@ -137,6 +182,32 @@ export async function POST(req: Request) {
         sessionDataFinal
       );
       return NextResponse.json({ url: sessionFinal.url });
+    }
+
+    // =========================================================================
+    // VALIDAÇÃO DE CORTE ÀS 17H00 DA VÉSPERA (HORA DE LISBOA)
+    // =========================================================================
+    const minAllowedIso = getLisbonMinAllowedIso(horaLimiteVespera);
+    if (minAllowedIso && reservaSpecs?.extras_escolhidos) {
+      const diasSoltos: string[] = Array.isArray(
+        reservaSpecs.extras_escolhidos.dias_soltos
+      )
+        ? reservaSpecs.extras_escolhidos.dias_soltos
+        : [];
+      const dataInicioCheck: string | null =
+        diasSoltos[0] || reservaSpecs.extras_escolhidos.data_inicio || null;
+
+      if (dataInicioCheck && dataInicioCheck < minAllowedIso) {
+        return NextResponse.json(
+          {
+            error:
+              safeLang === 'en'
+                ? `Bookings for this activity close at ${horaLimiteVespera} (Lisbon time) on the day before. Please choose a date from ${minAllowedIso} onwards.`
+                : `As reservas para esta atividade encerram às ${horaLimiteVespera} (hora de Lisboa) da véspera. Por favor, selecione uma data a partir de ${minAllowedIso}.`,
+          },
+          { status: 400 }
+        );
+      }
     }
 
     // =========================================================================
@@ -264,7 +335,6 @@ export async function POST(req: Request) {
       throw new Error('Erro ao bloquear vagas na BD: ' + rpcError.message);
     }
 
-    // Guarda logo os contactos do encarregado na reserva (para nunca se perderem)
     if (idsCriados && idsCriados.length > 0 && guestData) {
       await supabaseAdmin
         .from('reservas')

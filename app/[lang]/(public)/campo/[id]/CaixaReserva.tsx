@@ -59,6 +59,76 @@ function formatDateIso(dt: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+function addDaysIso(iso: string, days: number): string {
+  const dt = parseIsoLocal(iso);
+  dt.setDate(dt.getDate() + days);
+  return formatDateIso(dt);
+}
+
+// Obtém a data e hora exatas em Lisboa (Europe/Lisbon)
+function getLisbonNowParts(): {
+  todayLisbonISO: string;
+  currentMinutes: number;
+} {
+  try {
+    const now = new Date();
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Lisbon",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).formatToParts(now);
+
+    const get = (type: string) =>
+      parts.find((p) => p.type === type)?.value || "00";
+    const todayLisbonISO = `${get("year")}-${get("month")}-${get("day")}`;
+    const hour = parseInt(get("hour"), 10) % 24;
+    const minute = parseInt(get("minute"), 10);
+    return { todayLisbonISO, currentMinutes: hour * 60 + minute };
+  } catch {
+    const now = new Date();
+    return {
+      todayLisbonISO: formatDateIso(now),
+      currentMinutes: now.getHours() * 60 + now.getMinutes(),
+    };
+  }
+}
+
+function parseCutoffMinutes(horaStr?: string | null): number | null {
+  if (!horaStr || typeof horaStr !== "string") return null;
+  const match = horaStr.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return null;
+  const h = parseInt(match[1], 10);
+  const m = parseInt(match[2], 10);
+  if (h < 0 || h > 23 || m < 0 || m > 59) return null;
+  return h * 60 + m;
+}
+
+function calcularJanelaLisboa(horaLimiteVespera: string | null) {
+  const cutoffMinutes = parseCutoffMinutes(horaLimiteVespera);
+  const { todayLisbonISO, currentMinutes } = getLisbonNowParts();
+  const jaPassouHoraLimiteHoje =
+    cutoffMinutes !== null && currentMinutes >= cutoffMinutes;
+
+  // Antes das 17:00 -> +1 dia (amanhã)
+  // A partir das 17:00 (>= 17:00) -> +2 dias (dois dias depois)
+  const dataMinimaReservavelISO =
+    cutoffMinutes !== null
+      ? jaPassouHoraLimiteHoje
+        ? addDaysIso(todayLisbonISO, 2)
+        : addDaysIso(todayLisbonISO, 1)
+      : todayLisbonISO;
+
+  return {
+    todayLisbonISO,
+    jaPassouHoraLimiteHoje,
+    dataMinimaReservavelISO,
+  };
+}
+
 function getMondayIso(iso: string): string {
   const dt = parseIsoLocal(iso);
   const day = dt.getDay();
@@ -118,6 +188,34 @@ export function ReservaProvider({
     dias_fechados: [],
   };
 
+  const horaLimiteVespera: string | null =
+    calendario.hora_limite_vespera || null;
+
+  const [janelaTempo, setJanelaTempo] = useState(() =>
+    calcularJanelaLisboa(horaLimiteVespera)
+  );
+
+  // Atualiza automaticamente a hora de Lisboa a cada 15s (caso passem as 17h00 com a página aberta)
+  useEffect(() => {
+    if (!horaLimiteVespera) return;
+    const interval = setInterval(() => {
+      setJanelaTempo((prev) => {
+        const atual = calcularJanelaLisboa(horaLimiteVespera);
+        if (
+          atual.dataMinimaReservavelISO !== prev.dataMinimaReservavelISO ||
+          atual.jaPassouHoraLimiteHoje !== prev.jaPassouHoraLimiteHoje
+        ) {
+          return atual;
+        }
+        return prev;
+      });
+    }, 15000);
+    return () => clearInterval(interval);
+  }, [horaLimiteVespera]);
+
+  const { todayLisbonISO, jaPassouHoraLimiteHoje, dataMinimaReservavelISO } =
+    janelaTempo;
+
   const [pacoteSelecionado, setPacoteSelecionado] = useState<Pacote | null>(
     pacotes[0] || null
   );
@@ -129,11 +227,18 @@ export function ReservaProvider({
   const [quantidade, setQuantidade] = useState(1);
   const [diasSelecionados, setDiasSelecionados] = useState<string[]>([]);
 
-  const todayISO = formatDateIso(new Date());
+  // Remove automaticamente qualquer dia selecionado que deixe de ser válido após as 17h00
+  useEffect(() => {
+    setDiasSelecionados((prev) => {
+      const filtrados = prev.filter((d) => d >= dataMinimaReservavelISO);
+      return filtrados.length === prev.length ? prev : filtrados;
+    });
+  }, [dataMinimaReservavelISO]);
+
   const dataInicialCalendario =
-    calendario.data_inicio && calendario.data_inicio > todayISO
+    calendario.data_inicio && calendario.data_inicio > dataMinimaReservavelISO
       ? parseIsoLocal(calendario.data_inicio)
-      : new Date();
+      : parseIsoLocal(dataMinimaReservavelISO);
 
   const [mesAtual, setMesAtual] = useState<Date>(
     new Date(
@@ -217,7 +322,7 @@ export function ReservaProvider({
 
   // Gerar todas as datas válidas do calendário de funcionamento
   const datasDisponiveis = React.useMemo(() => {
-    const inicioStr = calendario.data_inicio || todayISO;
+    const inicioStr = calendario.data_inicio || dataMinimaReservavelISO;
     const fimStr =
       calendario.data_fim ||
       formatDateIso(new Date(Date.now() + 180 * 86400000));
@@ -236,7 +341,7 @@ export function ReservaProvider({
     while (cur <= fim) {
       const iso = formatDateIso(cur);
       if (
-        iso >= todayISO &&
+        iso >= dataMinimaReservavelISO &&
         diasSemanaAtivos.includes(cur.getDay()) &&
         !fechados.includes(iso)
       ) {
@@ -245,9 +350,9 @@ export function ReservaProvider({
       cur.setDate(cur.getDate() + 1);
     }
     return lista;
-  }, [calendario, todayISO]);
+  }, [calendario, dataMinimaReservavelISO]);
 
-  // Agrupar datas disponíveis por semana (segunda-feira -> dias úteis dessa semana)
+  // Agrupar datas disponíveis por semana
   const semanasDisponiveisMap = React.useMemo(() => {
     const mapa = new Map<string, string[]>();
     datasDisponiveis.forEach((iso) => {
@@ -262,7 +367,6 @@ export function ReservaProvider({
 
   const isModoSemana = pacoteSelecionado?.tipo === "semana";
 
-  // Deteta se alguma variante legada tem "Pack X Dias" no nome (só aplicável a tipo === "dia")
   const matchPackVariante = !isModoSemana
     ? (varianteSelecionada?.nome || "").match(/\b(?:pack\s+)?([2-9])\s+dias?\b/i)
     : null;
@@ -322,7 +426,6 @@ export function ReservaProvider({
     return Array.from(segundas).sort();
   };
 
-  // Resumo legível das semanas ou dias selecionados para mostrar na CaixaResumo
   const resumoDatasSelecionadas = React.useMemo(() => {
     if (diasSelecionados.length === 0) return [];
     const sorted = [...diasSelecionados].sort();
@@ -356,8 +459,11 @@ export function ReservaProvider({
   }, [diasSelecionados, isModoSemana, isEn]);
 
   const handleDiaClick = (data: string) => {
+    const janelaAtual = calcularJanelaLisboa(horaLimiteVespera);
+    setJanelaTempo(janelaAtual);
+
     if (!pacoteSelecionado) return;
-    if (data < todayISO) return;
+    if (data < janelaAtual.dataMinimaReservavelISO) return;
     if (!datasDisponiveis.includes(data)) return;
 
     const startMondayStr = getMondayIso(data);
@@ -388,20 +494,16 @@ export function ReservaProvider({
       if (diasDestaSemana.length === 0) return;
 
       if (semanasAtuais.includes(startMondayStr)) {
-        // Desseleciona a semana clicada
         setDiasSelecionados((prev) =>
           prev.filter((d) => !diasDestaSemana.includes(d))
         );
       } else if (limiteSemanas === 1) {
-        // Pack 1 semana: substitui diretamente pela nova semana
         setDiasSelecionados([...diasDestaSemana].sort());
       } else if (semanasAtuais.length < limiteSemanas) {
-        // Ainda faltam semanas: adiciona a semana clicada
         setDiasSelecionados((prev) =>
           Array.from(new Set([...prev, ...diasDestaSemana])).sort()
         );
       } else {
-        // Já atingiu o limite (ex: 2 semanas): substitui a semana mais antiga pela nova
         const semanaARemover = semanasAtuais[0];
         const diasARemover = semanasDisponiveisMap.get(semanaARemover) || [];
         setDiasSelecionados((prev) =>
@@ -452,7 +554,7 @@ export function ReservaProvider({
   };
 
   // =========================================================================
-  // MOTOR AUTOMÁTICO DE PREÇOS (SEMANAS NUNCA DUPLICAM O PREÇO DO PACK!)
+  // MOTOR AUTOMÁTICO DE PREÇOS
   // =========================================================================
   const precoBase =
     varianteSelecionada?.preco !== undefined &&
@@ -460,7 +562,6 @@ export function ReservaProvider({
       ? Number(varianteSelecionada.preco)
       : Number(campo.preco) || 0;
 
-  // Para qualquer pack semanal (1, 2 ou 3 semanas), o preço da variante já é o preço TOTAL do pack -> multiplicador é SEMPRE 1
   const multiplicadorPrecoBase = isModoSemana
     ? 1
     : isDiaAvulsoFlexivel
@@ -493,15 +594,13 @@ export function ReservaProvider({
 
   const subtotalPrograma = precoBase * multiplicadorPrecoBase * quantidade;
 
-  // 1. Avaliar todas as promoções ativas na data de hoje (todayISO)
   const promocoesAtivasHoje = descontosCampo.filter((d) => {
     if (d.ativo === false) return false;
-    if (d.data_inicio && todayISO < d.data_inicio) return false;
-    if (d.data_fim && todayISO > d.data_fim) return false;
+    if (d.data_inicio && todayLisbonISO < d.data_inicio) return false;
+    if (d.data_fim && todayLisbonISO > d.data_fim) return false;
     return true;
   });
 
-  // 2. Calcular o melhor desconto elegível automaticamente
   let valorDesconto = 0;
   let nomeDescontoAplicado = "";
 
@@ -545,7 +644,6 @@ export function ReservaProvider({
     nomeDescontoAplicado = melhor.label;
   }
 
-  // 3. Aviso informativo de promoção disponível hoje para 2+ participantes
   const promoDesbloqueavel =
     valorDesconto === 0
       ? promocoesAtivasHoje.find(
@@ -557,7 +655,6 @@ export function ReservaProvider({
         ) || null
       : null;
 
-  // 4. Alojamento, Suplementos e Taxas
   let custoAlojamentoUnit = 0;
   if (alojamentoSelecionado) {
     const pAloj = Number(alojamentoSelecionado.preco) || 0;
@@ -594,7 +691,6 @@ export function ReservaProvider({
     subtotalPrograma - valorDesconto + totalExtrasPorCrianca * quantidade
   );
 
-  // Validação de Datas Completas
   const SemanasCount = getSemanasSelecionadas().length;
   const semanasAlvo = Math.min(
     quantPacote,
@@ -634,6 +730,31 @@ export function ReservaProvider({
   const handleReservar = () => {
     if (disabledReserva) return;
 
+    // Revalida o corte horário no exato momento do clique
+    const janelaAtual = calcularJanelaLisboa(horaLimiteVespera);
+    setJanelaTempo(janelaAtual);
+
+    const algumDiaExpirou = diasSelecionados.some(
+      (d) => d < janelaAtual.dataMinimaReservavelISO
+    );
+    if (algumDiaExpirou) {
+      setDiasSelecionados((prev) =>
+        prev.filter((d) => d >= janelaAtual.dataMinimaReservavelISO)
+      );
+      alert(
+        isEn
+          ? `The ${horaLimiteVespera} (Lisbon time) cut-off for tomorrow has passed. Please select a date starting from ${formatShortDate(
+              janelaAtual.dataMinimaReservavelISO,
+              true
+            )}.`
+          : `Já passaram as ${horaLimiteVespera} (hora de Lisboa), pelo que as inscrições para amanhã fecharam. Selecione uma data a partir de ${formatShortDate(
+              janelaAtual.dataMinimaReservavelISO,
+              false
+            )}.`
+      );
+      return;
+    }
+
     if (isExternalLinkMode) {
       if (!externalLinkUrl) {
         alert(
@@ -656,7 +777,9 @@ export function ReservaProvider({
         nome: nomeProgramaCompleto,
         dias_soltos: diasSelecionados,
         data_inicio:
-          diasSelecionados[0] || calendario.data_inicio || todayISO,
+          diasSelecionados[0] ||
+          calendario.data_inicio ||
+          janelaAtual.dataMinimaReservavelISO,
         preco: varianteSelecionada?.preco,
         tipo: pacoteSelecionado?.tipo,
         quantidade: totalUnidadesTempo,
@@ -817,6 +940,9 @@ export function ReservaProvider({
         perguntasParsed,
         opcoesParticipantes,
         handleOpcaoChange,
+        horaLimiteVespera,
+        jaPassouHoraLimiteHoje,
+        dataMinimaReservavelISO,
       }}
     >
       {children}
@@ -851,6 +977,11 @@ export function SeletorOpcoes() {
         "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
         "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
       ];
+
+  const primeiraDataLabel = formatShortDate(
+    ctx.dataMinimaReservavelISO,
+    ctx.isEn
+  );
 
   return (
     <div
@@ -887,7 +1018,7 @@ export function SeletorOpcoes() {
         </div>
       </div>
 
-      {/* BANNER AUTOMÁTICO DE PROMOÇÃO ATIVA OU DISPONÍVEL (SEM BOTÃO) */}
+      {/* BANNER AUTOMÁTICO DE PROMOÇÃO ATIVA OU DISPONÍVEL */}
       {ctx.valorDesconto > 0 ? (
         <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center justify-between gap-3">
           <span className="text-xs font-black text-[#167524]">
@@ -962,7 +1093,7 @@ export function SeletorOpcoes() {
         </div>
       </div>
 
-      {/* 2. OPÇÃO DE PREÇO (SÓ APARECE SE O PACOTE TIVER VARIANTES REAIS) */}
+      {/* 2. OPÇÃO DE PREÇO */}
       {ctx.pacoteSelecionado &&
         ctx.pacoteSelecionado.variantes &&
         ctx.pacoteSelecionado.variantes.length > 1 && (
@@ -1029,6 +1160,40 @@ export function SeletorOpcoes() {
                 }`}
           </span>
         </div>
+
+        {/* NOTA INFORMATIVA DO CORTE ÀS 17H00 DA VÉSPERA (HORA DE LISBOA) */}
+        {ctx.horaLimiteVespera && (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-3 flex items-start gap-2.5 text-xs text-amber-950">
+            <span className="text-sm leading-none mt-0.5">⏰</span>
+            <div className="space-y-0.5 leading-relaxed">
+              {ctx.isEn ? (
+                <>
+                  <p className="m-0 font-black">
+                    Bookings must be made before {ctx.horaLimiteVespera}{" "}
+                    (Lisbon time) on the day before the activity.
+                  </p>
+                  <p className="m-0 font-medium text-amber-900">
+                    {ctx.jaPassouHoraLimiteHoje
+                      ? `It is now past ${ctx.horaLimiteVespera} (Lisbon time), so tomorrow is closed — bookings are open starting ${primeiraDataLabel} (2 days ahead).`
+                      : `Since it is before ${ctx.horaLimiteVespera} (Lisbon time), you can book starting tomorrow (${primeiraDataLabel}). After ${ctx.horaLimiteVespera}, bookings open from 2 days ahead.`}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="m-0 font-black">
+                    As reservas têm de ser feitas até às {ctx.horaLimiteVespera}{" "}
+                    (hora de Lisboa) da véspera da atividade.
+                  </p>
+                  <p className="m-0 font-medium text-amber-900">
+                    {ctx.jaPassouHoraLimiteHoje
+                      ? `Como já passaram as ${ctx.horaLimiteVespera} (hora de Lisboa), amanhã já não está disponível — reservas abertas a partir de ${primeiraDataLabel} (dois dias depois).`
+                      : `Como ainda não são ${ctx.horaLimiteVespera} (hora de Lisboa), pode reservar já para amanhã (${primeiraDataLabel}). Depois das ${ctx.horaLimiteVespera}, apenas a partir de dois dias depois.`}
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+        )}
 
         {ctx.pacoteSelecionado?.tipo === "semana" && (
           <p className="text-[11px] font-bold text-slate-500 mt-0 mb-3">
@@ -1313,7 +1478,6 @@ export function CaixaResumo() {
       </div>
 
       <div className="space-y-3 text-xs mb-6">
-        {/* PROGRAMA & CÁLCULO BASE */}
         <div className="flex justify-between gap-2 font-bold text-slate-700">
           <div>
             <span className="block">{ctx.nomeProgramaCompleto}</span>
@@ -1335,7 +1499,6 @@ export function CaixaResumo() {
           <span className="shrink-0">{ctx.subtotalPrograma.toFixed(2)}€</span>
         </div>
 
-        {/* SEMANAS / DATAS SELECIONADAS */}
         {ctx.resumoDatasSelecionadas.length > 0 && (
           <div className="bg-blue-50/50 border border-blue-100 rounded-xl p-3 space-y-1.5">
             <span className="block text-[10px] font-black uppercase tracking-widest text-[#0E3A68]">
@@ -1361,7 +1524,6 @@ export function CaixaResumo() {
           </div>
         )}
 
-        {/* OPÇÕES SELECIONADAS POR PARTICIPANTE */}
         {ctx.perguntasParsed && ctx.perguntasParsed.length > 0 && (
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
             <span className="block text-[10px] font-black uppercase tracking-widest text-slate-400">
