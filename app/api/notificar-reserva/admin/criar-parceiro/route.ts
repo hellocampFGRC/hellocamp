@@ -1,6 +1,17 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
+function slugifyFallback(text: string): string {
+  return (text || "")
+    .toString()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
 export async function POST(req: Request) {
   try {
     const body = await req.json();
@@ -20,9 +31,10 @@ export async function POST(req: Request) {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
-    // 1. CRIAR NOVO PARCEIRO
+    // 1. CRIAR NOVO PARCEIRO / AUTARQUIA
     if (action === "create") {
       const {
+        role = "organizador",
         email,
         password,
         nome_completo,
@@ -36,6 +48,7 @@ export async function POST(req: Request) {
       } = body;
 
       const cleanEmail = email.trim().toLowerCase();
+      const safeRole = role === "autarquia" ? "autarquia" : "organizador";
 
       const { data: userData, error: createError } =
         await supabaseAdmin.auth.admin.createUser({
@@ -45,7 +58,7 @@ export async function POST(req: Request) {
           user_metadata: {
             nome_completo,
             empresa_nome,
-            role: "organizador",
+            role: safeRole,
           },
         });
 
@@ -69,10 +82,14 @@ export async function POST(req: Request) {
         nif_empresa: nif_empresa || null,
         telefone: telefone || null,
         telefone_publico: telefone || null,
-        role: "organizador",
-        taxa_comissao: Number(taxa_comissao) || 12,
+        role: safeRole,
+        taxa_comissao:
+          safeRole === "autarquia" ? 0 : Number(taxa_comissao) || 12,
         base_comissao: base_comissao || "total",
-        modalidade_reserva: modalidade_reserva || "direta",
+        modalidade_reserva:
+          safeRole === "autarquia"
+            ? "link_externo"
+            : modalidade_reserva || "direta",
         status_contrato: status_contrato || "Preparação HQ",
         parceiro_verificado: status_contrato === "Aprovado",
         verificado: status_contrato === "Aprovado",
@@ -102,48 +119,87 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: true });
     }
 
-    // 3. ENVIAR E-MAIL DE ONBOARDING COM PRÉ-VISUALIZAÇÃO DOS CAMPOS E CONTRATO
+    // 3. ENVIAR E-MAIL DE ONBOARDING E GRAVAR REGISTO DE ENVIO NA BASE DE DADOS
     if (action === "send_onboarding_email") {
-      const { email, assunto, texto, empresa, parceiroId, campos = [], lang = "pt" } = body;
+      const {
+        email,
+        assunto,
+        texto,
+        empresa,
+        parceiroId,
+        role = "organizador",
+        campos = [],
+        lang = "pt",
+      } = body;
       const resendKey = process.env.RESEND_API_KEY;
 
       if (!resendKey) {
         return NextResponse.json(
           {
             error:
-              "A variável RESEND_API_KEY não está configurada. Utilize o botão 'Abrir no App de E-mail' ou 'Enviar WhatsApp'.",
+              "A variável RESEND_API_KEY não está configurada. Utilize o botão 'App E-mail' ou 'WhatsApp'.",
           },
           { status: 400 }
         );
       }
 
-      const linkContrato = parceiroId
-        ? `https://www.hellocamp.pt/${lang}/assinatura-contrato/${parceiroId}`
-        : `https://www.hellocamp.pt/${lang}/login`;
+      const isAutarquia = role === "autarquia";
+      const safeLang = lang === "en" ? "en" : "pt";
 
-      const botoesCamposHtml = Array.isArray(campos) && campos.length > 0
-        ? `<div style="margin-top: 20px; padding: 16px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px;">
-            <p style="margin: 0 0 12px 0; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; color: #0F172A;">
-              🏕️ Acesso Direto aos Seus Programas (Modo Visão Admin):
-            </p>
-            ${campos
-              .map(
-                (c: any) =>
-                  `<div style="margin-bottom: 8px;">
-                    <a href="https://www.hellocamp.pt/${lang}/campo/${c.id}?preview=admin" target="_blank" style="display: inline-block; background: #2563EB; color: #FFFFFF; text-decoration: none; font-size: 12px; font-weight: 800; padding: 8px 14px; border-radius: 6px;">
-                      👁️ Ver Campo: ${c.nome} &rarr;
-                    </a>
-                  </div>`
-              )
-              .join("")}
-          </div>`
-        : "";
+      const linkAcaoPrincipal = isAutarquia
+        ? `https://www.hellocamp.pt/pt/login`
+        : parceiroId
+        ? `https://www.hellocamp.pt/${safeLang}/assinatura-contrato/${parceiroId}`
+        : `https://www.hellocamp.pt/${safeLang}/login`;
+
+      const botoesCamposHtml =
+        Array.isArray(campos) && campos.length > 0
+          ? `<div style="margin-top: 20px; padding: 16px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px;">
+              <p style="margin: 0 0 12px 0; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; color: #0F172A;">
+                ${
+                  isAutarquia
+                    ? "🏛️ Programas Configurados em Autarquias:"
+                    : safeLang === "en"
+                    ? "🏕️ Direct Preview of Your Programs (Admin View):"
+                    : "🏕️ Acesso Direto aos Seus Programas (Modo Visão Admin):"
+                }
+              </p>
+              ${campos
+                .map((c: any) => {
+                  const tituloItem =
+                    safeLang === "en" && c.nome_en
+                      ? c.nome_en
+                      : c.titulo || c.nome;
+                  const slugItem = isAutarquia
+                    ? c.slug || c.id
+                    : (safeLang === "en" ? c.slug_en : c.slug) ||
+                      slugifyFallback(tituloItem) ||
+                      c.id;
+                  const hrefItem = isAutarquia
+                    ? `https://www.hellocamp.pt/pt/institucional/${slugItem}`
+                    : `https://www.hellocamp.pt/${safeLang}/campo/${slugItem}?preview=admin`;
+
+                  return `<div style="margin-bottom: 8px;">
+                      <a href="${hrefItem}" target="_blank" style="display: inline-block; background: #2563EB; color: #FFFFFF; text-decoration: none; font-size: 12px; font-weight: 800; padding: 8px 14px; border-radius: 6px;">
+                        👁️ ${tituloItem} &rarr;
+                      </a>
+                    </div>`;
+                })
+                .join("")}
+            </div>`
+          : "";
+
+      const textoBotaoPrincipal = isAutarquia
+        ? "Aceder ao Painel de Autarquia"
+        : safeLang === "en"
+        ? "Review Agreement & Set Password"
+        : "Rever Contrato & Definir Password";
 
       const htmlFormatado = `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 640px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 6px; overflow: hidden; color: #0F172A;">
           <div style="background: #0F172A; padding: 24px 28px; color: #FFFFFF;">
             <span style="display: inline-block; background: #F59E0B; color: #FFFFFF; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; padding: 4px 10px; border-radius: 4px; margin-bottom: 8px;">
-              Portal de Parceiros HelloCamp
+              ${isAutarquia ? "HelloCamp Autarquias" : "Portal de Parceiros HelloCamp"}
             </span>
             <h1 style="margin: 0; font-size: 22px; font-weight: 900; color: #FFFFFF;">
               ${empresa || "Parceiro Oficial HelloCamp"}
@@ -156,14 +212,14 @@ export async function POST(req: Request) {
             ${botoesCamposHtml}
 
             <div style="margin-top: 28px; padding-top: 20px; border-top: 1px solid #E2E8F0; text-align: center;">
-              <a href="${linkContrato}" target="_blank" style="display: inline-block; background: #16A34A; color: #FFFFFF; text-decoration: none; font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; padding: 14px 28px; border-radius: 6px;">
-                ✍️ Rever Contrato & Definir Password
+              <a href="${linkAcaoPrincipal}" target="_blank" style="display: inline-block; background: #16A34A; color: #FFFFFF; text-decoration: none; font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; padding: 14px 28px; border-radius: 6px;">
+                ${textoBotaoPrincipal}
               </a>
             </div>
           </div>
 
           <div style="background: #F8FAFC; padding: 16px 28px; border-top: 1px solid #E2E8F0; font-size: 11px; color: #64748B; text-align: center;">
-            HelloCamp Portugal • Plataforma Oficial de Campos de Férias e Atividades Juvenis • <a href="https://www.hellocamp.pt" style="color: #2563EB; text-decoration: none; font-weight: 700;">www.hellocamp.pt</a>
+            HelloCamp • Plataforma Oficial de Campos de Férias e Atividades Juvenis • <a href="https://www.hellocamp.pt" style="color: #2563EB; text-decoration: none; font-weight: 700;">www.hellocamp.pt</a>
           </div>
         </div>
       `;
@@ -177,6 +233,7 @@ export async function POST(req: Request) {
         body: JSON.stringify({
           from: "HelloCamp Parceiros <parceiros@hellocamp.pt>",
           to: [email],
+          cc: ["info@hellocamp.pt"],
           subject: assunto,
           html: htmlFormatado,
           text: texto,
@@ -191,7 +248,75 @@ export async function POST(req: Request) {
         );
       }
 
-      return NextResponse.json({ success: true, id: resendData.id });
+      // GRAVA SEMPRE O REGISTO DE ENVIO NA BASE DE DADOS (perfis + campos)
+      const agoraIso = new Date().toISOString();
+
+      if (parceiroId) {
+        const { data: perfilAtual } = await supabaseAdmin
+          .from("perfis")
+          .select("contrato_dados, status_contrato")
+          .eq("id", parceiroId)
+          .maybeSingle();
+
+        const contratoAtual =
+          perfilAtual?.contrato_dados &&
+          typeof perfilAtual.contrato_dados === "object"
+            ? perfilAtual.contrato_dados
+            : {};
+
+        const novoContratoDados = {
+          ...contratoAtual,
+          dataEnvio: agoraIso,
+          ultimoConviteEmail: email,
+          ultimoConviteAssunto: assunto,
+          ultimoConviteIdioma: safeLang,
+          ultimoResendId: resendData.id || null,
+        };
+
+        const novoStatus =
+          perfilAtual?.status_contrato === "Aprovado"
+            ? "Aprovado"
+            : "Pendente de Revisão";
+
+        await supabaseAdmin
+          .from("perfis")
+          .update({
+            contrato_dados: novoContratoDados,
+            status_contrato: novoStatus,
+          })
+          .eq("id", parceiroId);
+
+        if (!isAutarquia) {
+          const { data: camposOrg } = await supabaseAdmin
+            .from("campos")
+            .select("id, contrato_dados")
+            .eq("organizador_id", parceiroId);
+
+          if (Array.isArray(camposOrg)) {
+            for (const c of camposOrg) {
+              const cdCampo =
+                c.contrato_dados && typeof c.contrato_dados === "object"
+                  ? c.contrato_dados
+                  : {};
+              await supabaseAdmin
+                .from("campos")
+                .update({
+                  contrato_dados: {
+                    ...cdCampo,
+                    dataEnvio: agoraIso,
+                  },
+                })
+                .eq("id", c.id);
+            }
+          }
+        }
+      }
+
+      return NextResponse.json({
+        success: true,
+        id: resendData.id,
+        dataEnvio: agoraIso,
+      });
     }
 
     return NextResponse.json({ error: "Ação inválida." }, { status: 400 });

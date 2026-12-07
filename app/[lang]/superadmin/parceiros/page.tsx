@@ -47,7 +47,7 @@ export default function GestaoParceirosHQ({
   const [loading, setLoading] = useState(true);
   const [pesquisa, setPesquisa] = useState("");
   const [filtroRole, setFiltroRole] = useState<
-    "todos" | "organizador" | "autarquia"
+    "todos" | "organizador" | "autarquia" | "por_enviar"
   >("todos");
 
   // Modal de Criação / Edição de Parceiro
@@ -117,7 +117,7 @@ export default function GestaoParceirosHQ({
         supabase
           .from("perfis")
           .select(
-            "id, role, empresa_nome, nome_empresa, nome, nome_completo, nif_empresa, email, telefone, morada_sede, status_contrato, taxa_comissao, base_comissao, modalidade_reserva, created_at"
+            "id, role, empresa_nome, nome_empresa, nome, nome_completo, nif_empresa, email, telefone, morada_sede, status_contrato, contrato_dados, taxa_comissao, base_comissao, modalidade_reserva, created_at"
           )
           .in("role", ["organizador", "autarquia"])
           .order("created_at", { ascending: false }),
@@ -173,7 +173,16 @@ export default function GestaoParceirosHQ({
     fetchParceiros();
   }, []);
 
-  // Deteta automaticamente o idioma com base no país/localização ou e-mail do parceiro
+  const obterDataEnvioConvite = (p: any): string | null => {
+    const cd =
+      p?.contrato_dados && typeof p.contrato_dados === "object"
+        ? p.contrato_dados
+        : null;
+    if (cd?.dataEnvio) return cd.dataEnvio;
+    if (cd?.dataSubmissao) return cd.dataSubmissao;
+    return null;
+  };
+
   const detetarIdiomaPorLocalizacao = (
     listaCampos: any[],
     parceiroObj: any
@@ -240,7 +249,6 @@ export default function GestaoParceirosHQ({
     return { idioma: "pt", resumoLocal: resumoLocal || "Portugal" };
   };
 
-  // Gera o Assunto e Corpo do E-mail no idioma selecionado usando SLUGS LIMPOS
   const construirTextoConvitePorIdioma = (
     idioma: InviteLang,
     dados: {
@@ -268,7 +276,6 @@ export default function GestaoParceirosHQ({
     const urlLang = idioma === "pt" ? "pt" : "en";
     const linkLogin = `https://www.hellocamp.pt/${urlLang}/login`;
 
-    // Template dedicado para AUTARQUIAS
     if (role === "autarquia") {
       const passVisivel = password || "HelloCamp2027!";
       const linhasProgramas =
@@ -749,17 +756,6 @@ Equipa HelloCamp
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Erro ao criar parceiro.");
 
-        if (form.role === "autarquia" && data.user?.id) {
-          await supabase
-            .from("perfis")
-            .update({
-              role: "autarquia",
-              taxa_comissao: 0,
-              modalidade_reserva: "link_externo",
-            })
-            .eq("id", data.user.id);
-        }
-
         setShowModal(false);
         await fetchParceiros();
 
@@ -825,6 +821,38 @@ Equipa HelloCamp
     }
   };
 
+  const marcarConviteComoEnviadoManual = async (
+    parceiroId: string,
+    emailDestino: string,
+    assuntoMsg: string
+  ) => {
+    if (!parceiroId) return;
+    const target = parceiros.find((x) => x.id === parceiroId);
+    const cdAtual =
+      target?.contrato_dados && typeof target.contrato_dados === "object"
+        ? target.contrato_dados
+        : {};
+    const agora = new Date().toISOString();
+
+    await supabase
+      .from("perfis")
+      .update({
+        contrato_dados: {
+          ...cdAtual,
+          dataEnvio: agora,
+          ultimoConviteEmail: emailDestino,
+          ultimoConviteAssunto: assuntoMsg,
+        },
+        status_contrato:
+          target?.status_contrato === "Aprovado"
+            ? "Aprovado"
+            : "Pendente de Revisão",
+      })
+      .eq("id", parceiroId);
+
+    await fetchParceiros();
+  };
+
   const handleDispararEmailAPI = async () => {
     if (!welcomeData.email) {
       alert("Este parceiro não tem um endereço de e-mail válido.");
@@ -844,6 +872,7 @@ Equipa HelloCamp
           empresa: welcomeData.empresa,
           nome: welcomeData.nome,
           parceiroId: welcomeData.id,
+          role: welcomeData.role,
           campos: welcomeData.campos,
           lang: inviteLang === "pt" ? "pt" : "en",
         }),
@@ -853,11 +882,15 @@ Equipa HelloCamp
       if (!res.ok) {
         throw new Error(
           data.error ||
-            "Não foi possível disparar via API. Pode usar o botão 'App de E-mail'."
+            "Não foi possível disparar via API. Pode usar o botão 'App E-mail'."
         );
       }
 
-      alert(`E-mail enviado com sucesso para ${welcomeData.email}!`);
+      alert(
+        `✅ E-mail enviado com sucesso para ${welcomeData.email} e registado na base de dados!`
+      );
+      setShowWelcomeModal(false);
+      await fetchParceiros();
     } catch (err: any) {
       alert("Aviso API: " + err.message);
     } finally {
@@ -866,7 +899,15 @@ Equipa HelloCamp
   };
 
   const parceirosFiltrados = parceiros.filter((p) => {
-    if (filtroRole !== "todos" && p.role !== filtroRole) return false;
+    if (filtroRole === "por_enviar" && obterDataEnvioConvite(p) !== null) {
+      return false;
+    }
+    if (
+      (filtroRole === "organizador" || filtroRole === "autarquia") &&
+      p.role !== filtroRole
+    ) {
+      return false;
+    }
     return `${p.empresa_nome || ""} ${p.nome_empresa || ""} ${p.nome || ""} ${
       p.nome_completo || ""
     } ${p.email || ""} ${p.nif_empresa || ""}`
@@ -879,6 +920,9 @@ Equipa HelloCamp
   ).length;
   const totalAutarquias = parceiros.filter(
     (p) => p.role === "autarquia"
+  ).length;
+  const totalPorEnviar = parceiros.filter(
+    (p) => obterDataEnvioConvite(p) === null
   ).length;
   const totalAprovados = parceiros.filter(
     (p) => p.status_contrato === "Aprovado"
@@ -909,7 +953,7 @@ Equipa HelloCamp
             Parceiros & Autarquias
           </h1>
           <p className="text-sm text-slate-500 mt-1 mb-0">
-            Gestão de contas, comissões, programas e convites de ativação.
+            Gestão de contas, comissões, programas e histórico de convites.
           </p>
         </div>
 
@@ -935,7 +979,7 @@ Equipa HelloCamp
 
       {/* KPIs & TABS DE FILTRO */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="inline-flex bg-white p-1 rounded-xl border border-slate-200/80 shadow-sm w-fit">
+        <div className="inline-flex flex-wrap bg-white p-1 rounded-xl border border-slate-200/80 shadow-sm w-fit gap-1">
           <button
             type="button"
             onClick={() => setFiltroRole("todos")}
@@ -946,6 +990,17 @@ Equipa HelloCamp
             }`}
           >
             Todos ({parceiros.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setFiltroRole("por_enviar")}
+            className={`px-4 py-2 rounded-lg text-xs font-bold cursor-pointer border-0 transition-all ${
+              filtroRole === "por_enviar"
+                ? "bg-amber-500 text-white shadow-sm"
+                : "bg-transparent text-amber-700 hover:bg-amber-50"
+            }`}
+          >
+            Por Enviar Convite ({totalPorEnviar})
           </button>
           <button
             type="button"
@@ -981,7 +1036,7 @@ Equipa HelloCamp
 
       {/* TABELA CLEAN */}
       <div className="bg-white border border-slate-200/80 rounded-2xl overflow-x-auto shadow-sm">
-        <table className="w-full text-left min-w-[920px] border-collapse">
+        <table className="w-full text-left min-w-[960px] border-collapse">
           <thead>
             <tr className="border-b border-slate-100 bg-slate-50/70">
               <th className="px-6 py-4 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
@@ -994,7 +1049,7 @@ Equipa HelloCamp
                 Programas
               </th>
               <th className="px-6 py-4 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                Estado & Condições
+                Estado & Envio
               </th>
               <th className="px-6 py-4 text-[11px] font-bold text-slate-400 uppercase tracking-wider text-right">
                 Ações
@@ -1039,6 +1094,11 @@ Equipa HelloCamp
                 } else if (p.status_contrato === "Rejeitado") {
                   statusBadgeClass = "bg-rose-50 text-rose-700 border-rose-200";
                 }
+
+                const dataEnvio = obterDataEnvioConvite(p);
+                const dataEnvioFormatada = dataEnvio
+                  ? new Date(dataEnvio).toLocaleDateString("pt-PT")
+                  : null;
 
                 const listaProgramas = isAutarquia
                   ? iniciativasByParceiro[p.id] || []
@@ -1157,7 +1217,16 @@ Equipa HelloCamp
                         >
                           {statusLabel}
                         </span>
-                        <span className="text-xs text-slate-500 font-medium">
+                        {dataEnvioFormatada ? (
+                          <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50/70 px-2 py-0.5 rounded-md">
+                            ✓ Enviado em {dataEnvioFormatada}
+                          </span>
+                        ) : (
+                          <span className="text-[11px] font-semibold text-amber-700 bg-amber-50/80 px-2 py-0.5 rounded-md">
+                            Convite por enviar
+                          </span>
+                        )}
+                        <span className="text-xs text-slate-400 font-medium">
                           {p.taxa_comissao ?? (isAutarquia ? 0 : 12)}% •{" "}
                           {p.modalidade_reserva === "link_externo"
                             ? "Link Externo"
@@ -1173,10 +1242,16 @@ Equipa HelloCamp
                         <button
                           type="button"
                           onClick={() => prepararModalConvite(p)}
-                          className="bg-[#0E3A68] hover:bg-[#0b2b4d] text-white px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer transition-colors border-0 shadow-sm"
+                          className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer transition-colors border-0 shadow-sm ${
+                            dataEnvioFormatada
+                              ? "bg-slate-800 hover:bg-slate-900 text-white"
+                              : "bg-[#0E3A68] hover:bg-[#0b2b4d] text-white"
+                          }`}
                           title="Pré-visualizar, editar e enviar E-mail Completo"
                         >
-                          Convite ({idiomaDetetado.toUpperCase()})
+                          {dataEnvioFormatada
+                            ? `Reenviar (${idiomaDetetado.toUpperCase()})`
+                            : `Enviar Convite (${idiomaDetetado.toUpperCase()})`}
                         </button>
 
                         <button
@@ -1823,13 +1898,30 @@ Equipa HelloCamp
 
             {/* RODAPÉ DE AÇÕES */}
             <div className="px-6 py-4 bg-white border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={() => setShowWelcomeModal(false)}
-                className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-4 py-2.5 rounded-xl cursor-pointer border-0"
-              >
-                Fechar
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowWelcomeModal(false)}
+                  className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-4 py-2.5 rounded-xl cursor-pointer border-0"
+                >
+                  Fechar
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await marcarConviteComoEnviadoManual(
+                      welcomeData.id,
+                      welcomeData.email,
+                      emailAssunto
+                    );
+                    alert("Marcado como enviado na base de dados!");
+                  }}
+                  className="bg-slate-50 hover:bg-slate-100 text-slate-500 border border-slate-200 font-bold text-xs px-3 py-2.5 rounded-xl cursor-pointer"
+                  title="Caso tenha enviado manualmente fora da plataforma"
+                >
+                  ✓ Marcar Enviado
+                </button>
+              </div>
 
               <div className="flex flex-wrap items-center gap-2">
                 <button
@@ -1849,6 +1941,13 @@ Equipa HelloCamp
                   href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() =>
+                    marcarConviteComoEnviadoManual(
+                      welcomeData.id,
+                      welcomeData.email,
+                      emailAssunto
+                    )
+                  }
                   className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs px-4 py-2.5 rounded-xl no-underline inline-flex items-center justify-center"
                 >
                   WhatsApp
@@ -1860,6 +1959,13 @@ Equipa HelloCamp
                   )}?subject=${encodeURIComponent(
                     emailAssunto
                   )}&body=${encodeURIComponent(emailCorpoEditavel)}`}
+                  onClick={() =>
+                    marcarConviteComoEnviadoManual(
+                      welcomeData.id,
+                      welcomeData.email,
+                      emailAssunto
+                    )
+                  }
                   className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs px-4 py-2.5 rounded-xl no-underline inline-flex items-center justify-center"
                 >
                   App E-mail
