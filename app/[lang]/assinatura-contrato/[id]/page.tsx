@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, use } from "react";
 import { supabase } from "@/lib/supabase";
+import { getCampoSlug } from "@/lib/campoSlug";
 import { useRouter } from "next/navigation";
 import jsPDF from "jspdf";
 import Link from "next/link";
@@ -47,13 +48,11 @@ export default function AssinaturaContratoPage({
   const [jaAssinado, setJaAssinado] = useState(false);
   const [pdfGeradoUrl, setPdfGeradoUrl] = useState<string | null>(null);
 
-  // Estado de Erro com Identificação do Campo em Falta
   const [erroFormulario, setErroFormulario] = useState<{
     campoId: string;
     mensagem: string;
   } | null>(null);
 
-  // Estados do Formulário Contratual Completo
   const [empresaNome, setEmpresaNome] = useState("");
   const [nif, setNif] = useState("");
   const [formaJuridica, setFormaJuridica] = useState(
@@ -68,7 +67,6 @@ export default function AssinaturaContratoPage({
   const [website, setWebsite] = useState("");
   const [responsavelRGPD, setResponsavelRGPD] = useState("");
 
-  // Condições Comerciais e Anexos Operacionais
   const [taxaComissao, setTaxaComissao] = useState<number>(12);
   const [baseComissao, setBaseComissao] = useState<string>("total");
   const [modalidadeReserva, setModalidadeReserva] = useState<string>("direta");
@@ -80,7 +78,6 @@ export default function AssinaturaContratoPage({
   const [acordosComplementares, setAcordosComplementares] =
     useState<string>("");
 
-  // Password e Assinatura Digital
   const [novaPassword, setNovaPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [mostrarPass, setMostrarPass] = useState(false);
@@ -88,7 +85,6 @@ export default function AssinaturaContratoPage({
   const [assinaturaCargo, setAssinaturaCargo] = useState("");
   const [concordaTermos, setConcordaTermos] = useState(false);
 
-  // Dropdowns customizados
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
 
   useEffect(() => {
@@ -99,7 +95,7 @@ export default function AssinaturaContratoPage({
         supabase
           .from("campos")
           .select(
-            "id, nome, nome_en, categoria, local, preco, taxa_comissao, base_comissao, contrato_parceiro_url"
+            "id, slug, slug_en, nome, nome_en, categoria, local, preco, taxa_comissao, base_comissao, contrato_parceiro_url"
           )
           .eq("organizador_id", id)
           .order("created_at", { ascending: true }),
@@ -169,6 +165,9 @@ export default function AssinaturaContratoPage({
           setJaAssinado(true);
           setAssinaturaNome(d.assinaturaNome);
           setAssinaturaCargo(d.assinaturaCargo || "");
+          if (d.contratoPdfUrl) {
+            setPdfGeradoUrl(d.contratoPdfUrl);
+          }
         }
       }
 
@@ -186,7 +185,6 @@ export default function AssinaturaContratoPage({
     carregarDadosContrato();
   }, [id]);
 
-  // Função que destaca o campo em falta e faz scroll suave diretamente para ele!
   const focarCampoEmFalta = (campoId: string, mensagem: string) => {
     setErroFormulario({ campoId, mensagem });
     setTimeout(() => {
@@ -203,7 +201,6 @@ export default function AssinaturaContratoPage({
     }, 80);
   };
 
-  // Estado em tempo real da validação das passwords
   const passwordsPreenchidas =
     novaPassword.length > 0 || confirmPassword.length > 0;
   const passwordCurta = novaPassword.length > 0 && novaPassword.length < 6;
@@ -212,7 +209,6 @@ export default function AssinaturaContratoPage({
   const passwordsCertas =
     novaPassword.length >= 6 && novaPassword === confirmPassword;
 
-  // Gerador de PDF Completo com Todas as Cláusulas e Anexos
   const gerarPdfContratoCompleto = (
     dadosFinais: any,
     ipCapturado: string,
@@ -361,7 +357,6 @@ export default function AssinaturaContratoPage({
     e.preventDefault();
     setErroFormulario(null);
 
-    // VALIDAÇÃO CAMPO A CAMPO COM AUTO-SCROLL DIRETO PARA O CAMPO EM FALTA
     if (!empresaNome.trim()) {
       return focarCampoEmFalta(
         "campo-empresaNome",
@@ -497,7 +492,6 @@ export default function AssinaturaContratoPage({
     setSubmitting(true);
 
     try {
-      // 1. Capturar IP para prova jurídica (Artigo 9.º)
       let userIP = "Registado no Servidor";
       try {
         const ipRes = await fetch("https://api.ipify.org?format=json");
@@ -505,9 +499,7 @@ export default function AssinaturaContratoPage({
           const ipJson = await ipRes.json();
           userIP = ipJson.ip || userIP;
         }
-      } catch {
-        // Fallback silencioso
-      }
+      } catch {}
 
       const dataIso = new Date().toISOString();
       const emailLimpo = (
@@ -554,7 +546,6 @@ export default function AssinaturaContratoPage({
         ipAssinatura: userIP,
       };
 
-      // 2. Gerar PDF Oficial
       const pdfBlob = gerarPdfContratoCompleto(
         contratoDadosPayload,
         userIP,
@@ -566,7 +557,6 @@ export default function AssinaturaContratoPage({
         { type: "application/pdf" }
       );
 
-      // 3. Enviar para a API oficial /api/contratos/assinar (enviamos tanto emailAcesso como email para compatibilidade total!)
       const formData = new FormData();
       formData.append("id", id);
       formData.append("emailAcesso", emailLimpo);
@@ -592,7 +582,6 @@ export default function AssinaturaContratoPage({
         setPdfGeradoUrl(resData.url);
       }
 
-      // 4. Login automático no Supabase Auth com a nova password definida pelo parceiro
       await supabase.auth.signInWithPassword({
         email: emailLimpo,
         password: novaPassword,
@@ -601,8 +590,8 @@ export default function AssinaturaContratoPage({
       setJaAssinado(true);
       alert(
         isPt
-          ? "🎉 Contrato Global assinado com sucesso! Os seus programas estão agora ativos e a sua palavra-passe foi configurada."
-          : "🎉 Global Agreement signed successfully! Your programs are now active and your password has been set."
+          ? "🎉 Contrato Global assinado com sucesso! Enviámos uma cópia do contrato por e-mail e os seus programas estão agora ativos."
+          : "🎉 Global Agreement signed successfully! A copy has been sent to your email and your programs are now active."
       );
       router.push(`/${lang}/admin/dashboard`);
     } catch (err: any) {
@@ -905,7 +894,10 @@ export default function AssinaturaContratoPage({
                         </div>
                       </div>
                       <Link
-                        href={`/${lang}/campo/${c.id}?preview=admin`}
+                        href={`/${lang}/campo/${getCampoSlug(
+                          c,
+                          lang
+                        )}?preview=admin`}
                         target="_blank"
                         className="bg-[#2563EB] hover:bg-blue-700 text-white text-[10px] font-black uppercase tracking-widest px-3 py-2 rounded-md no-underline shrink-0"
                       >
@@ -949,7 +941,7 @@ export default function AssinaturaContratoPage({
                 </span>
               </div>
 
-              {/* SEGUNDA OUTORGANTE (FORMULÁRIO COMPLETO DO PARCEIRO) */}
+              {/* SEGUNDA OUTORGANTE */}
               <div className="bg-[#F8FAFC] p-6 md:p-8 rounded-md border border-slate-300">
                 <div className="mb-5">
                   <span className="bg-[#2563EB] text-white text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md inline-block mb-1">
@@ -1007,7 +999,6 @@ export default function AssinaturaContratoPage({
                     />
                   </div>
 
-                  {/* Dropdown Customizado de Forma Jurídica */}
                   <div className="relative" id="campo-formaJuridica">
                     <label className={labelClass}>
                       {isPt
@@ -1209,7 +1200,7 @@ export default function AssinaturaContratoPage({
             </section>
 
             {/* ================================================================= */}
-            {/* SECÇÃO IV: CLÁUSULAS CONTRATUAIS INTEGRAIS (SEM OMISSÕES!)        */}
+            {/* SECÇÃO IV: CLÁUSULAS CONTRATUAIS INTEGRAIS                        */}
             {/* ================================================================= */}
             <section>
               <h2 className="text-base md:text-lg font-black uppercase tracking-widest text-[#0F172A] border-b-2 border-[#0F172A] pb-3 mb-6">
@@ -1394,7 +1385,6 @@ export default function AssinaturaContratoPage({
                   </span>
                 </div>
 
-                {/* Dropdown Customizado de Base de Incidência */}
                 <div className="relative">
                   <label className={labelClass}>
                     {isPt
@@ -1736,7 +1726,7 @@ export default function AssinaturaContratoPage({
                 </>
               )}
 
-              {/* ANEXO 4: ACORDOS COMPLEMENTARES / EXCEÇÕES */}
+              {/* ANEXO 4: ACORDOS COMPLEMENTARES */}
               <div className="bg-white p-6 md:p-8 rounded-md border border-slate-300">
                 <h3 className="font-black text-sm md:text-base mb-2 text-[#0F172A] uppercase border-l-4 border-[#2563EB] pl-3">
                   {isPt
@@ -1777,12 +1767,12 @@ export default function AssinaturaContratoPage({
                 </h2>
                 <p className="text-xs text-slate-300 mt-1 mb-0">
                   {isPt
-                    ? "Ao concluir este passo, o seu contrato em PDF é arquivado, os seus programas ficam ativos na plataforma e entrará automaticamente no seu Painel de Organizador."
-                    : "Upon completing this step, your signed PDF contract is archived, your programs become active on the platform, and you will be logged directly into your Organizer Dashboard."}
+                    ? "Ao concluir este passo, o seu contrato em PDF é arquivado e enviado por e-mail, os seus programas ficam ativos na plataforma e entrará automaticamente no seu Painel de Organizador."
+                    : "Upon completing this step, your signed PDF contract is archived and emailed, your programs become active on the platform, and you will be logged directly into your Organizer Dashboard."}
                 </p>
               </div>
 
-              {/* 1. DEFINIR NOVA PASSWORD COM VALIDAÇÃO EM TEMPO REAL */}
+              {/* 1. DEFINIR NOVA PASSWORD */}
               <div className="bg-slate-800/80 p-6 rounded-md border border-slate-700">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                   <h3 className="text-xs font-black uppercase tracking-widest text-[#F59E0B] m-0">
@@ -1863,7 +1853,6 @@ export default function AssinaturaContratoPage({
                   </div>
                 </div>
 
-                {/* FEEDBACK VISUAL IMEDIATO DA COMPARAÇÃO ENTRE AS 2 PASSWORDS */}
                 {passwordsPreenchidas && (
                   <div className="mt-3">
                     {passwordCurta ? (
