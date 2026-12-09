@@ -9,7 +9,7 @@ interface Variante {
   preco: number;
   nome_en?: string;
   taxa_comissao?: number | null;
-  meses?: number[]; // Ex: [7, 8] para Julho e Agosto, [9,10,11,12,1,2,3,4,5,6] para Set-Jun
+  meses?: number[];
 }
 
 interface Pacote {
@@ -148,9 +148,6 @@ function formatShortDate(iso: string, isEn: boolean): string {
   return `${dt.getDate()} ${meses[dt.getMonth()]}`;
 }
 
-// =========================================================================
-// DETEÇÃO AUTOMÁTICA DE REGRAS SAZONAIS POR MÊS
-// =========================================================================
 function inferirMesesDaVariante(v: Variante): number[] | null {
   if (Array.isArray(v.meses) && v.meses.length > 0) {
     return v.meses.map(Number);
@@ -160,7 +157,6 @@ function inferirMesesDaVariante(v: Variante): number[] | null {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 
-  // Setembro a Junho / Época Normal / Regular Season / Low Season
   if (
     /setembro\s*(a|ate|-|–)\s*junho/.test(txt) ||
     /september\s*(to|-|–)\s*june/.test(txt) ||
@@ -169,7 +165,6 @@ function inferirMesesDaVariante(v: Variante): number[] | null {
     return [9, 10, 11, 12, 1, 2, 3, 4, 5, 6];
   }
 
-  // Julho e Agosto / Época Alta / High Season
   if (
     /julho\s*(e|a|-|–)\s*agosto/.test(txt) ||
     /july\s*(and|&|to|-|–)\s*august/.test(txt) ||
@@ -178,7 +173,6 @@ function inferirMesesDaVariante(v: Variante): number[] | null {
     return [7, 8];
   }
 
-  // Junho a Setembro (Verão)
   if (/junho\s*(a|-|–)\s*setembro|jun\s*-\s*set|jun\s*-\s*sep/.test(txt)) {
     return [6, 7, 8, 9];
   }
@@ -214,6 +208,8 @@ export function ReservaProvider({
 }) {
   const router = useRouter();
   const isEn = lang === "en";
+
+  const isEmBreve = Boolean(campo?.em_breve);
 
   const contratoData = campo?.contrato_dados || {};
   const modalidadeReserva =
@@ -307,6 +303,8 @@ export function ReservaProvider({
     nome: "",
     email: "",
     telefone: "",
+    nomeCrianca: "",
+    idadeCrianca: "",
   });
 
   const rawPerguntas =
@@ -508,6 +506,8 @@ export function ReservaProvider({
   }, [diasSelecionados, isModoSemana, isEn]);
 
   const handleDiaClick = (data: string) => {
+    if (isEmBreve) return;
+
     const janelaAtual = calcularJanelaLisboa(horaLimiteVespera);
     setJanelaTempo(janelaAtual);
 
@@ -602,9 +602,6 @@ export function ReservaProvider({
     return celulas;
   };
 
-  // =========================================================================
-  // MOTOR AUTOMÁTICO DE PREÇOS (COM SUPORTE SAZONAL POR MÊS DO CALENDÁRIO)
-  // =========================================================================
   const calculoSazonal = React.useMemo(() => {
     if (!isSazonalAuto || !pacoteSelecionado) return null;
 
@@ -664,7 +661,6 @@ export function ReservaProvider({
     ? Number(varianteSelecionada.preco)
     : Number(campo.preco) || 0;
 
-  // Se for sazonal, `precoBase` já soma todos os dias selecionados para 1 criança
   const multiplicadorPrecoBase = isSazonalAuto
     ? 1
     : isModoSemana
@@ -813,6 +809,7 @@ export function ReservaProvider({
   const vagasTotais = campo.vagas_totais;
   const isEsgotado = vagasTotais !== null && Number(vagasTotais) <= 0;
   const disabledReserva =
+    isEmBreve ||
     !pacoteSelecionado ||
     !varianteEfetiva ||
     isEsgotado ||
@@ -850,7 +847,7 @@ export function ReservaProvider({
   ]);
 
   const handleReservar = () => {
-    if (disabledReserva) return;
+    if (disabledReserva || isEmBreve) return;
 
     const janelaAtual = calcularJanelaLisboa(horaLimiteVespera);
     setJanelaTempo(janelaAtual);
@@ -929,6 +926,7 @@ export function ReservaProvider({
   const submitExternalLead = async (e: React.FormEvent) => {
     e.preventDefault();
     if (
+      isEmBreve ||
       !leadForm.nome ||
       !leadForm.email ||
       !leadForm.telefone ||
@@ -942,24 +940,53 @@ export function ReservaProvider({
       newWindow = window.open("about:blank", "_blank");
     } catch {}
 
+    const datasStr =
+      resumoDatasSelecionadas.length > 0
+        ? resumoDatasSelecionadas.join(", ")
+        : null;
+
     try {
-      await supabase.from("leads_externas").insert([
+      // 1. Grava diretamente em public.reservas para sincronização com o Portal Parceiro (Link Externo & Leads) e SuperAdmin
+      await supabase.from("reservas").insert([
         {
           campo_id: campo.id,
           organizador_id: campo.organizador_id,
-          nome_cliente: leadForm.nome,
-          email_cliente: leadForm.email,
-          telefone_cliente: leadForm.telefone,
-          turno_interesse: `${nomeProgramaCompleto}${
-            resumoDatasSelecionadas.length > 0
-              ? ` | Datas: ${resumoDatasSelecionadas.join(", ")}`
-              : ""
-          }${
-            nomeDescontoAplicado ? ` | Promo: ${nomeDescontoAplicado}` : ""
-          }`,
-          preco_estimado: precoTotal,
+          nome_pai: leadForm.nome.trim(),
+          email_pai: leadForm.email.trim().toLowerCase(),
+          telefone_pai: leadForm.telefone.trim(),
+          nome_crianca:
+            leadForm.nomeCrianca.trim() ||
+            (isEn ? "Participant (External Link)" : "Participante (Link Externo)"),
+          idade_crianca: leadForm.idadeCrianca
+            ? Number(leadForm.idadeCrianca)
+            : null,
+          datas_escolhidas: datasStr,
+          turno_escolhido: nomeProgramaCompleto,
+          preco_total: precoTotal,
+          origem: "link_externo",
+          metodo_pagamento: "Link Externo",
+          status: "Lead Externa",
+          status_lead_externo: "pendente_confirmacao",
         },
       ]);
+
+      // 2. Retrocompatibilidade com leads_externas (silencioso se a tabela não existir)
+      supabase
+        .from("leads_externas")
+        .insert([
+          {
+            campo_id: campo.id,
+            organizador_id: campo.organizador_id,
+            nome_cliente: leadForm.nome.trim(),
+            email_cliente: leadForm.email.trim().toLowerCase(),
+            telefone_cliente: leadForm.telefone.trim(),
+            turno_interesse: `${nomeProgramaCompleto}${
+              datasStr ? ` | Datas: ${datasStr}` : ""
+            }`,
+            preco_estimado: precoTotal,
+          },
+        ])
+        .then(() => {});
 
       fetch("/api/notificar-reserva", {
         method: "POST",
@@ -988,6 +1015,7 @@ export function ReservaProvider({
     <ReservaContext.Provider
       value={{
         isEn,
+        isEmBreve,
         campo,
         pacotes,
         pacoteSelecionado,
@@ -1071,7 +1099,33 @@ export function SeletorOpcoes() {
     null
   );
 
-  if (!ctx || ctx.pacotes.length === 0) return null;
+  if (!ctx) return null;
+
+  // Se estiver em modo Pré-Lançamento sem pacotes definidos, mostra cartão informativo
+  if (ctx.isEmBreve && ctx.pacotes.length === 0) {
+    return (
+      <div
+        className="bg-amber-50 p-6 md:p-8 rounded-2xl border-2 border-amber-300 relative z-20 space-y-3"
+        id="reserva"
+      >
+        <span className="inline-block bg-amber-500 text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md">
+          ⏳ {ctx.isEn ? "Registrations Opening Soon" : "Inscrições em Breve"}
+        </span>
+        <h2 className="text-xl md:text-2xl font-black text-slate-900 m-0">
+          {ctx.isEn
+            ? "Dates & Pricing Coming Soon"
+            : "Datas e Valores Brevemente Disponíveis"}
+        </h2>
+        <p className="text-xs md:text-sm text-slate-700 leading-relaxed m-0 font-medium">
+          {ctx.isEn
+            ? "The organizer is currently finalizing the official schedule and fees for this program. Save this camp to your favorites or send a message below to be notified as soon as registrations open."
+            : "A entidade organizadora está a ultimar os turnos e valores oficiais para esta edição. Guarde este campo nos seus favoritos ou envie uma mensagem no formulário abaixo para ser avisado assim que abrirem as inscrições."}
+        </p>
+      </div>
+    );
+  }
+
+  if (ctx.pacotes.length === 0) return null;
 
   const escolhasFeitas =
     ctx.pacoteSelecionado?.tipo === "dia"
@@ -1095,6 +1149,17 @@ export function SeletorOpcoes() {
       className="bg-white p-6 md:p-8 rounded-[2rem] shadow-sm border border-slate-200 relative z-20 space-y-8"
       id="reserva"
     >
+      {ctx.isEmBreve && (
+        <div className="bg-amber-50 border border-amber-300 rounded-xl p-4 flex items-center gap-3">
+          <span className="text-xl">⏳</span>
+          <p className="text-xs font-bold text-amber-950 m-0">
+            {ctx.isEn
+              ? "Preview Mode: Registrations are not open yet. You can explore the program details and save it to your favorites."
+              : "Modo Pré-Visualização: As inscrições ainda não estão abertas. Pode consultar o programa e guardar nos seus favoritos."}
+          </p>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-5">
         <h2 className="text-2xl font-black text-slate-900 m-0 tracking-tight">
           {ctx.isEn ? "Configure your Booking" : "Configurar Inscrição e Preços"}
@@ -1125,7 +1190,6 @@ export function SeletorOpcoes() {
         </div>
       </div>
 
-      {/* BANNER AUTOMÁTICO DE PROMOÇÃO ATIVA OU DISPONÍVEL */}
       {ctx.valorDesconto > 0 ? (
         <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center justify-between gap-3">
           <span className="text-xs font-black text-[#167524]">
@@ -1208,7 +1272,7 @@ export function SeletorOpcoes() {
         </div>
       </div>
 
-      {/* 2. TABELA INFORMATIVA DE ÉPOCAS (QUANDO AUTOMÁTICA) OU OPÇÕES DE ESCOLHA */}
+      {/* 2. TABELA DE ÉPOCAS OU OPÇÕES DE ESCOLHA */}
       {ctx.pacoteSelecionado &&
         ctx.pacoteSelecionado.variantes &&
         ctx.pacoteSelecionado.variantes.length > 1 && (
@@ -1293,111 +1357,115 @@ export function SeletorOpcoes() {
         )}
 
       {/* 3. CALENDÁRIO INTERATIVO DE SELEÇÃO DE SEMANAS / DIAS */}
-      <div>
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <label className="text-[11px] font-black uppercase tracking-widest text-slate-400">
-            📅{" "}
-            {ctx.isEn
-              ? "Select Your Dates on the Calendar"
-              : "Selecione os Dias / Semanas no Calendário"}
-          </label>
-          <span
-            className={`text-xs font-black px-3 py-1 rounded-lg ${
-              ctx.escolhasCompletas
-                ? "bg-emerald-50 text-[#167524] border border-emerald-200"
-                : "bg-amber-50 text-amber-800 border border-amber-200"
-            }`}
-          >
-            {ctx.escolhasCompletas
-              ? ctx.isEn
-                ? `✓ ${ctx.diasSelecionados.length} Day(s) Selected`
-                : `✓ ${ctx.diasSelecionados.length} Dia(s) Selecionado(s)`
-              : ctx.isEn
-              ? `Select ${faltam} ${
-                  ctx.pacoteSelecionado?.tipo === "semana" ? "week(s)" : "day(s)"
-                }`
-              : `Selecione ${faltam} ${
-                  ctx.pacoteSelecionado?.tipo === "semana"
-                    ? "semana(s)"
-                    : "dia(s)"
-                }`}
-          </span>
-        </div>
-
-        {ctx.pacoteSelecionado?.tipo === "semana" && (
-          <p className="text-[11px] font-bold text-slate-500 mt-0 mb-3">
-            {ctx.isEn
-              ? "Tip: Clicking any day automatically selects the entire week."
-              : "Dica: Ao clicar num dia, toda a semana correspondente é selecionada automaticamente."}
-          </p>
-        )}
-
-        <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200">
-          <div className="flex items-center justify-between mb-4">
-            <button
-              type="button"
-              onClick={ctx.prevMonth}
-              className="w-9 h-9 rounded-xl bg-white border border-slate-200 font-black text-slate-700 cursor-pointer hover:bg-slate-100"
-            >
-              &larr;
-            </button>
-            <span className="text-sm font-black uppercase tracking-widest text-slate-900">
-              {mesesNomes[ctx.mesAtual.getMonth()]}{" "}
-              {ctx.mesAtual.getFullYear()}
-            </span>
-            <button
-              type="button"
-              onClick={ctx.nextMonth}
-              className="w-9 h-9 rounded-xl bg-white border border-slate-200 font-black text-slate-700 cursor-pointer hover:bg-slate-100"
-            >
-              &rarr;
-            </button>
-          </div>
-
-          <div className="grid grid-cols-7 gap-1.5 text-center mb-2">
-            {ctx.nomesDiasCurto.map((d: string) => (
-              <span
-                key={d}
-                className="text-[10px] font-black uppercase text-slate-400"
-              >
-                {d}
-              </span>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-7 gap-1.5">
-            {ctx.grelhaDias.map((cel: any, i: number) => {
-              if (cel.vazio) return <div key={`v-${i}`} className="h-10" />;
-              return (
-                <button
-                  key={cel.iso}
-                  type="button"
-                  disabled={!cel.disponivel}
-                  onClick={() => ctx.handleDiaClick(cel.iso)}
-                  className={`h-10 rounded-xl text-xs font-black transition-all ${
-                    cel.selecionado
-                      ? "bg-[#0E3A68] text-white shadow-md scale-105 cursor-pointer"
-                      : cel.disponivel
-                      ? "bg-white border border-slate-200 text-slate-800 hover:border-[#0E3A68] cursor-pointer"
-                      : "bg-slate-100 text-slate-300 cursor-not-allowed line-through"
-                  }`}
-                >
-                  {cel.dia}
-                </button>
-              );
-            })}
-          </div>
-
-          {ctx.horaLimiteVespera && (
-            <p className="text-[11px] font-medium text-slate-500 mt-3 mb-0 text-right">
-              ⏰{" "}
+      {!ctx.isEmBreve && (
+        <div>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <label className="text-[11px] font-black uppercase tracking-widest text-slate-400">
+              📅{" "}
               {ctx.isEn
-                ? `Bookings close at ${ctx.horaLimiteVespera} (Lisbon time) on the day before.`
-                : `Reservas até às ${ctx.horaLimiteVespera} (hora de Lisboa) da véspera.`}
+                ? "Select Your Dates on the Calendar"
+                : "Selecione os Dias / Semanas no Calendário"}
+            </label>
+            <span
+              className={`text-xs font-black px-3 py-1 rounded-lg ${
+                ctx.escolhasCompletas
+                  ? "bg-emerald-50 text-[#167524] border border-emerald-200"
+                  : "bg-amber-50 text-amber-800 border border-amber-200"
+              }`}
+            >
+              {ctx.escolhasCompletas
+                ? ctx.isEn
+                  ? `✓ ${ctx.diasSelecionados.length} Day(s) Selected`
+                  : `✓ ${ctx.diasSelecionados.length} Dia(s) Selecionado(s)`
+                : ctx.isEn
+                ? `Select ${faltam} ${
+                    ctx.pacoteSelecionado?.tipo === "semana"
+                      ? "week(s)"
+                      : "day(s)"
+                  }`
+                : `Selecione ${faltam} ${
+                    ctx.pacoteSelecionado?.tipo === "semana"
+                      ? "semana(s)"
+                      : "dia(s)"
+                  }`}
+            </span>
+          </div>
+
+          {ctx.pacoteSelecionado?.tipo === "semana" && (
+            <p className="text-[11px] font-bold text-slate-500 mt-0 mb-3">
+              {ctx.isEn
+                ? "Tip: Clicking any day automatically selects the entire week."
+                : "Dica: Ao clicar num dia, toda a semana correspondente é selecionada automaticamente."}
             </p>
           )}
+
+          <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200">
+            <div className="flex items-center justify-between mb-4">
+              <button
+                type="button"
+                onClick={ctx.prevMonth}
+                className="w-9 h-9 rounded-xl bg-white border border-slate-200 font-black text-slate-700 cursor-pointer hover:bg-slate-100"
+              >
+                &larr;
+              </button>
+              <span className="text-sm font-black uppercase tracking-widest text-slate-900">
+                {mesesNomes[ctx.mesAtual.getMonth()]}{" "}
+                {ctx.mesAtual.getFullYear()}
+              </span>
+              <button
+                type="button"
+                onClick={ctx.nextMonth}
+                className="w-9 h-9 rounded-xl bg-white border border-slate-200 font-black text-slate-700 cursor-pointer hover:bg-slate-100"
+              >
+                &rarr;
+              </button>
+            </div>
+
+            <div className="grid grid-cols-7 gap-1.5 text-center mb-2">
+              {ctx.nomesDiasCurto.map((d: string) => (
+                <span
+                  key={d}
+                  className="text-[10px] font-black uppercase text-slate-400"
+                >
+                  {d}
+                </span>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-7 gap-1.5">
+              {ctx.grelhaDias.map((cel: any, i: number) => {
+                if (cel.vazio) return <div key={`v-${i}`} className="h-10" />;
+                return (
+                  <button
+                    key={cel.iso}
+                    type="button"
+                    disabled={!cel.disponivel}
+                    onClick={() => ctx.handleDiaClick(cel.iso)}
+                    className={`h-10 rounded-xl text-xs font-black transition-all ${
+                      cel.selecionado
+                        ? "bg-[#0E3A68] text-white shadow-md scale-105 cursor-pointer"
+                        : cel.disponivel
+                        ? "bg-white border border-slate-200 text-slate-800 hover:border-[#0E3A68] cursor-pointer"
+                        : "bg-slate-100 text-slate-300 cursor-not-allowed line-through"
+                    }`}
+                  >
+                    {cel.dia}
+                  </button>
+                );
+              })}
+            </div>
+
+            {ctx.horaLimiteVespera && (
+              <p className="text-[11px] font-medium text-slate-500 mt-3 mb-0 text-right">
+                ⏰{" "}
+                {ctx.isEn
+                  ? `Bookings close at ${ctx.horaLimiteVespera} (Lisbon time) on the day before.`
+                  : `Reservas até às ${ctx.horaLimiteVespera} (hora de Lisboa) da véspera.`}
+              </p>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* 4. OPÇÕES DE ALOJAMENTO EXTRA */}
       {ctx.opcoesAlojamento && ctx.opcoesAlojamento.length > 0 && (
@@ -1459,7 +1527,7 @@ export function SeletorOpcoes() {
         </div>
       )}
 
-      {/* 5. PERGUNTAS DE ESCOLHA MÚLTIPLA CUSTOMIZADAS PELO PARCEIRO */}
+      {/* 5. PERGUNTAS DE ESCOLHA MÚLTIPLA */}
       {ctx.perguntasParsed && ctx.perguntasParsed.length > 0 && (
         <div className="pt-4 border-t border-slate-100 space-y-5">
           <label className="block text-[11px] font-black uppercase tracking-widest text-slate-400">
@@ -1522,7 +1590,7 @@ export function SeletorOpcoes() {
         </div>
       )}
 
-      {/* 6. SUPLEMENTOS OPCIONAIS (SEGURO E TRANSPORTE) */}
+      {/* 6. SUPLEMENTOS OPCIONAIS */}
       {(ctx.valSeguro > 0 || ctx.valTransporte > 0) && (
         <div className="pt-4 border-t border-slate-100 space-y-3">
           <label className="block text-[11px] font-black uppercase tracking-widest text-slate-400">
@@ -1584,203 +1652,234 @@ export function CaixaResumo() {
     textoBotao = ctx.isEn
       ? "Go to Official Form ↗"
       : "Ir para Formulário Oficial ↗";
+  if (ctx.isEmBreve)
+    textoBotao = ctx.isEn
+      ? "⏳ Registrations Opening Soon"
+      : "⏳ Inscrições em Breve";
 
   return (
     <div className="bg-white p-6 md:p-8 rounded-[2rem] shadow-lg border border-slate-200">
+      {ctx.isEmBreve && (
+        <div className="bg-amber-50 border border-amber-300 rounded-2xl p-3.5 mb-5">
+          <span className="block text-[10px] font-black uppercase tracking-widest text-amber-800 mb-0.5">
+            ⏳ {ctx.isEn ? "Coming Soon" : "Pré-Lançamento"}
+          </span>
+          <p className="text-xs font-bold text-amber-950 m-0">
+            {ctx.isEn
+              ? "Official dates and bookings will open shortly."
+              : "As datas e inscrições oficiais abrirão em breve."}
+          </p>
+        </div>
+      )}
+
       <div className="flex items-baseline justify-between border-b border-slate-100 pb-5 mb-5">
         <div>
           <span className="block text-[10px] font-black uppercase tracking-widest text-slate-400">
             {ctx.isEn ? "Total Price" : "Valor Total"}
           </span>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-black text-[#0E3A68]">
-              {ctx.precoTotal.toFixed(2)}€
-            </span>
-            {ctx.valorDesconto > 0 && (
-              <span className="text-sm font-bold text-slate-400 line-through">
-                {(ctx.precoTotal + ctx.valorDesconto).toFixed(2)}€
-              </span>
-            )}
-          </div>
-        </div>
-        <span className="text-xs font-bold text-slate-500">
-          {ctx.quantidade}{" "}
-          {ctx.quantidade === 1
-            ? ctx.isEn
-              ? "child"
-              : "participante"
-            : ctx.isEn
-            ? "children"
-            : "participantes"}
-        </span>
-      </div>
-
-      <div className="space-y-3 text-xs mb-6">
-        <div className="flex justify-between gap-2 font-bold text-slate-700">
-          <div>
-            <span className="block">{ctx.nomeProgramaCompleto}</span>
-            {ctx.isSazonalAuto &&
-            ctx.calculoSazonal?.detalheEpocas?.length > 0 ? (
-              <span className="block text-[10px] font-semibold text-slate-400 mt-0.5">
-                {ctx.calculoSazonal.detalheEpocas
-                  .map(
-                    (item: any) =>
-                      `${Number(item.variante.preco).toFixed(2)}€ × ${
-                        item.count
-                      } ${
-                        ctx.isModoSemana
-                          ? ctx.isEn
-                            ? "wk"
-                            : "sem"
-                          : ctx.isEn
-                          ? "day(s)"
-                          : "dia(s)"
-                      }`
-                  )
-                  .join(" + ")}
-                {ctx.quantidade > 1
-                  ? ` × ${ctx.quantidade} ${
-                      ctx.isEn ? "children" : "participantes"
-                    }`
-                  : ""}
+            {ctx.isEmBreve && ctx.precoTotal <= 0 ? (
+              <span className="text-2xl font-black text-amber-600">
+                {ctx.isEn ? "TBD / Coming Soon" : "A Definir"}
               </span>
             ) : (
-              <span className="text-[10px] font-semibold text-slate-400">
-                {ctx.isDiaAvulsoFlexivel && ctx.diasSelecionados.length > 0
-                  ? `${ctx.precoBase.toFixed(2)}€ × ${
-                      ctx.diasSelecionados.length
-                    } ${ctx.isEn ? "day(s)" : "dia(s)"}`
-                  : `${ctx.precoBase.toFixed(2)}€ / ${
-                      ctx.isEn ? "participant" : "participante"
-                    }`}
-                {ctx.quantidade > 1
-                  ? ` × ${ctx.quantidade} ${
-                      ctx.isEn ? "children" : "participantes"
-                    }`
-                  : ""}
-              </span>
+              <>
+                <span className="text-3xl font-black text-[#0E3A68]">
+                  {ctx.precoTotal.toFixed(2)}€
+                </span>
+                {ctx.valorDesconto > 0 && (
+                  <span className="text-sm font-bold text-slate-400 line-through">
+                    {(ctx.precoTotal + ctx.valorDesconto).toFixed(2)}€
+                  </span>
+                )}
+              </>
             )}
           </div>
-          <span className="shrink-0">{ctx.subtotalPrograma.toFixed(2)}€</span>
         </div>
-
-        {ctx.resumoDatasSelecionadas.length > 0 && (
-          <div className="bg-blue-50/50 border border-blue-100 rounded-xl p-3 space-y-1.5">
-            <span className="block text-[10px] font-black uppercase tracking-widest text-[#0E3A68]">
-              📅{" "}
-              {ctx.isModoSemana
-                ? ctx.isEn
-                  ? "Selected Week(s)"
-                  : "Semana(s) Selecionada(s)"
-                : ctx.isEn
-                ? "Selected Dates"
-                : "Datas Selecionadas"}
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {ctx.resumoDatasSelecionadas.map((label: string, idx: number) => (
-                <span
-                  key={idx}
-                  className="bg-white border border-blue-200 text-[#0E3A68] text-[11px] font-black px-2.5 py-1 rounded-lg"
-                >
-                  {label}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {ctx.perguntasParsed && ctx.perguntasParsed.length > 0 && (
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
-            <span className="block text-[10px] font-black uppercase tracking-widest text-slate-400">
-              📋 {ctx.isEn ? "Selected Options" : "Opções Selecionadas"}
-            </span>
-            {Array.from({ length: ctx.quantidade }).map((_, idx) => {
-              const pNum = idx + 1;
-              const respostas = ctx.opcoesParticipantes[pNum] || {};
-              return (
-                <div key={pNum} className="space-y-1 text-[11px]">
-                  {ctx.quantidade > 1 && (
-                    <span className="block font-black text-[#0E3A68]">
-                      👦{" "}
-                      {ctx.isEn
-                        ? `Participant ${pNum}`
-                        : `Participante ${pNum}`}
-                    </span>
-                  )}
-                  {ctx.perguntasParsed.map((perg: any, pIdx: number) => {
-                    const val = respostas[perg.titulo] || perg.opcoes[0] || "";
-                    return (
-                      <div
-                        key={pIdx}
-                        className="flex flex-col gap-0.5 text-slate-600"
-                      >
-                        <span className="text-[10px] font-semibold text-slate-400 leading-tight">
-                          {perg.titulo}
-                        </span>
-                        <span className="font-black text-slate-800">
-                          {val}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {ctx.alojamentoSelecionado && (
-          <div className="flex justify-between font-bold text-slate-600">
-            <span>🛏️ {ctx.alojamentoSelecionado.nome}</span>
-            <span>
-              +{(ctx.custoAlojamentoUnit * ctx.quantidade).toFixed(2)}€
-            </span>
-          </div>
-        )}
-
-        {ctx.extraSeguro && (
-          <div className="flex justify-between font-bold text-slate-600">
-            <span>🛡️ Seguro</span>
-            <span>+{ctx.custoSeguro.toFixed(2)}€</span>
-          </div>
-        )}
-
-        {ctx.extraTransporte && (
-          <div className="flex justify-between font-bold text-slate-600">
-            <span>🚌 Transporte</span>
-            <span>+{ctx.custoTransporte.toFixed(2)}€</span>
-          </div>
-        )}
-
-        {ctx.taxaMatriculaTotal > 0 && (
-          <div className="flex justify-between font-bold text-slate-600">
-            <span>📝 Taxa de Matrícula</span>
-            <span>+{ctx.taxaMatriculaTotal.toFixed(2)}€</span>
-          </div>
-        )}
-
-        {ctx.taxaMaterialTotal > 0 && (
-          <div className="flex justify-between font-bold text-slate-600">
-            <span>🎒 Taxa de Material</span>
-            <span>+{ctx.taxaMaterialTotal.toFixed(2)}€</span>
-          </div>
-        )}
-
-        {ctx.valorDesconto > 0 && (
-          <div className="flex justify-between gap-2 font-black text-[#167524] bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
-            <span>✨ {ctx.nomeDescontoAplicado || "Desconto"}</span>
-            <span className="shrink-0">-{ctx.valorDesconto.toFixed(2)}€</span>
-          </div>
+        {!ctx.isEmBreve && (
+          <span className="text-xs font-bold text-slate-500">
+            {ctx.quantidade}{" "}
+            {ctx.quantidade === 1
+              ? ctx.isEn
+                ? "child"
+                : "participante"
+              : ctx.isEn
+              ? "children"
+              : "participantes"}
+          </span>
         )}
       </div>
+
+      {ctx.pacotes.length > 0 && (
+        <div className="space-y-3 text-xs mb-6">
+          <div className="flex justify-between gap-2 font-bold text-slate-700">
+            <div>
+              <span className="block">{ctx.nomeProgramaCompleto}</span>
+              {ctx.isSazonalAuto &&
+              ctx.calculoSazonal?.detalheEpocas?.length > 0 ? (
+                <span className="block text-[10px] font-semibold text-slate-400 mt-0.5">
+                  {ctx.calculoSazonal.detalheEpocas
+                    .map(
+                      (item: any) =>
+                        `${Number(item.variante.preco).toFixed(2)}€ × ${
+                          item.count
+                        } ${
+                          ctx.isModoSemana
+                            ? ctx.isEn
+                              ? "wk"
+                              : "sem"
+                            : ctx.isEn
+                            ? "day(s)"
+                            : "dia(s)"
+                        }`
+                    )
+                    .join(" + ")}
+                  {ctx.quantidade > 1
+                    ? ` × ${ctx.quantidade} ${
+                        ctx.isEn ? "children" : "participantes"
+                      }`
+                    : ""}
+                </span>
+              ) : (
+                <span className="text-[10px] font-semibold text-slate-400">
+                  {ctx.isDiaAvulsoFlexivel && ctx.diasSelecionados.length > 0
+                    ? `${ctx.precoBase.toFixed(2)}€ × ${
+                        ctx.diasSelecionados.length
+                      } ${ctx.isEn ? "day(s)" : "dia(s)"}`
+                    : `${ctx.precoBase.toFixed(2)}€ / ${
+                        ctx.isEn ? "participant" : "participante"
+                      }`}
+                  {ctx.quantidade > 1
+                    ? ` × ${ctx.quantidade} ${
+                        ctx.isEn ? "children" : "participantes"
+                      }`
+                    : ""}
+                </span>
+              )}
+            </div>
+            <span className="shrink-0">{ctx.subtotalPrograma.toFixed(2)}€</span>
+          </div>
+
+          {ctx.resumoDatasSelecionadas.length > 0 && (
+            <div className="bg-blue-50/50 border border-blue-100 rounded-xl p-3 space-y-1.5">
+              <span className="block text-[10px] font-black uppercase tracking-widest text-[#0E3A68]">
+                📅{" "}
+                {ctx.isModoSemana
+                  ? ctx.isEn
+                    ? "Selected Week(s)"
+                    : "Semana(s) Selecionada(s)"
+                  : ctx.isEn
+                  ? "Selected Dates"
+                  : "Datas Selecionadas"}
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {ctx.resumoDatasSelecionadas.map((label: string, idx: number) => (
+                  <span
+                    key={idx}
+                    className="bg-white border border-blue-200 text-[#0E3A68] text-[11px] font-black px-2.5 py-1 rounded-lg"
+                  >
+                    {label}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {ctx.perguntasParsed && ctx.perguntasParsed.length > 0 && (
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+              <span className="block text-[10px] font-black uppercase tracking-widest text-slate-400">
+                📋 {ctx.isEn ? "Selected Options" : "Opções Selecionadas"}
+              </span>
+              {Array.from({ length: ctx.quantidade }).map((_, idx) => {
+                const pNum = idx + 1;
+                const respostas = ctx.opcoesParticipantes[pNum] || {};
+                return (
+                  <div key={pNum} className="space-y-1 text-[11px]">
+                    {ctx.quantidade > 1 && (
+                      <span className="block font-black text-[#0E3A68]">
+                        👦{" "}
+                        {ctx.isEn
+                          ? `Participant ${pNum}`
+                          : `Participante ${pNum}`}
+                      </span>
+                    )}
+                    {ctx.perguntasParsed.map((perg: any, pIdx: number) => {
+                      const val = respostas[perg.titulo] || perg.opcoes[0] || "";
+                      return (
+                        <div
+                          key={pIdx}
+                          className="flex flex-col gap-0.5 text-slate-600"
+                        >
+                          <span className="text-[10px] font-semibold text-slate-400 leading-tight">
+                            {perg.titulo}
+                          </span>
+                          <span className="font-black text-slate-800">
+                            {val}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {ctx.alojamentoSelecionado && (
+            <div className="flex justify-between font-bold text-slate-600">
+              <span>🛏️ {ctx.alojamentoSelecionado.nome}</span>
+              <span>
+                +{(ctx.custoAlojamentoUnit * ctx.quantidade).toFixed(2)}€
+              </span>
+            </div>
+          )}
+
+          {ctx.extraSeguro && (
+            <div className="flex justify-between font-bold text-slate-600">
+              <span>🛡️ Seguro</span>
+              <span>+{ctx.custoSeguro.toFixed(2)}€</span>
+            </div>
+          )}
+
+          {ctx.extraTransporte && (
+            <div className="flex justify-between font-bold text-slate-600">
+              <span>🚌 Transporte</span>
+              <span>+{ctx.custoTransporte.toFixed(2)}€</span>
+            </div>
+          )}
+
+          {ctx.taxaMatriculaTotal > 0 && (
+            <div className="flex justify-between font-bold text-slate-600">
+              <span>📝 Taxa de Matrícula</span>
+              <span>+{ctx.taxaMatriculaTotal.toFixed(2)}€</span>
+            </div>
+          )}
+
+          {ctx.taxaMaterialTotal > 0 && (
+            <div className="flex justify-between font-bold text-slate-600">
+              <span>🎒 Taxa de Material</span>
+              <span>+{ctx.taxaMaterialTotal.toFixed(2)}€</span>
+            </div>
+          )}
+
+          {ctx.valorDesconto > 0 && (
+            <div className="flex justify-between gap-2 font-black text-[#167524] bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
+              <span>✨ {ctx.nomeDescontoAplicado || "Desconto"}</span>
+              <span className="shrink-0">-{ctx.valorDesconto.toFixed(2)}€</span>
+            </div>
+          )}
+        </div>
+      )}
 
       <button
         type="button"
         disabled={ctx.disabledReserva}
         onClick={ctx.handleReservar}
-        className="w-full py-4 px-6 rounded-2xl font-black uppercase tracking-widest text-xs bg-[#e2a41d] hover:bg-[#d4991b] disabled:bg-slate-200 disabled:text-slate-400 text-slate-900 shadow-md cursor-pointer transition-all"
+        className="w-full py-4 px-6 rounded-2xl font-black uppercase tracking-widest text-xs bg-[#e2a41d] hover:bg-[#d4991b] disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed text-slate-900 shadow-md cursor-pointer transition-all"
       >
-        {ctx.isEsgotado
+        {ctx.isEmBreve
+          ? textoBotao
+          : ctx.isEsgotado
           ? ctx.isEn
             ? "Sold Out"
             : "Esgotado"
@@ -1792,7 +1891,7 @@ export function CaixaResumo() {
       </button>
 
       {/* MODAL PARA CAMPOS DE LINK EXTERNO */}
-      {ctx.showLeadModal && (
+      {ctx.showLeadModal && !ctx.isEmBreve && (
         <div
           className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => ctx.setShowLeadModal(false)}
@@ -1815,13 +1914,41 @@ export function CaixaResumo() {
               <input
                 type="text"
                 required
-                placeholder={ctx.isEn ? "Parent Full Name *" : "O seu Nome *"}
+                placeholder={ctx.isEn ? "Parent Full Name *" : "Nome do Encarregado de Educação *"}
                 value={ctx.leadForm.nome}
                 onChange={(e) =>
                   ctx.setLeadForm({ ...ctx.leadForm, nome: e.target.value })
                 }
                 className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold"
               />
+              <div className="grid grid-cols-3 gap-2.5">
+                <input
+                  type="text"
+                  placeholder={ctx.isEn ? "Child's Name" : "Nome do Participante"}
+                  value={ctx.leadForm.nomeCrianca}
+                  onChange={(e) =>
+                    ctx.setLeadForm({
+                      ...ctx.leadForm,
+                      nomeCrianca: e.target.value,
+                    })
+                  }
+                  className="col-span-2 p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold"
+                />
+                <input
+                  type="number"
+                  min="3"
+                  max="25"
+                  placeholder={ctx.isEn ? "Age" : "Idade"}
+                  value={ctx.leadForm.idadeCrianca}
+                  onChange={(e) =>
+                    ctx.setLeadForm({
+                      ...ctx.leadForm,
+                      idadeCrianca: e.target.value,
+                    })
+                  }
+                  className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-center"
+                />
+              </div>
               <input
                 type="email"
                 required
