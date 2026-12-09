@@ -158,6 +158,19 @@ function PesquisaConteudo({ lang }: { lang: string }) {
     carregarDados();
   }, []);
 
+  const paisesOpcoes: OptionItem[] = [
+    { value: "", label: isEn ? "All Countries" : "Todos os Países" },
+    { value: "Portugal", label: "Portugal" },
+    { value: "Espanha", label: isEn ? "Spain" : "Espanha" },
+    { value: "Reino Unido", label: isEn ? "United Kingdom" : "Reino Unido" },
+    { value: "Malta", label: "Malta" },
+    { value: "Itália", label: isEn ? "Italy" : "Itália" },
+    { value: "Chipre", label: isEn ? "Cyprus" : "Chipre" },
+    { value: "Marrocos", label: isEn ? "Morocco" : "Marrocos" },
+    { value: "Suíça", label: isEn ? "Switzerland" : "Suíça" },
+    { value: "África do Sul", label: isEn ? "South Africa" : "África do Sul" },
+  ];
+
   const distritosOpcoes: OptionItem[] = [
     { value: "", label: isEn ? "All Districts" : "Todos os Distritos" },
     ...[
@@ -273,10 +286,7 @@ function PesquisaConteudo({ lang }: { lang: string }) {
           }`
         );
         if (catNorm === "verao") {
-          if (
-            catCampo.includes("natal") &&
-            !catCampo.includes("verao")
-          ) {
+          if (catCampo.includes("natal") && !catCampo.includes("verao")) {
             return false;
           }
           return true;
@@ -357,278 +367,312 @@ function PesquisaConteudo({ lang }: { lang: string }) {
 
   const temFiltros = q || pais || distrito || categoria || idade || dataInicio;
 
+  const baseUrl = "https://www.hellocamp.pt";
+  const pageTitle = pais
+    ? isEn
+      ? `Holiday & Summer Camps in ${pais} | HelloCamp`
+      : `Campos de Férias em ${pais} — Preços e Inscrições | HelloCamp`
+    : isEn
+    ? "Search Holiday & Summer Camps in Portugal & Abroad | HelloCamp"
+    : "Pesquisar Campos de Férias em Portugal e no Estrangeiro | HelloCamp";
+
+  const pageDesc = isEn
+    ? "Filter and compare verified summer camps, surf camps, adventure programs, and language courses by country, age group, and dates on HelloCamp."
+    : "Filtre e compare campos de férias de verão, Natal, Páscoa, surf, desporto e cursos de línguas por país, distrito, idade e datas na HelloCamp.";
+
   return (
-    <main className="min-h-screen bg-[#F8FAFC] font-sans text-[#0F172A] pb-24">
-      {/* HEADER DA PESQUISA */}
-      <section className="bg-[#2563EB] text-white pt-14 pb-20 px-4 md:px-8 border-b-8 border-[#F59E0B] relative overflow-hidden">
-        <div className="absolute -top-20 -right-20 w-80 h-80 bg-[#F59E0B] rounded-full opacity-90 pointer-events-none hidden lg:block" />
-        <div className="max-w-[1280px] mx-auto flex flex-col md:flex-row md:items-end justify-between gap-6 relative z-10">
-          <div>
-            <span className="inline-block bg-[#F59E0B] text-[#0F172A] text-[10px] font-black uppercase tracking-widest px-3.5 py-1.5 rounded-md mb-3">
-              {isEn ? "Directory & Booking" : "Diretório Oficial HelloCamp"}
-            </span>
-            <h1 className="text-3xl md:text-5xl font-black tracking-tight text-white m-0">
-              {pais
-                ? isEn
-                  ? `Holiday Camps in ${pais}`
-                  : `Campos de Férias em ${pais}`
-                : isEn
-                ? "Explore Holiday Camps"
-                : "Explorar Campos de Férias"}
-            </h1>
-            <p className="text-blue-100 text-sm md:text-base font-medium mt-2 mb-0">
-              {isEn
-                ? "Compare verified private programs, dates, and prices in Portugal & abroad."
-                : "Compare programas verificados, datas e preços em Portugal e no estrangeiro num só lugar."}
-            </p>
-          </div>
+    <>
+      <head>
+        <title>{pageTitle}</title>
+        <meta name="description" content={pageDesc} />
+        <link rel="canonical" href={`${baseUrl}/${lang}/pesquisa`} />
+        <link rel="alternate" hrefLang="pt-PT" href={`${baseUrl}/pt/pesquisa`} />
+        <link rel="alternate" hrefLang="en-US" href={`${baseUrl}/en/pesquisa`} />
+        <link rel="alternate" hrefLang="x-default" href={`${baseUrl}/pt/pesquisa`} />
+      </head>
 
-          <Link
-            href={`/${lang}/mapa`}
-            className="bg-[#F59E0B] hover:bg-amber-500 text-[#0F172A] px-6 py-4 rounded-md text-xs font-black uppercase tracking-widest no-underline transition-all shadow-lg flex items-center justify-center gap-2 w-full md:w-fit"
-          >
-            <span>🗺️</span>{" "}
-            {isEn ? "Open Interactive Map" : "Ver no Mapa Interativo"}
-          </Link>
-        </div>
-      </section>
-
-      {/* BARRA DE FILTROS */}
-      <section className="max-w-[1280px] mx-auto px-4 md:px-8 -mt-10 relative z-30 mb-8">
-        <div className="bg-white p-5 md:p-6 rounded-md shadow-xl border border-slate-200 space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-            <div className="md:col-span-4">
-              <label className="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">
-                {isEn ? "Keyword" : "Pesquisa Livre"}
-              </label>
-              <input
-                type="text"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder={
-                  isEn
-                    ? "Surf, Football, Robotics, Anadia..."
-                    : "Surf, Futebol, Quinta da Escola, Anadia..."
-                }
-                className="w-full bg-[#F8FAFC] border border-slate-200 rounded-md px-4 py-3 text-base sm:text-sm font-bold text-[#0F172A] outline-none focus:border-[#2563EB] focus:bg-white shadow-sm"
-              />
-            </div>
-
-            <div className="md:col-span-3">
-              <CustomDropdown
-                label={isEn ? "District / Location" : "Distrito / Localidade"}
-                value={distrito}
-                options={distritosOpcoes}
-                onChange={setDistrito}
-                placeholder={isEn ? "All Districts" : "Todos os Distritos"}
-              />
-            </div>
-
-            <div className="md:col-span-3">
-              <CustomDropdown
-                label={isEn ? "Category / Season" : "Categoria / Época"}
-                value={categoria}
-                options={categoriasOpcoes}
-                onChange={setCategoria}
-                placeholder={isEn ? "All Categories" : "Todas as Categorias"}
-              />
-            </div>
-
-            <div className="md:col-span-2">
-              <CustomDropdown
-                label={isEn ? "Age Group" : "Faixa Etária"}
-                value={idade}
-                options={idadesOpcoes}
-                onChange={setIdade}
-                placeholder={isEn ? "All Ages" : "Todas as Idades"}
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-slate-100">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="bg-[#2563EB] text-white text-xs font-black px-3.5 py-1.5 rounded-md">
-                {resultados.length}{" "}
-                {isEn ? "programs found" : "programas encontrados"}
+      <main className="min-h-screen bg-[#F8FAFC] font-sans text-[#0F172A] pb-24">
+        {/* HEADER DA PESQUISA */}
+        <section className="bg-[#2563EB] text-white pt-14 pb-20 px-4 md:px-8 border-b-8 border-[#F59E0B] relative overflow-hidden">
+          <div className="absolute -top-20 -right-20 w-80 h-80 bg-[#F59E0B] rounded-full opacity-90 pointer-events-none hidden lg:block" />
+          <div className="max-w-[1280px] mx-auto flex flex-col md:flex-row md:items-end justify-between gap-6 relative z-10">
+            <div>
+              <span className="inline-block bg-[#F59E0B] text-[#0F172A] text-[10px] font-black uppercase tracking-widest px-3.5 py-1.5 rounded-md mb-3">
+                {isEn ? "Directory & Booking" : "Diretório Oficial HelloCamp"}
               </span>
-              {temFiltros && (
-                <button
-                  type="button"
-                  onClick={limparFiltros}
-                  className="bg-[#F43F5E] hover:bg-rose-600 text-white text-[10px] font-black uppercase tracking-widest px-3.5 py-2 rounded-md border-0 cursor-pointer"
-                >
-                  ✕ {isEn ? "Clear Filters" : "Limpar Filtros"}
-                </button>
-              )}
+              <h1 className="text-3xl md:text-5xl font-black tracking-tight text-white m-0">
+                {pais
+                  ? isEn
+                    ? `Holiday Camps in ${pais}`
+                    : `Campos de Férias em ${pais}`
+                  : isEn
+                  ? "Explore Holiday Camps"
+                  : "Explorar Campos de Férias"}
+              </h1>
+              <p className="text-blue-100 text-sm md:text-base font-medium mt-2 mb-0">
+                {isEn
+                  ? "Compare verified private programs, dates, and prices in Portugal & abroad."
+                  : "Compare programas verificados, datas e preços em Portugal e no estrangeiro num só lugar."}
+              </p>
             </div>
 
-            <div className="w-full sm:w-60">
-              <CustomDropdown
-                label={isEn ? "Sort by" : "Ordenar por"}
-                value={ordem}
-                options={ordemOpcoes}
-                onChange={setOrdem}
-                placeholder={isEn ? "Featured" : "Relevância"}
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* PONTE PARA AUTARQUIAS E PROGRAMAS SOCIAIS GRATUITOS */}
-      {!loading &&
-        (!pais || normalize(pais) === "portugal") &&
-        autarquiasNaZona.length > 0 && (
-          <section className="max-w-[1280px] mx-auto px-4 md:px-8 mb-8">
-            <div className="bg-emerald-50 border border-emerald-200 rounded-md p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-start sm:items-center gap-3">
-                <span className="text-2xl shrink-0">🏛️</span>
-                <div>
-                  <p className="text-sm font-black text-[#0F172A] m-0">
-                    {distrito
-                      ? isEn
-                        ? `We also found ${autarquiasNaZona.length} free/municipal programs in ${distrito}`
-                        : `Encontrámos também ${autarquiasNaZona.length} programas gratuitos/sociais de Autarquias em ${distrito}`
-                      : isEn
-                      ? `Also explore ${autarquiasNaZona.length} free/municipal youth programs across Portugal`
-                      : `Explore também ${autarquiasNaZona.length} programas gratuitos de Autarquias e Associações em Portugal`}
-                  </p>
-                  <p className="text-xs text-slate-600 font-medium m-0 mt-0.5">
-                    {isEn
-                      ? "City Councils, Parishes, and non-profits listed 100% free on HelloCamp."
-                      : "Câmaras Municipais, Juntas de Freguesia e associações divulgadas gratuitamente na HelloCamp."}
-                  </p>
-                </div>
-              </div>
-              <Link
-                href={linkAutarquias}
-                className="bg-[#16A34A] hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-widest px-5 py-3 rounded-md no-underline text-center shrink-0 transition-colors"
-              >
-                {isEn ? "View Free Programs →" : "Ver Programas Gratuitos →"}
-              </Link>
-            </div>
-          </section>
-        )}
-
-      {/* GRELHA DE RESULTADOS */}
-      <section className="max-w-[1280px] mx-auto px-4 md:px-8">
-        {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-            {[1, 2, 3, 4, 5, 6].map((n) => (
-              <div
-                key={n}
-                className="bg-white rounded-md border border-slate-200 h-96 animate-pulse"
-              />
-            ))}
-          </div>
-        ) : resultados.length === 0 ? (
-          <div className="bg-white rounded-md border border-slate-200 p-10 md:p-12 text-center shadow-sm max-w-xl mx-auto">
-            <span className="text-5xl block mb-4">🏕️</span>
-            <h2 className="text-2xl font-black text-[#0F172A] mb-2">
-              {isEn
-                ? "No camps match your exact filters"
-                : "Nenhum campo encontrado com estes filtros"}
-            </h2>
-            <p className="text-slate-500 text-sm font-medium mb-6">
-              {isEn
-                ? "Try clearing some filters or exploring all active programs."
-                : "Experimente limpar os filtros selecionados para ver todos os programas ativos."}
-            </p>
-            <button
-              type="button"
-              onClick={limparFiltros}
-              className="bg-[#2563EB] hover:bg-blue-700 text-white font-black uppercase tracking-widest text-xs px-8 py-4 rounded-md border-0 cursor-pointer shadow-sm"
+            <Link
+              href={`/${lang}/mapa`}
+              className="bg-[#F59E0B] hover:bg-amber-500 text-[#0F172A] px-6 py-4 rounded-md text-xs font-black uppercase tracking-widest no-underline transition-all shadow-lg flex items-center justify-center gap-2 w-full md:w-fit"
             >
-              {isEn ? "Show All Camps" : "Ver Todos os Campos"}
-            </button>
+              <span>🗺️</span>{" "}
+              {isEn ? "Open Interactive Map" : "Ver no Mapa Interativo"}
+            </Link>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-            {resultados.map((campo: any) => {
-              const campoHref = getCampoUrl(campo, lang);
-              const nome = isEn && campo.nome_en ? campo.nome_en : campo.nome;
-              const cat =
-                isEn && campo.categoria_en
-                  ? campo.categoria_en
-                  : campo.categoria;
-              const local =
-                isEn && campo.local_en
-                  ? campo.local_en
-                  : campo.Distrito || campo.local || campo.pais || campo.Pais || "Portugal";
-              const preco = obterPrecoMinimo(campo);
-              const imgUrl =
-                campo.imagem && campo.imagem.startsWith("http")
-                  ? campo.imagem
-                  : Array.isArray(campo.galeria) &&
-                    campo.galeria.length > 0 &&
-                    campo.galeria[0]?.startsWith("http")
-                  ? campo.galeria[0]
-                  : "/og-image.jpg";
+        </section>
 
-              return (
-                <div
-                  key={campo.id}
-                  className="group flex flex-col bg-white border border-slate-200 rounded-md shadow-sm hover:shadow-xl hover:border-[#2563EB] transition-all duration-300 hover:-translate-y-1 overflow-hidden relative"
+        {/* BARRA DE FILTROS */}
+        <section className="max-w-[1280px] mx-auto px-4 md:px-8 -mt-10 relative z-30 mb-8">
+          <div className="bg-white p-5 md:p-6 rounded-md shadow-xl border border-slate-200 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <div className="md:col-span-3">
+                <label className="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">
+                  {isEn ? "Keyword" : "Pesquisa Livre"}
+                </label>
+                <input
+                  type="text"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder={
+                    isEn
+                      ? "Surf, Football, Robotics, Anadia..."
+                      : "Surf, Futebol, Quinta da Escola, Anadia..."
+                  }
+                  className="w-full bg-[#F8FAFC] border border-slate-200 rounded-md px-4 py-3 text-base sm:text-sm font-bold text-[#0F172A] outline-none focus:border-[#2563EB] focus:bg-white shadow-sm"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <CustomDropdown
+                  label={isEn ? "Country" : "País"}
+                  value={pais}
+                  options={paisesOpcoes}
+                  onChange={setPais}
+                  placeholder={isEn ? "All Countries" : "Todos os Países"}
+                />
+              </div>
+
+              <div className="md:col-span-3">
+                <CustomDropdown
+                  label={isEn ? "District / Location" : "Distrito / Localidade"}
+                  value={distrito}
+                  options={distritosOpcoes}
+                  onChange={setDistrito}
+                  placeholder={isEn ? "All Districts" : "Todos os Distritos"}
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <CustomDropdown
+                  label={isEn ? "Category / Season" : "Categoria / Época"}
+                  value={categoria}
+                  options={categoriasOpcoes}
+                  onChange={setCategoria}
+                  placeholder={isEn ? "All Categories" : "Todas"}
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <CustomDropdown
+                  label={isEn ? "Age Group" : "Faixa Etária"}
+                  value={idade}
+                  options={idadesOpcoes}
+                  onChange={setIdade}
+                  placeholder={isEn ? "All Ages" : "Todas"}
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-slate-100">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="bg-[#2563EB] text-white text-xs font-black px-3.5 py-1.5 rounded-md">
+                  {resultados.length}{" "}
+                  {isEn ? "programs found" : "programas encontrados"}
+                </span>
+                {temFiltros && (
+                  <button
+                    type="button"
+                    onClick={limparFiltros}
+                    className="bg-[#F43F5E] hover:bg-rose-600 text-white text-[10px] font-black uppercase tracking-widest px-3.5 py-2 rounded-md border-0 cursor-pointer"
+                  >
+                    ✕ {isEn ? "Clear Filters" : "Limpar Filtros"}
+                  </button>
+                )}
+              </div>
+
+              <div className="w-full sm:w-60">
+                <CustomDropdown
+                  label={isEn ? "Sort by" : "Ordenar por"}
+                  value={ordem}
+                  options={ordemOpcoes}
+                  onChange={setOrdem}
+                  placeholder={isEn ? "Featured" : "Relevância"}
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* PONTE PARA AUTARQUIAS E PROGRAMAS SOCIAIS GRATUITOS */}
+        {!loading &&
+          (!pais || normalize(pais) === "portugal") &&
+          autarquiasNaZona.length > 0 && (
+            <section className="max-w-[1280px] mx-auto px-4 md:px-8 mb-8">
+              <div className="bg-emerald-50 border border-emerald-200 rounded-md p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start sm:items-center gap-3">
+                  <span className="text-2xl shrink-0">🏛️</span>
+                  <div>
+                    <p className="text-sm font-black text-[#0F172A] m-0">
+                      {distrito
+                        ? isEn
+                          ? `We also found ${autarquiasNaZona.length} free/municipal programs in ${distrito}`
+                          : `Encontrámos também ${autarquiasNaZona.length} programas gratuitos/sociais de Autarquias em ${distrito}`
+                        : isEn
+                        ? `Also explore ${autarquiasNaZona.length} free/municipal youth programs across Portugal`
+                        : `Explore também ${autarquiasNaZona.length} programas gratuitos de Autarquias e Associações em Portugal`}
+                    </p>
+                    <p className="text-xs text-slate-600 font-medium m-0 mt-0.5">
+                      {isEn
+                        ? "City Councils, Parishes, and non-profits listed 100% free on HelloCamp."
+                        : "Câmaras Municipais, Juntas de Freguesia e associações divulgadas gratuitamente na HelloCamp."}
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href={linkAutarquias}
+                  className="bg-[#16A34A] hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-widest px-5 py-3 rounded-md no-underline text-center shrink-0 transition-colors"
                 >
-                  <Link href={campoHref} className="absolute inset-0 z-10">
-                    <span className="sr-only">Ver {nome}</span>
-                  </Link>
+                  {isEn ? "View Free Programs →" : "Ver Programas Gratuitos →"}
+                </Link>
+              </div>
+            </section>
+          )}
 
-                  <div className="absolute top-4 right-4 z-20">
-                    <BotaoFavorito campoId={campo.id} />
-                  </div>
+        {/* GRELHA DE RESULTADOS */}
+        <section className="max-w-[1280px] mx-auto px-4 md:px-8">
+          {loading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <div
+                  key={n}
+                  className="bg-white rounded-md border border-slate-200 h-96 animate-pulse"
+                />
+              ))}
+            </div>
+          ) : resultados.length === 0 ? (
+            <div className="bg-white rounded-md border border-slate-200 p-10 md:p-12 text-center shadow-sm max-w-xl mx-auto">
+              <span className="text-5xl block mb-4">🏕️</span>
+              <h2 className="text-2xl font-black text-[#0F172A] mb-2">
+                {isEn
+                  ? "No camps match your exact filters"
+                  : "Nenhum campo encontrado com estes filtros"}
+              </h2>
+              <p className="text-slate-500 text-sm font-medium mb-6">
+                {isEn
+                  ? "Try clearing some filters or exploring all active programs."
+                  : "Experimente limpar os filtros selecionados para ver todos os programas ativos."}
+              </p>
+              <button
+                type="button"
+                onClick={limparFiltros}
+                className="bg-[#2563EB] hover:bg-blue-700 text-white font-black uppercase tracking-widest text-xs px-8 py-4 rounded-md border-0 cursor-pointer shadow-sm"
+              >
+                {isEn ? "Show All Camps" : "Ver Todos os Campos"}
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+              {resultados.map((campo: any) => {
+                const campoHref = getCampoUrl(campo, lang);
+                const nome = isEn && campo.nome_en ? campo.nome_en : campo.nome;
+                const cat =
+                  isEn && campo.categoria_en
+                    ? campo.categoria_en
+                    : campo.categoria;
+                const local =
+                  isEn && campo.local_en
+                    ? campo.local_en
+                    : campo.Distrito || campo.local || campo.pais || campo.Pais || "Portugal";
+                const preco = obterPrecoMinimo(campo);
+                const imgUrl =
+                  campo.imagem && campo.imagem.startsWith("http")
+                    ? campo.imagem
+                    : Array.isArray(campo.galeria) &&
+                      campo.galeria.length > 0 &&
+                      campo.galeria[0]?.startsWith("http")
+                    ? campo.galeria[0]
+                    : "/og-image.jpg";
 
-                  <div className="relative h-56 md:h-60 w-full bg-slate-100 overflow-hidden">
-                    <img
-                      src={imgUrl}
-                      alt={nome}
-                      loading="lazy"
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
-                    <div className="absolute top-4 left-4 bg-[#2563EB] text-white px-3.5 py-1.5 text-[10px] font-black uppercase tracking-widest rounded-md shadow-sm">
-                      {cat}
+                return (
+                  <div
+                    key={campo.id}
+                    className="group flex flex-col bg-white border border-slate-200 rounded-md shadow-sm hover:shadow-xl hover:border-[#2563EB] transition-all duration-300 hover:-translate-y-1 overflow-hidden relative"
+                  >
+                    <Link href={campoHref} className="absolute inset-0 z-10">
+                      <span className="sr-only">Ver {nome}</span>
+                    </Link>
+
+                    <div className="absolute top-4 right-4 z-20">
+                      <BotaoFavorito campoId={campo.id} />
                     </div>
-                  </div>
 
-                  <div className="flex flex-col p-5 md:p-6 flex-1 pointer-events-none">
-                    <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest mb-2 truncate">
-                      <span className="truncate">📍 {local}</span>
-                      {campo.idade && (
-                        <span className="shrink-0">
-                          • 👶 {isEn && campo.idade_en ? campo.idade_en : campo.idade}
-                        </span>
-                      )}
+                    <div className="relative h-56 md:h-60 w-full bg-slate-100 overflow-hidden">
+                      <img
+                        src={imgUrl}
+                        alt={nome}
+                        loading="lazy"
+                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                      <div className="absolute top-4 left-4 bg-[#2563EB] text-white px-3.5 py-1.5 text-[10px] font-black uppercase tracking-widest rounded-md shadow-sm">
+                        {cat}
+                      </div>
                     </div>
 
-                    <h3 className="text-lg md:text-xl font-black text-[#0F172A] leading-tight mb-4 line-clamp-2">
-                      {nome}
-                    </h3>
+                    <div className="flex flex-col p-5 md:p-6 flex-1 pointer-events-none">
+                      <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest mb-2 truncate">
+                        <span className="truncate">📍 {local}</span>
+                        {campo.idade && (
+                          <span className="shrink-0">
+                            • 👶 {isEn && campo.idade_en ? campo.idade_en : campo.idade}
+                          </span>
+                        )}
+                      </div>
 
-                    <div className="mt-auto pt-4 flex items-center justify-between border-t border-slate-100">
-                      <div>
-                        <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 block">
-                          {isEn ? "From" : "Desde"}
-                        </span>
-                        <span className="text-2xl font-black text-[#2563EB]">
-                          {preco > 0
-                            ? `${preco}€`
-                            : isEn
-                            ? "On Request"
-                            : "Sob Consulta"}
+                      <h3 className="text-lg md:text-xl font-black text-[#0F172A] leading-tight mb-4 line-clamp-2">
+                        {nome}
+                      </h3>
+
+                      <div className="mt-auto pt-4 flex items-center justify-between border-t border-slate-100">
+                        <div>
+                          <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 block">
+                            {isEn ? "From" : "Desde"}
+                          </span>
+                          <span className="text-2xl font-black text-[#2563EB]">
+                            {preco > 0
+                              ? `${preco}€`
+                              : isEn
+                              ? "On Request"
+                              : "Sob Consulta"}
+                          </span>
+                        </div>
+                        <span className="bg-[#0F172A] group-hover:bg-[#2563EB] text-white px-4 md:px-5 py-2.5 rounded-md text-xs font-black uppercase tracking-widest transition-colors shadow-sm">
+                          {isEn ? "View Dates" : "Ver Detalhes"}
                         </span>
                       </div>
-                      <span className="bg-[#0F172A] group-hover:bg-[#2563EB] text-white px-4 md:px-5 py-2.5 rounded-md text-xs font-black uppercase tracking-widest transition-colors shadow-sm">
-                        {isEn ? "View Dates" : "Ver Detalhes"}
-                      </span>
                     </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-    </main>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </main>
+    </>
   );
 }
 

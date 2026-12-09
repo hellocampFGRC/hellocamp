@@ -1,5 +1,6 @@
 import React from "react";
 import { supabase } from "@/lib/supabase";
+import { getCampoUrl } from "@/lib/campoSlug";
 import Link from "next/link";
 import { Metadata } from "next";
 import BotaoFavorito from "../components/BotaoFavorito";
@@ -16,7 +17,6 @@ function normalizeStr(str: string | null | undefined): string {
     .trim();
 }
 
-// Dicionário de Temporadas suportadas para SEO de Topo
 const MAPA_TEMPORADAS: Record<
   string,
   {
@@ -31,32 +31,40 @@ const MAPA_TEMPORADAS: Record<
   verao: {
     pt: "Campos de Férias de Verão",
     en: "Summer Holiday Camps",
-    descricaoPt: "Descubra os melhores campos de férias de verão (junho, julho, agosto e setembro). Programas residenciais e de externato com aventura, surf, desporto e atividades ao ar livre.",
-    descricaoEn: "Discover the best summer camps for children and teens. Compare residential and day camp programs with sports, adventure, and outdoor activities.",
+    descricaoPt:
+      "Descubra os melhores campos de férias de verão (junho, julho, agosto e setembro). Programas residenciais e de externato com aventura, surf, desporto e atividades ao ar livre em Portugal e no estrangeiro.",
+    descricaoEn:
+      "Discover the best summer camps for children and teens. Compare residential and day camp programs with sports, adventure, and outdoor activities.",
     termosBusca: ["verao", "summer", "julho", "agosto", "junho", "setembro"],
     icone: "☀️",
   },
   natal: {
     pt: "Campos de Férias de Natal",
     en: "Christmas Holiday Camps",
-    descricaoPt: "Encontre os melhores campos de férias e ateliês de Natal para ocupar as pausas escolares dos mais novos com muita diversão, oficinas criativas e desporto.",
-    descricaoEn: "Find the best Christmas holiday camps and creative workshops to keep kids entertained during the school winter break.",
+    descricaoPt:
+      "Encontre os melhores campos de férias e ateliês de Natal para ocupar as pausas escolares dos mais novos com muita diversão, oficinas criativas e desporto.",
+    descricaoEn:
+      "Find the best Christmas holiday camps and creative workshops to keep kids entertained during the school winter break.",
     termosBusca: ["natal", "christmas", "dezembro", "inverno"],
     icone: "🎄",
   },
   pascoa: {
     pt: "Campos de Férias da Páscoa",
     en: "Easter Holiday Camps",
-    descricaoPt: "Explore programas e campos de férias para a interrupção letiva da Páscoa. Atividades desportivas, científicas e artísticas para crianças e jovens.",
-    descricaoEn: "Explore Easter holiday camp programs and spring activities for children and teenagers.",
+    descricaoPt:
+      "Explore programas e campos de férias para a interrupção letiva da Páscoa. Atividades desportivas, científicas e artísticas para crianças e jovens.",
+    descricaoEn:
+      "Explore Easter holiday camp programs and spring activities for children and teenagers.",
     termosBusca: ["pascoa", "easter", "abril", "marco"],
     icone: "🐣",
   },
   carnaval: {
     pt: "Campos de Férias de Carnaval",
     en: "Carnival Holiday Camps",
-    descricaoPt: "Atividades e campos de férias de curta duração para o fim de semana e pausa de Carnaval.",
-    descricaoEn: "Short-term holiday camps and fun activities for the Carnival school break.",
+    descricaoPt:
+      "Atividades e campos de férias de curta duração para o fim de semana e pausa de Carnaval.",
+    descricaoEn:
+      "Short-term holiday camps and fun activities for the Carnival school break.",
     termosBusca: ["carnaval", "fevereiro"],
     icone: "🎭",
   },
@@ -80,7 +88,7 @@ export async function generateMetadata({
   };
 
   const metaTitle = isEn
-    ? `Best ${dadosTemp.en} (${anoAtual}) | Direct Booking`
+    ? `Best ${dadosTemp.en} (${anoAtual}) | Prices & Direct Booking`
     : `${dadosTemp.pt} (${anoAtual}) | Preços e Inscrições Online`;
 
   const metaDesc = isEn ? dadosTemp.descricaoEn : dadosTemp.descricaoPt;
@@ -93,6 +101,7 @@ export async function generateMetadata({
       languages: {
         "pt-PT": `https://www.hellocamp.pt/pt/${tempNorm}`,
         "en-US": `https://www.hellocamp.pt/en/${tempNorm}`,
+        "x-default": `https://www.hellocamp.pt/pt/${tempNorm}`,
       },
     },
     openGraph: {
@@ -102,6 +111,14 @@ export async function generateMetadata({
       siteName: "HelloCamp",
       locale: isEn ? "en_US" : "pt_PT",
       type: "website",
+      images: [
+        {
+          url: "https://www.hellocamp.pt/og-image.jpg",
+          width: 1200,
+          height: 630,
+          alt: metaTitle,
+        },
+      ],
     },
   };
 }
@@ -125,7 +142,6 @@ export default async function TemporadaPage({
     icone: "🏕️",
   };
 
-  // Buscar todos os campos ativos
   const { data: todosCampos } = await supabase
     .from("campos")
     .select("*")
@@ -133,9 +149,8 @@ export default async function TemporadaPage({
 
   const listaCampos = todosCampos || [];
 
-  // Filtragem inteligente por termos da época
   const camposDaTemporada = listaCampos.filter((c) => {
-    if (tempNorm === "verao") return true; // Verão engloba praticamente todos os campos ativos
+    if (tempNorm === "verao") return true;
     const texto = normalizeStr(
       `${c.nome || ""} ${c.categoria || ""} ${c.descricao || ""} ${JSON.stringify(
         c.pacotes || ""
@@ -144,9 +159,9 @@ export default async function TemporadaPage({
     return dadosTemp.termosBusca.some((termo) => texto.includes(termo));
   });
 
-  const camposParaMostrar = camposDaTemporada.length > 0 ? camposDaTemporada : listaCampos.slice(0, 6);
+  const camposParaMostrar =
+    camposDaTemporada.length > 0 ? camposDaTemporada : listaCampos.slice(0, 6);
 
-  // Preço mínimo global para Rich Snippets
   let precoMinimo = 0;
   camposParaMostrar.forEach((c) => {
     let p = Number(c.preco) || 0;
@@ -159,7 +174,6 @@ export default async function TemporadaPage({
     if (p > 0 && (precoMinimo === 0 || p < precoMinimo)) precoMinimo = p;
   });
 
-  // FAQs para SEO
   const faqs = isEn
     ? [
         {
@@ -170,7 +184,7 @@ export default async function TemporadaPage({
           q: `What is the average price for ${dadosTemp.en.toLowerCase()}?`,
           a: `Prices on HelloCamp start from ${
             precoMinimo > 0 ? `${precoMinimo}€` : "competitive weekly rates"
-          }, including activities, qualified monitors, and digital insurance.`,
+          }, including activities, qualified monitors, and insurance.`,
         },
         {
           q: `How does registration work?`,
@@ -190,55 +204,71 @@ export default async function TemporadaPage({
         },
         {
           q: `Como posso garantir a vaga para o meu filho?`,
-          a: `Basta comparar as opções disponíveis, preencher a Ficha Clínica Digital integrada na reserva e garantir a vaga com pagamento seguro ou sinal de 30% nos campos elegíveis.`,
+          a: `Basta comparar as opções disponíveis, preencher a Ficha Clínica Digital integrada na reserva e garantir a vaga com pagamento seguro.`,
         },
       ];
 
   const baseUrl = "https://www.hellocamp.pt";
 
-  const breadcrumbSchema = {
+  const structuredData = {
     "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: isEn ? "Home" : "Início", item: `${baseUrl}/${lang}` },
-      { "@type": "ListItem", position: 2, name: isEn ? dadosTemp.en : dadosTemp.pt, item: `${baseUrl}/${lang}/${tempNorm}` },
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: isEn ? "Home" : "Início",
+            item: `${baseUrl}/${lang}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: isEn ? dadosTemp.en : dadosTemp.pt,
+            item: `${baseUrl}/${lang}/${tempNorm}`,
+          },
+        ],
+      },
+      {
+        "@type": "ItemList",
+        name: isEn ? dadosTemp.en : dadosTemp.pt,
+        numberOfItems: camposParaMostrar.length,
+        itemListElement: camposParaMostrar.map((c, idx) => ({
+          "@type": "ListItem",
+          position: idx + 1,
+          url: `${baseUrl}${getCampoUrl(c, lang)}`,
+          name: isEn && c.nome_en ? c.nome_en : c.nome,
+        })),
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: faqs.map((f) => ({
+          "@type": "Question",
+          name: f.q,
+          acceptedAnswer: { "@type": "Answer", text: f.a },
+        })),
+      },
     ],
-  };
-
-  const itemListSchema = {
-    "@context": "https://schema.org",
-    "@type": "ItemList",
-    name: isEn ? dadosTemp.en : dadosTemp.pt,
-    numberOfItems: camposParaMostrar.length,
-    itemListElement: camposParaMostrar.map((c, idx) => ({
-      "@type": "ListItem",
-      position: idx + 1,
-      url: `${baseUrl}/${lang}/campo/${c.id}`,
-      name: isEn && c.nome_en ? c.nome_en : c.nome,
-    })),
-  };
-
-  const faqSchema = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: faqs.map((f) => ({
-      "@type": "Question",
-      name: f.q,
-      acceptedAnswer: { "@type": "Answer", text: f.a },
-    })),
   };
 
   return (
     <main className="min-h-screen bg-[#F8FAFC] font-sans text-[#0F172A] pb-24">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
 
       {/* HERO SECTION */}
       <section className="bg-[#0F172A] text-white pt-16 pb-20 px-4 md:px-8 border-b-8 border-[#F59E0B] relative overflow-hidden">
         <div className="max-w-[1280px] mx-auto relative z-10">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest mb-6">
-            <Link href={`/${lang}`} className="hover:text-[#F59E0B] text-slate-300 no-underline">{isEn ? "Home" : "Início"}</Link>
+          <nav
+            aria-label="Breadcrumb"
+            className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest mb-6"
+          >
+            <Link href={`/${lang}`} className="hover:text-[#F59E0B] text-slate-300 no-underline">
+              {isEn ? "Home" : "Início"}
+            </Link>
             <span>/</span>
             <span className="text-[#F59E0B]">{isEn ? dadosTemp.en : dadosTemp.pt}</span>
           </nav>
@@ -256,20 +286,22 @@ export default async function TemporadaPage({
             {isEn ? dadosTemp.descricaoEn : dadosTemp.descricaoPt}
           </p>
 
-          {/* Links Rápidos para Outras Épocas */}
           <div className="flex flex-wrap items-center gap-2.5 pt-2">
             {[
-              { slug: "verao", label: "☀️ Verão" },
-              { slug: "natal", label: "🎄 Natal" },
-              { slug: "pascoa", label: "🐣 Páscoa" },
-              { slug: "carnaval", label: "🎭 Carnaval" },
-              { slug: "aventura", label: "🧭 Aventura" },
+              { slug: "verao", label: isEn ? "☀️ Summer" : "☀️ Verão" },
+              { slug: "natal", label: isEn ? "🎄 Christmas" : "🎄 Natal" },
+              { slug: "pascoa", label: isEn ? "🐣 Easter" : "🐣 Páscoa" },
+              { slug: "carnaval", label: isEn ? "🎭 Carnival" : "🎭 Carnaval" },
+              { slug: "aventura/portugal", label: isEn ? "🧭 Adventure" : "🧭 Aventura" },
+              { slug: "surf/portugal", label: "🏄‍♂️ Surf" },
             ].map((e) => (
               <Link
                 key={e.slug}
                 href={`/${lang}/${e.slug}`}
                 className={`px-4 py-2 rounded-md text-xs font-black uppercase tracking-wider no-underline transition-all ${
-                  tempNorm === e.slug ? "bg-[#F59E0B] text-[#0F172A]" : "bg-white/10 hover:bg-white/20 text-white"
+                  tempNorm === e.slug
+                    ? "bg-[#F59E0B] text-[#0F172A]"
+                    : "bg-white/10 hover:bg-white/20 text-white"
                 }`}
               >
                 {e.label}
@@ -287,7 +319,9 @@ export default async function TemporadaPage({
               {isEn ? "Direct Registration" : "Inscrições Abertas"}
             </span>
             <h2 className="text-2xl md:text-3xl font-black text-[#0F172A] m-0">
-              {isEn ? `${camposParaMostrar.length} Programs Available` : `${camposParaMostrar.length} Programas Disponíveis`}
+              {isEn
+                ? `${camposParaMostrar.length} Programs Available`
+                : `${camposParaMostrar.length} Programas Disponíveis`}
             </h2>
           </div>
           <Link
@@ -300,36 +334,74 @@ export default async function TemporadaPage({
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {camposParaMostrar.map((campo: any) => {
+            const campoHref = getCampoUrl(campo, lang);
             const nome = isEn && campo.nome_en ? campo.nome_en : campo.nome;
-            const cat = isEn && campo.categoria_en ? campo.categoria_en : campo.categoria || "Campo de Férias";
-            const local = isEn && campo.local_en ? campo.local_en : campo.local || campo.Distrito || "Portugal";
+            const cat =
+              isEn && campo.categoria_en
+                ? campo.categoria_en
+                : campo.categoria || "Campo de Férias";
+            const local =
+              isEn && campo.local_en
+                ? campo.local_en
+                : campo.local || campo.Distrito || campo.pais || "Portugal";
 
             let preco = Number(campo.preco) || 0;
             if (!preco && Array.isArray(campo.pacotes) && campo.pacotes.length > 0) {
-              const precos = campo.pacotes.flatMap((p: any) => p.variantes?.map((v: any) => Number(v.preco) || 0) || []).filter((v: number) => v > 0);
+              const precos = campo.pacotes
+                .flatMap((p: any) => p.variantes?.map((v: any) => Number(v.preco) || 0) || [])
+                .filter((v: number) => v > 0);
               if (precos.length > 0) preco = Math.min(...precos);
             }
 
-            const img = campo.imagem && campo.imagem.startsWith("http") ? campo.imagem : "/og-image.jpg";
+            const img =
+              campo.imagem && campo.imagem.startsWith("http")
+                ? campo.imagem
+                : "/og-image.jpg";
 
             return (
-              <article key={campo.id} className="group flex flex-col bg-white border border-slate-200 rounded-md shadow-sm hover:shadow-xl hover:border-[#2563EB] transition-all duration-300 hover:-translate-y-1 overflow-hidden relative">
-                <Link href={`/${lang}/campo/${campo.id}`} className="absolute inset-0 z-10"><span className="sr-only">{nome}</span></Link>
-                <div className="absolute top-4 right-4 z-20"><BotaoFavorito campoId={campo.id} /></div>
+              <article
+                key={campo.id}
+                className="group flex flex-col bg-white border border-slate-200 rounded-md shadow-sm hover:shadow-xl hover:border-[#2563EB] transition-all duration-300 hover:-translate-y-1 overflow-hidden relative"
+              >
+                <Link href={campoHref} className="absolute inset-0 z-10">
+                  <span className="sr-only">{nome}</span>
+                </Link>
+                <div className="absolute top-4 right-4 z-20">
+                  <BotaoFavorito campoId={campo.id} />
+                </div>
 
                 <div className="relative h-60 w-full bg-slate-100 overflow-hidden">
-                  <img src={img} alt={nome} loading="lazy" className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                  <div className="absolute top-4 left-4 bg-white/95 px-3.5 py-1.5 text-[11px] font-black uppercase tracking-widest text-[#0F172A] rounded-md shadow-sm">{cat}</div>
+                  <img
+                    src={img}
+                    alt={nome}
+                    loading="lazy"
+                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                  <div className="absolute top-4 left-4 bg-white/95 px-3.5 py-1.5 text-[11px] font-black uppercase tracking-widest text-[#0F172A] rounded-md shadow-sm">
+                    {cat}
+                  </div>
                 </div>
 
                 <div className="flex flex-col p-6 flex-1 pointer-events-none">
-                  <div className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">📍 {local}</div>
-                  <h3 className="text-xl font-black text-[#0F172A] leading-snug mb-4 line-clamp-2">{nome}</h3>
+                  <div className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">
+                    📍 {local}
+                  </div>
+                  <h3 className="text-xl font-black text-[#0F172A] leading-snug mb-4 line-clamp-2">
+                    {nome}
+                  </h3>
 
                   <div className="mt-auto pt-4 flex items-center justify-between border-t border-slate-100">
                     <div>
-                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 block">{isEn ? "From" : "Desde"}</span>
-                      <span className="text-2xl font-black text-[#2563EB]">{preco > 0 ? `${preco}€` : "Sob Consulta"}</span>
+                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 block">
+                        {isEn ? "From" : "Desde"}
+                      </span>
+                      <span className="text-2xl font-black text-[#2563EB]">
+                        {preco > 0
+                          ? `${preco}€`
+                          : isEn
+                          ? "On Request"
+                          : "Sob Consulta"}
+                      </span>
                     </div>
                     <span className="bg-[#0F172A] group-hover:bg-[#2563EB] text-white px-5 py-2.5 rounded-md text-xs font-black uppercase tracking-widest transition-colors shadow-sm">
                       {isEn ? "View Camp" : "Ver Vagas"}
@@ -352,7 +424,9 @@ export default async function TemporadaPage({
             {faqs.map((f, i) => (
               <div key={i} className="bg-[#F8FAFC] border border-slate-200 rounded-md p-6">
                 <h3 className="text-base font-black text-[#0F172A] m-0 mb-2">{f.q}</h3>
-                <p className="text-xs md:text-sm text-slate-600 leading-relaxed font-medium m-0">{f.a}</p>
+                <p className="text-xs md:text-sm text-slate-600 leading-relaxed font-medium m-0">
+                  {f.a}
+                </p>
               </div>
             ))}
           </div>

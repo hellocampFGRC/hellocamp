@@ -29,11 +29,11 @@ export async function generateMetadata({
 
   const title = isEn
     ? `HelloCamp | Best Summer Camps, Holiday Programs & Youth Staff (${ano})`
-    : `HelloCamp | Campos de Férias, Colónias de Verão e Autarquias (${ano})`;
+    : `HelloCamp | Campos de Férias, Colónias de Verão, Natal e Páscoa (${ano})`;
 
   const description = isEn
-    ? "Compare and book verified summer camps, adventure camps, surf schools, language courses, and free municipal youth programs in Portugal and Europe."
-    : "Descubra e reserve campos de férias privados e programas gratuitos de autarquias em Portugal e na Europa. Verão, Natal, Páscoa, Desporto, Surf, Línguas e Bolsa de Monitores.";
+    ? "Compare and book verified summer camps, adventure camps, surf schools, language courses, and free municipal youth programs in Portugal, UK, Spain, Malta, Morocco, Switzerland & South Africa."
+    : "Descubra e reserve campos de férias privados e programas gratuitos de autarquias em Portugal e no estrangeiro. Verão, Natal, Páscoa, Desporto, Surf, Línguas e Bolsa de Monitores.";
 
   const canonicalUrl = `https://www.hellocamp.pt/${lang}`;
 
@@ -45,17 +45,21 @@ export async function generateMetadata({
           "summer camps portugal",
           "holiday camps europe",
           "kids adventure camps",
-          "surf camps lisbon",
-          "language camps uk spain",
+          "junior surf camps portugal morocco",
+          "english summer camps uk malta",
           "youth holiday programs",
+          "swiss adventure summer camps",
         ]
       : [
           "campos de férias",
           "campos de férias portugal",
           "campos de férias de verão",
+          "campos de férias de natal",
+          "campos de férias da páscoa",
           "colónias de férias",
           "férias escolares crianças e jovens",
-          "campos de férias lisboa porto",
+          "campos de férias lisboa porto algarve cascais",
+          "campos de férias no estrangeiro",
           "campos de férias gratuitos autarquias",
         ],
     alternates: {
@@ -73,14 +77,15 @@ export async function generateMetadata({
       siteName: "HelloCamp",
       type: "website",
       locale: isEn ? "en_US" : "pt_PT",
+      alternateLocale: isEn ? ["pt_PT"] : ["en_US"],
       images: [
         {
           url: "https://www.hellocamp.pt/og-image.jpg",
           width: 1200,
           height: 630,
           alt: isEn
-            ? "HelloCamp — Holiday Camps in Portugal and Europe"
-            : "HelloCamp — Campos de Férias em Portugal e na Europa",
+            ? "HelloCamp — Holiday Camps in Portugal and Abroad"
+            : "HelloCamp — Campos de Férias em Portugal e no Estrangeiro",
         },
       ],
     },
@@ -125,7 +130,7 @@ export default async function HomePage({
     {
       nome: "Lisboa",
       nome_en: "Lisbon",
-      termos: ["lisboa", "cascais", "sintra", "oeiras", "amadora", "alfragide", "estoril"],
+      termos: ["lisboa", "cascais", "sintra", "oeiras", "amadora", "alfragide", "estoril", "carcavelos"],
       imagem:
         "https://images.unsplash.com/photo-1585208798174-6cedd86e019a?auto=format&fit=crop&q=80&w=1200",
     },
@@ -187,13 +192,13 @@ export default async function HomePage({
       termos: ["portugal", "lisboa", "porto", "aveiro", "anadia", "cascais", "setubal", "algarve", "leiria", "alvados"],
       imagem:
         "https://images.unsplash.com/photo-1555881400-74d7acaacd8b?auto=format&fit=crop&q=80&w=800",
-      desc: "Natureza, Aventura, Desporto e Sol",
-      desc_en: "Nature, Adventure, Sports and Sun",
+      desc: "Natureza, Aventura, Desporto e Surf",
+      desc_en: "Nature, Adventure, Sports and Surf",
     },
     {
       nome: "Espanha",
       nome_en: "Spain",
-      termos: ["espanha", "spain", "barcelona", "alicante", "madrid", "lanzarote", "canarias", "famara"],
+      termos: ["espanha", "spain", "barcelona", "alicante", "madrid", "lanzarote", "canarias", "famara", "tarragona"],
       imagem:
         "https://images.unsplash.com/photo-1543783207-ec64e4d95325?auto=format&fit=crop&q=80&w=800",
       desc: "Surf Camps, Línguas e Desporto",
@@ -209,6 +214,15 @@ export default async function HomePage({
       desc_en: "Native English Immersion",
     },
     {
+      nome: "Malta",
+      nome_en: "Malta",
+      termos: ["malta"],
+      imagem:
+        "https://images.unsplash.com/photo-1514222134-b57cbb8ce073?auto=format&fit=crop&q=80&w=800",
+      desc: "Cursos de Inglês e Praia no Mediterrâneo",
+      desc_en: "English Courses & Mediterranean Sun",
+    },
+    {
       nome: "Itália",
       nome_en: "Italy",
       termos: ["italia", "italy", "milao", "milan", "verona", "florenca", "florence", "veneza"],
@@ -218,13 +232,22 @@ export default async function HomePage({
       desc_en: "Culture, Art & International English",
     },
     {
-      nome: "Malta",
-      nome_en: "Malta",
-      termos: ["malta"],
+      nome: "Marrocos",
+      nome_en: "Morocco",
+      termos: ["marrocos", "morocco", "agadir", "tamraght", "taghazout"],
       imagem:
-        "https://images.unsplash.com/photo-1514222134-b57cbb8ce073?auto=format&fit=crop&q=80&w=800",
-      desc: "Cursos de Inglês e Praia no Mediterrâneo",
-      desc_en: "English Courses & Mediterranean Sun",
+        "https://images.unsplash.com/photo-1539020140153-e479b8c22e70?auto=format&fit=crop&q=80&w=800",
+      desc: "Junior Surf Camp & Cultura Atlântica",
+      desc_en: "Junior Surf Camp & Atlantic Culture",
+    },
+    {
+      nome: "Suíça",
+      nome_en: "Switzerland",
+      termos: ["suica", "switzerland", "lausanne", "les diablerets", "alpes"],
+      imagem:
+        "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&q=80&w=800",
+      desc: "Aventura nos Alpes, Escalada & BTT",
+      desc_en: "Swiss Alps Adventure, Climbing & MTB",
     },
     {
       nome: "África do Sul",
@@ -289,10 +312,11 @@ export default async function HomePage({
   ];
 
   const LINKS_SEO_PROGRAMATICOS = [
-    { url: "campos-de-ferias/anadia", pt: "Campos de Férias na Anadia", en: "Summer Camps in Anadia" },
-    { url: "campos-de-ferias/cascais", pt: "Campos de Férias em Cascais", en: "Summer Camps in Cascais" },
+    { url: "campos-de-ferias/portugal", pt: "Campos de Férias em Portugal", en: "Holiday Camps in Portugal" },
     { url: "campos-de-ferias/lisboa", pt: "Campos de Férias em Lisboa", en: "Summer Camps in Lisbon" },
+    { url: "campos-de-ferias/cascais", pt: "Campos de Férias em Cascais", en: "Summer Camps in Cascais" },
     { url: "campos-de-ferias/porto", pt: "Campos de Férias no Porto", en: "Summer Camps in Porto" },
+    { url: "campos-de-ferias/anadia", pt: "Campos de Férias na Anadia", en: "Summer Camps in Anadia" },
     { url: "campos-de-ferias/alvados", pt: "Campos de Férias em Alvados", en: "Holiday Camps in Alvados" },
     { url: "verao/portugal", pt: "Campos de Férias de Verão", en: "Summer Holiday Camps" },
     { url: "natal/portugal", pt: "Campos de Férias de Natal", en: "Christmas Holiday Camps" },
@@ -301,6 +325,9 @@ export default async function HomePage({
     { url: "linguas/portugal", pt: "Campos de Férias de Línguas", en: "Language Camps" },
     { url: "surf/portugal", pt: "Campos de Férias de Surf", en: "Surf Camps in Portugal" },
     { url: "ingles/reino-unido", pt: "Cursos de Inglês no Reino Unido", en: "English Camps in the UK" },
+    { url: "ingles/malta", pt: "Cursos de Inglês em Malta", en: "English Camps in Malta" },
+    { url: "campos-de-ferias/espanha", pt: "Campos de Férias em Espanha", en: "Summer Camps in Spain" },
+    { url: "campos-de-ferias/africa-do-sul", pt: "Campos de Férias na África do Sul", en: "Safari Camps in South Africa" },
     { url: "institucional", pt: "Campos Gratuitos de Autarquias", en: "Free Municipal Camps" },
     { url: "monitores", pt: "Bolsa Nacional de Monitores", en: "Camp Staff Pool" },
   ];
@@ -323,6 +350,17 @@ export default async function HomePage({
         name: "HelloCamp",
         url: "https://www.hellocamp.pt",
         logo: "https://www.hellocamp.pt/og-image.jpg",
+      },
+      {
+        "@type": "ItemList",
+        name: isEn ? "Featured Holiday Camps" : "Campos de Férias em Destaque",
+        numberOfItems: camposDeFerias.length,
+        itemListElement: camposDeFerias.map((c: any, idx: number) => ({
+          "@type": "ListItem",
+          position: idx + 1,
+          url: `https://www.hellocamp.pt${getCampoUrl(c, lang)}`,
+          name: isEn && c.nome_en ? c.nome_en : c.nome,
+        })),
       },
     ],
   };

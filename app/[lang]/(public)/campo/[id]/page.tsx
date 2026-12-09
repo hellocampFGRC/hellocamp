@@ -46,8 +46,7 @@ async function getCampoLive(slugOrId: string) {
 
   const { data: todos } = await supabase
     .from("campos")
-    .select("*")
-    .eq("ativo", true);
+    .select("*");
 
   if (Array.isArray(todos)) {
     return (
@@ -266,7 +265,6 @@ export async function generateMetadata({
   const description =
     baseDesc.length > 158 ? baseDesc.slice(0, 155).trim() + "..." : baseDesc;
 
-  // Keywords abrangentes (cauda curta + cauda longa + sinónimos de pesquisa)
   const keywords = isEn
     ? [
         `holiday camps in ${pais}`,
@@ -352,11 +350,15 @@ export async function generateMetadata({
 
 export default async function DetalhesDoCampo({
   params,
+  searchParams,
 }: {
   params: Promise<{ lang: string; id: string }>;
+  searchParams?: Promise<{ preview?: string }>;
 }) {
   noStore();
   const { lang, id } = await params;
+  const resolvedSearch = searchParams ? await searchParams : {};
+  const isPreviewAdmin = resolvedSearch?.preview === "admin";
   const isEn = lang === "en";
 
   const [dict, campo] = await Promise.all([
@@ -383,14 +385,16 @@ export default async function DetalhesDoCampo({
     );
   }
 
-  // Redirecionamento 308 para URL canónico com o nome do campo
+  // Redirecionamento 308 para URL canónico com o nome do campo (preservando ?preview=admin se existir)
   const slugCanonica = getCampoSlug(campo, lang);
   const paramAtual = decodeURIComponent(id).trim();
   if (slugCanonica && paramAtual !== slugCanonica) {
-    permanentRedirect(`/${lang}/campo/${slugCanonica}`);
+    permanentRedirect(
+      `/${lang}/campo/${slugCanonica}${isPreviewAdmin ? "?preview=admin" : ""}`
+    );
   }
 
-  if (campo.id && campo.organizador_id) {
+  if (campo.id && campo.organizador_id && campo.ativo === true) {
     supabase
       .rpc("registar_visualizacao_campo", {
         p_campo_id: campo.id,
@@ -521,7 +525,6 @@ export default async function DetalhesDoCampo({
       isEn ? "years" : "anos"
     }`;
 
-  // Links semânticos internos para captar pesquisas abrangentes do Google
   const catSlug = slugifyTexto(campo.categoria || "campos-de-ferias");
   const cidadeSlug = slugifyTexto(cidadeSeo);
   const paisSlug = slugifyTexto(paisReal);
@@ -750,6 +753,46 @@ export default async function DetalhesDoCampo({
           __html: JSON.stringify(structuredDataGraph),
         }}
       />
+
+      {/* BARRA DE PRÉ-VISUALIZAÇÃO PARA RASCUNHOS / MODO ADMIN */}
+      {(isPreviewAdmin || campo.ativo !== true) && (
+        <div className="bg-[#0F172A] border-b-2 border-[#F59E0B] text-white py-3 px-4">
+          <div className="max-w-[1100px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2.5">
+              <span className="bg-[#F59E0B] text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md">
+                {isEn ? "Draft / Preview Mode" : "Modo Rascunho / Pré-Visualização"}
+              </span>
+              <span className="font-bold text-slate-200">
+                {campo.ativo === true
+                  ? isEn
+                    ? "This camp is published and live."
+                    : "Este campo já se encontra publicado online."
+                  : isEn
+                  ? "This camp is not yet public until the partner agreement is signed."
+                  : "Este campo ainda está em rascunho até à assinatura do contrato."}
+              </span>
+            </div>
+            {campo.organizador_id && (
+              <div className="flex items-center gap-2">
+                <Link
+                  href={`/${lang}/parceiro/${campo.organizador_id}?preview=admin`}
+                  className="bg-white/15 hover:bg-white/25 text-white font-black text-[10px] uppercase tracking-widest px-3.5 py-2 rounded-md no-underline"
+                >
+                  🏢 {isEn ? "Partner Showcase" : "Montra do Parceiro"}
+                </Link>
+                {campo.ativo !== true && (
+                  <Link
+                    href={`/${lang}/assinatura-contrato/${campo.organizador_id}`}
+                    className="bg-[#16A34A] hover:bg-green-700 text-white font-black text-[10px] uppercase tracking-widest px-3.5 py-2 rounded-md no-underline"
+                  >
+                    ✍️ {isEn ? "Sign Agreement" : "Assinar Contrato"}
+                  </Link>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* HERO CONTIDO + GALERIA ESTILO AIRBNB */}
       <div className="bg-white border-b border-slate-200 pt-5 md:pt-6 pb-8">

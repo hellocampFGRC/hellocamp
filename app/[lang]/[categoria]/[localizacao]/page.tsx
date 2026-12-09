@@ -1,11 +1,12 @@
 import React from "react";
 import { supabase } from "@/lib/supabase";
+import { getCampoUrl } from "@/lib/campoSlug";
 import Link from "next/link";
 import { Metadata } from "next";
 import BotaoFavorito from "@/app/[lang]/(public)/components/BotaoFavorito";
+
 export const dynamic = "force-dynamic";
 
-// Função utilitária para limpar acentos e comparar strings sem erros
 function normalizeStr(str: string | null | undefined): string {
   if (!str) return "";
   return str
@@ -16,7 +17,6 @@ function normalizeStr(str: string | null | undefined): string {
     .trim();
 }
 
-// Dicionário inteligente de slugs para títulos bonitos e termos de pesquisa na BD
 const MAPA_CATEGORIAS: Record<
   string,
   { pt: string; en: string; termos: string[]; isEpoca?: boolean; isGenerico?: boolean }
@@ -79,7 +79,7 @@ const MAPA_CATEGORIAS: Record<
   desporto: {
     pt: "Campos de Férias Desportivos",
     en: "Multi-Sports Holiday Camps",
-    termos: ["desporto", "futebol", "tenis", "basquetebol", "surf", "golf", "sports", "decathlon"],
+    termos: ["desporto", "futebol", "tenis", "basquetebol", "surf", "golf", "sports", "decathlon", "judo"],
   },
   futebol: {
     pt: "Campos de Férias de Futebol",
@@ -94,7 +94,7 @@ const MAPA_CATEGORIAS: Record<
   artes: {
     pt: "Campos de Férias de Artes, Teatro e Criatividade",
     en: "Arts, Music & Creative Camps",
-    termos: ["artes", "criatividade", "teatro", "musica", "danca", "culinaria", "arts"],
+    termos: ["artes", "criatividade", "teatro", "musica", "danca", "culinaria", "arts", "ballet"],
   },
 };
 
@@ -103,6 +103,7 @@ const MAPA_LOCAIS: Record<string, { pt: string; en: string; preposicaoPt: string
   lisboa: { pt: "Lisboa", en: "Lisbon", preposicaoPt: "em Lisboa" },
   cascais: { pt: "Cascais", en: "Cascais", preposicaoPt: "em Cascais" },
   anadia: { pt: "Anadia", en: "Anadia", preposicaoPt: "na Anadia" },
+  alvados: { pt: "Alvados", en: "Alvados", preposicaoPt: "em Alvados" },
   sintra: { pt: "Sintra", en: "Sintra", preposicaoPt: "em Sintra" },
   oeiras: { pt: "Oeiras", en: "Oeiras", preposicaoPt: "em Oeiras" },
   amadora: { pt: "Amadora", en: "Amadora", preposicaoPt: "na Amadora" },
@@ -118,6 +119,11 @@ const MAPA_LOCAIS: Record<string, { pt: string; en: string; preposicaoPt: string
   espanha: { pt: "Espanha", en: "Spain", preposicaoPt: "em Espanha" },
   "reino-unido": { pt: "Reino Unido", en: "United Kingdom", preposicaoPt: "no Reino Unido" },
   malta: { pt: "Malta", en: "Malta", preposicaoPt: "em Malta" },
+  italia: { pt: "Itália", en: "Italy", preposicaoPt: "em Itália" },
+  chipre: { pt: "Chipre", en: "Cyprus", preposicaoPt: "no Chipre" },
+  marrocos: { pt: "Marrocos", en: "Morocco", preposicaoPt: "em Marrocos" },
+  suica: { pt: "Suíça", en: "Switzerland", preposicaoPt: "na Suíça" },
+  "africa-do-sul": { pt: "África do Sul", en: "South Africa", preposicaoPt: "na África do Sul" },
 };
 
 function formatarSlugTexto(slug: string): string {
@@ -147,7 +153,6 @@ function obterDadosLocal(locSlug: string) {
   };
 }
 
-// Filtragem inteligente que cruza categoria/época e localização (Cidade, Distrito ou País)
 function filtrarCamposSEO(campos: any[], catSlug: string, locSlug: string) {
   const infoCat = obterDadosCategoria(catSlug);
   const normLoc = normalizeStr(decodeURIComponent(locSlug).replace(/-/g, " "));
@@ -160,7 +165,6 @@ function filtrarCamposSEO(campos: any[], catSlug: string, locSlug: string) {
       } ${JSON.stringify(c.pacotes || "")}`
     );
     if (infoCat.isEpoca && normalizeStr(catSlug) === "verao") {
-      // Quase todos os campos ativos têm edição de verão se não especificarem apenas outra época
       return true;
     }
     return infoCat.termos.some((termo) => textoCampo.includes(termo));
@@ -169,7 +173,7 @@ function filtrarCamposSEO(campos: any[], catSlug: string, locSlug: string) {
   const matchesLocal = (c: any) => {
     if (normLoc === "todos" || normLoc === "europa" || normLoc === "mundo") return true;
     const textoLocal = normalizeStr(
-      `${c.local || ""} ${c.local_en || ""} ${c.Distrito || ""} ${c.Pais || ""} ${c.nome || ""} ${
+      `${c.local || ""} ${c.local_en || ""} ${c.Distrito || ""} ${c.pais || ""} ${c.Pais || ""} ${c.nome || ""} ${
         c.descricao || ""
       }`
     );
@@ -181,6 +185,12 @@ function filtrarCamposSEO(campos: any[], catSlug: string, locSlug: string) {
     }
     if (normLoc === "cascais") {
       return textoLocal.includes("cascais") || textoLocal.includes("estoril") || textoLocal.includes("carcavelos") || textoLocal.includes("guincho");
+    }
+    if (normLoc === "reino unido") {
+      return textoLocal.includes("reino unido") || textoLocal.includes("united kingdom") || textoLocal.includes("cambridge") || textoLocal.includes("uk");
+    }
+    if (normLoc === "africa do sul") {
+      return textoLocal.includes("africa do sul") || textoLocal.includes("south africa") || textoLocal.includes("cape town") || textoLocal.includes("cidade do cabo");
     }
     return textoLocal.includes(normLoc);
   };
@@ -202,7 +212,6 @@ function filtrarCamposSEO(campos: any[], catSlug: string, locSlug: string) {
   };
 }
 
-// 1. METADATA DINÂMICA OTIMIZADA PARA CTR NO GOOGLE
 export async function generateMetadata({
   params,
 }: {
@@ -216,7 +225,7 @@ export async function generateMetadata({
   const infoLoc = obterDadosLocal(localizacao);
 
   const metaTitle = isEn
-    ? `Best ${infoCat.en} in ${infoLoc.en} (${anoAtual}) | Direct Booking`
+    ? `Best ${infoCat.en} in ${infoLoc.en} (${anoAtual}) | Prices & Booking`
     : `${infoCat.pt} ${infoLoc.preposicaoPt} (${anoAtual}) | Preços e Inscrições`;
 
   const metaDescription = isEn
@@ -249,6 +258,7 @@ export async function generateMetadata({
       languages: {
         "pt-PT": `https://www.hellocamp.pt/pt/${cleanCat}/${cleanLoc}`,
         "en-US": `https://www.hellocamp.pt/en/${cleanCat}/${cleanLoc}`,
+        "x-default": `https://www.hellocamp.pt/pt/${cleanCat}/${cleanLoc}`,
       },
     },
     openGraph: {
@@ -270,7 +280,6 @@ export async function generateMetadata({
   };
 }
 
-// 2. COMPONENTE DA PÁGINA PROGRAMÁTICA DE SEO
 export default async function CategoriaLocalizacaoPage({
   params,
 }: {
@@ -292,7 +301,6 @@ export default async function CategoriaLocalizacaoPage({
   const { exatos, sugeridos } = filtrarCamposSEO(listaCompleta, categoria, localizacao);
   const camposParaMostrar = exatos.length > 0 ? exatos : sugeridos;
 
-  // Cálculo do preço mínimo real para mostrar nos Rich Snippets e no texto SEO
   let precoMinimoGlobal = 0;
   camposParaMostrar.forEach((c) => {
     let p = Number(c.preco) || 0;
@@ -307,7 +315,6 @@ export default async function CategoriaLocalizacaoPage({
     }
   });
 
-  // Perguntas Frequentes (FAQ) específicas para capturar o topo do Google (People Also Ask)
   const faqs = isEn
     ? [
         {
@@ -322,7 +329,7 @@ export default async function CategoriaLocalizacaoPage({
         },
         {
           q: `How do I book a spot and is there flexible payment?`,
-          a: `You can compare dates, check real-time availability, fill out the digital medical form, and book directly online on HelloCamp. Many camps allow securing a spot with a 30% deposit.`,
+          a: `You can compare dates, check real-time availability, fill out the digital medical form, and book directly online on HelloCamp.`,
         },
       ]
     : [
@@ -342,88 +349,77 @@ export default async function CategoriaLocalizacaoPage({
         },
         {
           q: `Como funciona a inscrição e a segurança na HelloCamp?`,
-          a: `Todas as entidades parceiras são verificadas. Na mesma reserva preenche a Ficha Clínica Digital (alergias alimentares, medicação e contactos de emergência) e garante a vaga com pagamento seguro ou sinal de 30% nos campos elegíveis.`,
+          a: `Todas as entidades parceiras são verificadas. Na mesma reserva preenche a Ficha Clínica Digital (alergias alimentares, medicação e contactos de emergência) e garante a vaga com pagamento seguro.`,
         },
       ];
 
-  // JSON-LD: BreadcrumbList + ItemList + FAQPage
   const baseUrl = "https://www.hellocamp.pt";
   const cleanCat = normalizeStr(categoria).replace(/\s+/g, "-");
   const cleanLoc = normalizeStr(localizacao).replace(/\s+/g, "-");
 
-  const breadcrumbSchema = {
+  const structuredData = {
     "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
+    "@graph": [
       {
-        "@type": "ListItem",
-        position: 1,
-        name: isEn ? "Home" : "Início",
-        item: `${baseUrl}/${lang}`,
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: isEn ? "Home" : "Início",
+            item: `${baseUrl}/${lang}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: isEn ? infoCat.en : infoCat.pt,
+            item: `${baseUrl}/${lang}/${cleanCat}/portugal`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: isEn ? infoLoc.en : infoLoc.pt,
+            item: `${baseUrl}/${lang}/${cleanCat}/${cleanLoc}`,
+          },
+        ],
       },
       {
-        "@type": "ListItem",
-        position: 2,
-        name: isEn ? infoCat.en : infoCat.pt,
-        item: `${baseUrl}/${lang}/${cleanCat}/portugal`,
+        "@type": "ItemList",
+        name: isEn
+          ? `${infoCat.en} in ${infoLoc.en}`
+          : `${infoCat.pt} ${infoLoc.preposicaoPt}`,
+        numberOfItems: camposParaMostrar.length,
+        itemListElement: camposParaMostrar.map((c, idx) => ({
+          "@type": "ListItem",
+          position: idx + 1,
+          url: `${baseUrl}${getCampoUrl(c, lang)}`,
+          name: isEn && c.nome_en ? c.nome_en : c.nome,
+        })),
       },
       {
-        "@type": "ListItem",
-        position: 3,
-        name: isEn ? infoLoc.en : infoLoc.pt,
-        item: `${baseUrl}/${lang}/${cleanCat}/${cleanLoc}`,
+        "@type": "FAQPage",
+        mainEntity: faqs.map((f) => ({
+          "@type": "Question",
+          name: f.q,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: f.a,
+          },
+        })),
       },
     ],
   };
 
-  const itemListSchema = {
-    "@context": "https://schema.org",
-    "@type": "ItemList",
-    name: isEn
-      ? `${infoCat.en} in ${infoLoc.en}`
-      : `${infoCat.pt} ${infoLoc.preposicaoPt}`,
-    numberOfItems: camposParaMostrar.length,
-    itemListElement: camposParaMostrar.map((c, idx) => ({
-      "@type": "ListItem",
-      position: idx + 1,
-      url: `${baseUrl}/${lang}/campo/${c.id}`,
-      name: isEn && c.nome_en ? c.nome_en : c.nome,
-    })),
-  };
-
-  const faqSchema = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: faqs.map((f) => ({
-      "@type": "Question",
-      name: f.q,
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: f.a,
-      },
-    })),
-  };
-
   return (
     <main className="min-h-screen bg-[#F8FAFC] font-sans text-[#0F172A] pb-24">
-      {/* SCRIPTS JSON-LD PARA RICH SNIPPETS NO GOOGLE */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
 
       {/* HERO SEO LOCAL & SAZONAL */}
       <section className="bg-[#0F172A] text-white pt-16 pb-20 px-4 md:px-8 border-b-8 border-[#F59E0B] relative overflow-hidden">
         <div className="max-w-[1280px] mx-auto relative z-10">
-          {/* Breadcrumbs Visuais */}
           <nav
             aria-label="Breadcrumb"
             className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest mb-6"
@@ -461,7 +457,6 @@ export default async function CategoriaLocalizacaoPage({
               : `Descubra e compare os melhores ${infoCat.pt.toLowerCase()} ${infoLoc.preposicaoPt} para crianças e jovens. Opções em regime diário (externato) ou residencial com alojamento, monitores credenciados e inscrição 100% segura.`}
           </p>
 
-          {/* Barra Rápida de Filtros de Época e Temática (Links Limpos) */}
           <div className="flex flex-wrap items-center gap-2.5 pt-2">
             {[
               { slug: "verao", labelPt: "☀️ Férias de Verão", labelEn: "☀️ Summer Camps" },
@@ -542,13 +537,14 @@ export default async function CategoriaLocalizacaoPage({
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {camposParaMostrar.map((campo: any) => {
+            const campoHref = getCampoUrl(campo, lang);
             const nomeCampo = isEn && campo.nome_en ? campo.nome_en : campo.nome;
             const catCampo =
               isEn && campo.categoria_en ? campo.categoria_en : campo.categoria || "Campo de Férias";
             const localCampo =
               isEn && campo.local_en
                 ? campo.local_en
-                : campo.local || campo.Distrito || campo.Pais || "Portugal";
+                : campo.local || campo.Distrito || campo.pais || campo.Pais || "Portugal";
 
             let precoVisivel = Number(campo.preco) || 0;
             if (!precoVisivel && Array.isArray(campo.pacotes) && campo.pacotes.length > 0) {
@@ -572,7 +568,7 @@ export default async function CategoriaLocalizacaoPage({
                 key={campo.id}
                 className="group flex flex-col bg-white border border-slate-200/80 rounded-md shadow-sm hover:shadow-xl hover:border-[#2563EB] transition-all duration-300 hover:-translate-y-1 overflow-hidden relative"
               >
-                <Link href={`/${lang}/campo/${campo.id}`} className="absolute inset-0 z-10">
+                <Link href={campoHref} className="absolute inset-0 z-10">
                   <span className="sr-only">{nomeCampo}</span>
                 </Link>
 
@@ -622,7 +618,7 @@ export default async function CategoriaLocalizacaoPage({
         </div>
       </section>
 
-      {/* SECÇÃO DE CONTEÚDO RICO (H2, H3) + FAQ PARA INTENÇÃO DE BUSCA DO GOOGLE */}
+      {/* CONTEÚDO RICO + FAQ */}
       <section className="bg-white border-t border-slate-200 py-16 md:py-24 px-4 md:px-8">
         <div className="max-w-5xl mx-auto">
           <div className="mb-14">
@@ -641,7 +637,6 @@ export default async function CategoriaLocalizacaoPage({
             </p>
           </div>
 
-          {/* 3 Pilares Estruturados com H3 */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
             <div className="bg-[#F8FAFC] p-6 rounded-md border border-slate-200">
               <h3 className="text-base font-black text-[#0F172A] mb-2">
@@ -677,7 +672,6 @@ export default async function CategoriaLocalizacaoPage({
             </div>
           </div>
 
-          {/* FAQ Estruturado */}
           <h2 className="text-2xl md:text-3xl font-black text-[#0F172A] mb-6">
             {isEn
               ? `Frequently Asked Questions about Camps in ${infoLoc.en}`
@@ -699,7 +693,7 @@ export default async function CategoriaLocalizacaoPage({
         </div>
       </section>
 
-      {/* MALHA DE INTERNAL LINKING SEO (Outras Localidades e Categorias) */}
+      {/* MALHA DE INTERNAL LINKING SEO */}
       <section className="bg-[#F8FAFC] border-t border-slate-200 py-14 px-4 md:px-8">
         <div className="max-w-[1280px] mx-auto">
           <h2 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-6">
@@ -710,18 +704,22 @@ export default async function CategoriaLocalizacaoPage({
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
             {[
-              { href: `/${lang}/campos-de-ferias/anadia`, label: "Campos de Férias na Anadia" },
-              { href: `/${lang}/campos-de-ferias/cascais`, label: "Campos de Férias em Cascais" },
+              { href: `/${lang}/campos-de-ferias/portugal`, label: "Campos de Férias em Portugal" },
               { href: `/${lang}/campos-de-ferias/lisboa`, label: "Campos de Férias em Lisboa" },
+              { href: `/${lang}/campos-de-ferias/cascais`, label: "Campos de Férias em Cascais" },
               { href: `/${lang}/campos-de-ferias/porto`, label: "Campos de Férias no Porto" },
+              { href: `/${lang}/campos-de-ferias/anadia`, label: "Campos de Férias na Anadia" },
               { href: `/${lang}/verao/portugal`, label: "Campos de Férias de Verão" },
               { href: `/${lang}/natal/portugal`, label: "Campos de Férias de Natal" },
               { href: `/${lang}/pascoa/portugal`, label: "Campos de Férias da Páscoa" },
               { href: `/${lang}/aventura/portugal`, label: "Campos de Férias de Aventura" },
-              { href: `/${lang}/linguas/portugal`, label: "Campos de Férias de Línguas" },
               { href: `/${lang}/surf/portugal`, label: "Campos de Férias de Surf" },
-              { href: `/${lang}/desporto/lisboa`, label: "Campos Desportivos em Lisboa" },
               { href: `/${lang}/ingles/reino-unido`, label: "Campos de Inglês no Reino Unido" },
+              { href: `/${lang}/ingles/malta`, label: "Campos de Inglês em Malta" },
+              { href: `/${lang}/campos-de-ferias/espanha`, label: "Campos de Férias em Espanha" },
+              { href: `/${lang}/campos-de-ferias/marrocos`, label: "Surf Camp em Marrocos" },
+              { href: `/${lang}/campos-de-ferias/africa-do-sul`, label: "Safari Camp África do Sul" },
+              { href: `/${lang}/institucional`, label: "Campos Gratuitos Autarquias" },
             ].map((item) => (
               <Link
                 key={item.href}

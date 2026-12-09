@@ -1,10 +1,29 @@
 import { supabase } from "@/lib/supabase";
+import { getCampoUrl } from "@/lib/campoSlug";
 import Link from "next/link";
 import { Metadata } from "next";
 import BotaoFavorito from "../../(public)/components/BotaoFavorito";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
+
+function calcularPrecoMinimoCampo(campo: any): number {
+  let precoMin = Number(campo?.preco) || 0;
+  if (
+    (!precoMin || precoMin <= 0) &&
+    Array.isArray(campo?.pacotes) &&
+    campo.pacotes.length > 0
+  ) {
+    const precosVariantes = campo.pacotes.flatMap((p: any) =>
+      Array.isArray(p.variantes)
+        ? p.variantes.map((v: any) => Number(v.preco) || 0)
+        : []
+    );
+    const validos = precosVariantes.filter((n: number) => n > 0);
+    if (validos.length > 0) precoMin = Math.min(...validos);
+  }
+  return precoMin;
+}
 
 export async function generateMetadata({
   params,
@@ -13,39 +32,157 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { lang, id } = await params;
   const isEn = lang === "en";
+  const baseUrl = "https://www.hellocamp.pt";
 
-  const { data: parceiro } = await supabase
-    .from("perfis")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
+  const [{ data: parceiro }, { data: camposData }] = await Promise.all([
+    supabase.from("perfis").select("*").eq("id", id).maybeSingle(),
+    supabase
+      .from("campos")
+      .select('nome, nome_en, categoria, categoria_en, local, "Distrito", pais, preco, pacotes, ativo')
+      .eq("organizador_id", id)
+      .eq("ativo", true),
+  ]);
+
+  if (!parceiro) {
+    return {
+      title: isEn
+        ? "Organizer Not Found | HelloCamp"
+        : "Organizador não encontrado | HelloCamp",
+      robots: { index: false, follow: false },
+    };
+  }
 
   const nome =
-    parceiro?.empresa_nome ||
-    parceiro?.nome_empresa ||
-    parceiro?.nome ||
-    parceiro?.nome_completo ||
+    parceiro.empresa_nome ||
+    parceiro.nome_empresa ||
+    parceiro.nome ||
+    parceiro.nome_completo ||
     "Parceiro HelloCamp";
-  const desc =
+
+  const campos = camposData || [];
+  const regioes: string[] = Array.isArray(parceiro.regioes) && parceiro.regioes.length > 0
+    ? parceiro.regioes
+    : Array.from(
+        new Set(
+          campos
+            .map((c: any) => String(c.Distrito || c.pais || c.local || "").trim())
+            .filter(Boolean)
+        )
+      );
+
+  const categorias: string[] = Array.from(
+    new Set(
+      campos
+        .map((c: any) =>
+          String(isEn && c.categoria_en ? c.categoria_en : c.categoria || "").trim()
+        )
+        .filter(Boolean)
+    )
+  );
+
+  const precos = campos
+    .map((c: any) => calcularPrecoMinimoCampo(c))
+    .filter((p: number) => p > 0);
+  const precoMinGlobal = precos.length > 0 ? Math.min(...precos) : 0;
+
+  const regioesStr = regioes.slice(0, 3).join(", ");
+  const descRaw =
     (isEn &&
-      (parceiro?.descricao_en ||
-        parceiro?.biografia_empresa_en ||
-        parceiro?.biografia_en)) ||
-    parceiro?.descricao ||
-    parceiro?.biografia_empresa ||
-    parceiro?.biografia ||
-    (isEn
-      ? "Official HelloCamp Organizer"
-      : "Organizador Oficial HelloCamp");
+      (parceiro.descricao_en ||
+        parceiro.biografia_empresa_en ||
+        parceiro.biografia_en)) ||
+    parceiro.descricao ||
+    parceiro.biografia_empresa ||
+    parceiro.biografia ||
+    "";
+
+  const title = isEn
+    ? `${nome}${regioesStr ? ` (${regioesStr})` : ""} | Holiday Camps & Programs | HelloCamp`
+    : `${nome}${regioesStr ? ` (${regioesStr})` : ""} | Campos de Férias e Programas | HelloCamp`;
+
+  const resumoBase = isEn
+    ? `Discover ${nome}'s verified holiday camps${regioesStr ? ` in ${regioesStr}` : ""}${
+        precoMinGlobal > 0 ? ` starting from €${precoMinGlobal}` : ""
+      }. ${descRaw}`
+    : `Conheça os campos de férias e programas da ${nome}${
+        regioesStr ? ` em ${regioesStr}` : ""
+      }${precoMinGlobal > 0 ? ` desde ${precoMinGlobal}€` : ""}. ${descRaw}`;
+
+  const descriptionLimpa = resumoBase.replace(/\s+/g, " ").trim();
+  const description =
+    descriptionLimpa.length > 158
+      ? descriptionLimpa.slice(0, 155).trim() + "..."
+      : descriptionLimpa;
+
+  const canonicalUrl = `${baseUrl}/${lang}/parceiro/${id}`;
+  const ogImage =
+    parceiro.logotipo_url && parceiro.logotipo_url.startsWith("http")
+      ? parceiro.logotipo_url
+      : `${baseUrl}/og-image.jpg`;
+
+  const isPublico =
+    parceiro.parceiro_verificado === true ||
+    parceiro.status_contrato === "Aprovado" ||
+    campos.length > 0;
 
   return {
-    title: `${nome} | HelloCamp`,
-    description: desc,
-    openGraph: {
-      title: `${nome} | HelloCamp`,
-      description: desc,
-      images: parceiro?.logotipo_url ? [parceiro.logotipo_url] : [],
+    title,
+    description,
+    keywords: [
+      nome,
+      ...(isEn
+        ? [
+            `${nome} summer camps`,
+            `${nome} holiday programs`,
+            ...regioes.map((r) => `holiday camps in ${r}`),
+            ...categorias.map((c) => `${c.toLowerCase()} camps`),
+          ]
+        : [
+            `campos de férias ${nome}`,
+            `colónias de férias ${nome}`,
+            ...regioes.map((r) => `campos de férias em ${r}`),
+            ...categorias.map((c) => `campos de férias de ${c.toLowerCase()}`),
+          ]),
+    ],
+    alternates: {
+      canonical: canonicalUrl,
+      languages: {
+        "pt-PT": `${baseUrl}/pt/parceiro/${id}`,
+        "en-US": `${baseUrl}/en/parceiro/${id}`,
+        "x-default": `${baseUrl}/pt/parceiro/${id}`,
+      },
     },
+    openGraph: {
+      title,
+      description,
+      url: canonicalUrl,
+      siteName: "HelloCamp",
+      type: "profile",
+      locale: isEn ? "en_US" : "pt_PT",
+      alternateLocale: isEn ? ["pt_PT"] : ["en_US"],
+      images: [
+        {
+          url: ogImage,
+          width: 800,
+          height: 800,
+          alt: nome,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [ogImage],
+    },
+    robots: isPublico
+      ? {
+          index: true,
+          follow: true,
+          "max-image-preview": "large",
+          "max-snippet": -1,
+        }
+      : { index: false, follow: false },
   };
 }
 
@@ -60,13 +197,16 @@ export default async function PaginaParceiroPublica({
   const resolvedSearch = searchParams ? await searchParams : {};
   const isPreviewAdmin = resolvedSearch?.preview === "admin";
   const isEn = lang === "en";
+  const baseUrl = "https://www.hellocamp.pt";
 
-  // 1. Buscar dados do Parceiro
-  const { data: parceiro } = await supabase
-    .from("perfis")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
+  const [{ data: parceiro }, { data: todosCamposData }] = await Promise.all([
+    supabase.from("perfis").select("*").eq("id", id).maybeSingle(),
+    supabase
+      .from("campos")
+      .select("*")
+      .eq("organizador_id", id)
+      .order("created_at", { ascending: true }),
+  ]);
 
   if (!parceiro) {
     return (
@@ -92,19 +232,9 @@ export default async function PaginaParceiroPublica({
     );
   }
 
-  // 2. Buscar TODOS os campos deste parceiro (Ativos + Pendentes para garantir que aparecem sempre!)
-  const { data: todosCamposData } = await supabase
-    .from("campos")
-    .select("*")
-    .eq("organizador_id", id)
-    .order("created_at", { ascending: true });
-
   const todosCampos: any[] = todosCamposData || [];
-  const camposAtivos: any[] = todosCampos.filter(
-    (c: any) => c.ativo === true
-  );
+  const camposAtivos: any[] = todosCampos.filter((c: any) => c.ativo === true);
 
-  // Se estiver em modo preview=admin OU se o parceiro ainda tiver os campos em fase de ativação, mostra TODOS os campos criados!
   const camposParaMostrar: any[] =
     isPreviewAdmin || camposAtivos.length === 0 ? todosCampos : camposAtivos;
 
@@ -159,8 +289,97 @@ export default async function PaginaParceiroPublica({
     parceiro.parceiro_verificado === true ||
     parceiro.status_contrato === "Aprovado";
 
+  const parceiroUrl = `${baseUrl}/${lang}/parceiro/${id}`;
+
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: isEn ? "Home" : "Início",
+            item: `${baseUrl}/${lang}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: isEn ? "Holiday Camps" : "Campos de Férias",
+            item: `${baseUrl}/${lang}/pesquisa`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: nomeSeguro,
+            item: parceiroUrl,
+          },
+        ],
+      },
+      {
+        "@type": "Organization",
+        "@id": `${parceiroUrl}#organization`,
+        name: nomeSeguro,
+        url: parceiroUrl,
+        description: descricao.replace(/\s+/g, " ").trim().slice(0, 350),
+        ...(parceiro.logotipo_url ? { logo: parceiro.logotipo_url } : {}),
+        ...(parceiro.website ? { sameAs: [parceiro.website] } : {}),
+        ...(parceiro.morada_sede
+          ? {
+              address: {
+                "@type": "PostalAddress",
+                streetAddress: parceiro.morada_sede,
+              },
+            }
+          : {}),
+        ...(parceiro.ano_fundacao
+          ? { foundingDate: String(Math.trunc(Number(parceiro.ano_fundacao))) }
+          : {}),
+        ...(regioesList.length > 0 ? { areaServed: regioesList } : {}),
+        ...(mediaRating
+          ? {
+              aggregateRating: {
+                "@type": "AggregateRating",
+                ratingValue: mediaRating,
+                reviewCount: camposComRating.length,
+                bestRating: "5",
+                worstRating: "1",
+              },
+            }
+          : {}),
+        hasOfferCatalog: {
+          "@type": "OfferCatalog",
+          name: isEn
+            ? `Holiday Camps by ${nomeSeguro}`
+            : `Campos de Férias de ${nomeSeguro}`,
+          itemListElement: camposParaMostrar.map((c: any, idx: number) => {
+            const precoMin = calcularPrecoMinimoCampo(c);
+            const tituloItem = isEn && c.nome_en ? c.nome_en : c.nome;
+            return {
+              "@type": "ListItem",
+              position: idx + 1,
+              item: {
+                "@type": "Offer",
+                name: tituloItem,
+                url: `${baseUrl}${getCampoUrl(c, lang)}`,
+                price: precoMin,
+                priceCurrency: "EUR",
+              },
+            };
+          }),
+        },
+      },
+    ],
+  };
+
   return (
     <main className="min-h-screen bg-[#F8FAFC] font-sans text-[#0F172A] pb-24">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
+
       {/* BARRA DE AVISO DE PRÉ-VISUALIZAÇÃO ADMIN / ONBOARDING */}
       {(isPreviewAdmin || !isVerificado) && (
         <div className="bg-[#0F172A] border-b-2 border-[#F59E0B] text-white py-3 px-4">
@@ -205,7 +424,6 @@ export default async function PaginaParceiroPublica({
           </div>
 
           <div className="flex flex-col md:flex-row items-start md:items-center gap-6 md:gap-8">
-            {/* LOGÓTIPO DO PARCEIRO */}
             <div className="w-24 h-24 md:w-32 md:h-32 bg-white rounded-md p-3 flex items-center justify-center shadow-lg border-2 border-white shrink-0 overflow-hidden">
               {parceiro.logotipo_url ? (
                 <img
@@ -220,7 +438,6 @@ export default async function PaginaParceiroPublica({
               )}
             </div>
 
-            {/* TÍTULO, BADGES E METADADOS */}
             <div className="flex-1">
               <div className="flex flex-wrap items-center gap-2 mb-3">
                 {isVerificado ? (
@@ -274,10 +491,10 @@ export default async function PaginaParceiroPublica({
         </div>
       </section>
 
-      {/* CONTEÚDO PRINCIPAL: SOBRE A ORGANIZAÇÃO + GRELHA DE TODOS OS CAMPOS */}
+      {/* CONTEÚDO PRINCIPAL */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-14">
-          {/* COLUNA ESQUERDA: BIOGRAFIA / SOBRE */}
+          {/* COLUNA ESQUERDA: SOBRE A ORGANIZAÇÃO */}
           <div className="lg:col-span-8 bg-white p-6 md:p-8 rounded-md border border-slate-200 shadow-sm">
             <span className="inline-block bg-[#F59E0B] text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md mb-3">
               {isEn ? "About the Organizer" : "Sobre a Entidade Organizadora"}
@@ -432,30 +649,23 @@ export default async function PaginaParceiroPublica({
                     isEn ? "yrs" : "anos"
                   }`;
 
-                let precoMin = Number(campo.preco) || 0;
-                if (
-                  (!precoMin || precoMin <= 0) &&
-                  Array.isArray(campo.pacotes) &&
-                  campo.pacotes.length > 0
-                ) {
-                  const precosVariantes = campo.pacotes.flatMap((p: any) =>
-                    Array.isArray(p.variantes)
-                      ? p.variantes.map((v: any) => Number(v.preco) || 0)
-                      : []
-                  );
-                  const validos = precosVariantes.filter((n: number) => n > 0);
-                  if (validos.length > 0) precoMin = Math.min(...validos);
-                }
+                const precoMin = calcularPrecoMinimoCampo(campo);
 
                 const imgCapa =
-                  campo.imagem ||
-                  (Array.isArray(campo.galeria) && campo.galeria[0]) ||
-                  "https://images.unsplash.com/photo-1596464716127-f2a82984de30?auto=format&fit=crop&q=80&w=1000";
+                  campo.imagem && campo.imagem.startsWith("http")
+                    ? campo.imagem
+                    : (Array.isArray(campo.galeria) &&
+                        campo.galeria.find(
+                          (u: any) =>
+                            typeof u === "string" && u.startsWith("http")
+                        )) ||
+                      "https://images.unsplash.com/photo-1596464716127-f2a82984de30?auto=format&fit=crop&q=80&w=1000";
 
+                const urlBaseCampo = getCampoUrl(campo, lang);
                 const hrefCampo =
                   campo.ativo === true && !isPreviewAdmin
-                    ? `/${lang}/campo/${campo.id}`
-                    : `/${lang}/campo/${campo.id}?preview=admin`;
+                    ? urlBaseCampo
+                    : `${urlBaseCampo}?preview=admin`;
 
                 return (
                   <div
@@ -467,6 +677,7 @@ export default async function PaginaParceiroPublica({
                         <img
                           src={imgCapa}
                           alt={titulo}
+                          loading="lazy"
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                         <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
