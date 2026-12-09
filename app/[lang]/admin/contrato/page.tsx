@@ -48,7 +48,9 @@ export default function GestaoContratoGlobalPage({
   const [pdfExistenteUrl, setPdfExistenteUrl] = useState<string | null>(null);
 
   // Estados para Contrato Personalizado / Externo do Parceiro
-  const [contratoCustomUrl, setContratoCustomUrl] = useState<string | null>(null);
+  const [contratoCustomUrl, setContratoCustomUrl] = useState<string | null>(
+    null
+  );
   const [mostrarPainelCustom, setMostrarPainelCustom] = useState(false);
   const [customUrlInput, setCustomUrlInput] = useState("");
   const [uploadingCustomPdf, setUploadingCustomPdf] = useState(false);
@@ -116,7 +118,6 @@ export default function GestaoContratoGlobalPage({
       if (perfilData) {
         const cd = perfilData.contrato_dados || {};
 
-        // Verifica se existe um Contrato Próprio/Externo na BD (em perfis, contrato_dados ou campos)
         const urlContratoProprio =
           perfilData.contrato_custom_url ||
           perfilData.contrato_parceiro_url ||
@@ -218,7 +219,6 @@ export default function GestaoContratoGlobalPage({
         dataSubmissao: agoraIso,
       };
 
-      // 1. Atualiza o perfil do parceiro
       const { error: errPerfil } = await supabase
         .from("perfis")
         .update({
@@ -229,7 +229,6 @@ export default function GestaoContratoGlobalPage({
 
       if (errPerfil) throw errPerfil;
 
-      // 2. Propaga o URL para todos os campos deste parceiro
       await supabase
         .from("campos")
         .update({ contrato_parceiro_url: urlFinal.trim() })
@@ -336,7 +335,7 @@ export default function GestaoContratoGlobalPage({
   };
 
   // ============================================================================
-  // GERADOR DO PDF OFICIAL 100% IGUAL AO QUE APARECE NA PÁGINA (MULTI-PÁGINA)
+  // GERADOR DO PDF OFICIAL (MULTI-PÁGINA COM CLÁUSULAS REFORÇADAS)
   // ============================================================================
   const gerarDocumentoPDF = (ipParaRegisto: string, dataIso: string) => {
     const isPt = contractLang === "pt";
@@ -352,10 +351,10 @@ export default function GestaoContratoGlobalPage({
     const margin = 15;
     const contentW = pageW - margin * 2;
 
-    const darkNavy: [number, number, number] = [15, 23, 42]; // #0F172A
-    const blueBrand: [number, number, number] = [37, 99, 235]; // #2563EB
-    const goldBrand: [number, number, number] = [245, 158, 11]; // #F59E0B
-    const greenBrand: [number, number, number] = [22, 163, 74]; // #16A34A
+    const darkNavy: [number, number, number] = [15, 23, 42];
+    const blueBrand: [number, number, number] = [37, 99, 235];
+    const goldBrand: [number, number, number] = [245, 158, 11];
+    const greenBrand: [number, number, number] = [22, 163, 74];
     const slateText: [number, number, number] = [51, 65, 85];
     const slateMuted: [number, number, number] = [100, 116, 139];
 
@@ -410,7 +409,7 @@ export default function GestaoContratoGlobalPage({
       y += 2.5;
     };
 
-    // 1. BANNER DE TOPO IGUAL À PÁGINA
+    // 1. BANNER DE TOPO
     doc.setFillColor(...darkNavy);
     doc.rect(0, 0, pageW, 38, "F");
     doc.setFillColor(...goldBrand);
@@ -465,28 +464,28 @@ export default function GestaoContratoGlobalPage({
         cor: blueBrand,
         titulo: isPt ? "2. Divulgação das Ofertas" : "2. Promotion of Offers",
         texto: isPt
-          ? "Após a celebração do contrato, a HelloCamp procede à recolha e organização das informações relativas às atividades disponibilizadas pelo parceiro, criando e publicando as respetivas páginas de oferta na plataforma. Paralelamente, promove os programas através dos seus canais digitais e poderá solicitar informações adicionais sempre que tal se revele necessário para garantir a qualidade e atualização dos conteúdos. A publicação das ofertas apenas ocorrerá após o cumprimento das condições contratuais aplicáveis e da validação de toda a informação necessária."
-          : "After the contract is signed, HelloCamp collects and organizes the information regarding the activities provided by the partner, creating and publishing the respective offer pages on the platform. Concurrently, it promotes the programs through its digital channels and may request additional information whenever necessary to ensure the quality and currency of the content. Publication of offers will only occur after compliance with the applicable contractual conditions and validation of all necessary information.",
+          ? "Após a celebração do contrato, a HelloCamp procede à recolha e organização das informações relativas às atividades disponibilizadas pelo parceiro, criando e publicando as respetivas páginas de oferta na plataforma. Paralelamente, promove os programas através dos seus canais digitais e poderá solicitar informações adicionais sempre que tal se revele necessário para garantir a qualidade e atualização dos conteúdos."
+          : "After the contract is signed, HelloCamp collects and organizes the information regarding the activities provided by the partner, creating and publishing the respective offer pages on the platform. Concurrently, it promotes the programs through its digital channels and may request additional information whenever necessary to ensure content accuracy.",
       },
       {
         num: "3",
         cor: greenBrand,
         titulo: isPt
-          ? "3. Reservas através da HelloCamp"
-          : "3. Bookings through HelloCamp",
+          ? "3. Reservas e Prestação de Contas"
+          : "3. Bookings & Mandatory Reporting",
         texto: isPt
-          ? "As reservas das atividades poderão ser efetuadas diretamente através da plataforma HelloCamp. Sempre que uma reserva seja realizada, a HelloCamp comunicará ao parceiro os dados do cliente, os detalhes da reserva e todas as informações necessárias à adequada gestão da inscrição. Por sua vez, o parceiro compromete-se a manter permanentemente atualizadas a disponibilidade das atividades, os preços praticados, os programas oferecidos e quaisquer outras informações relevantes relacionadas com as suas ofertas, assegurando a exatidão dos dados apresentados aos clientes."
-          : "Activity bookings can be made directly through the HelloCamp platform. Whenever a booking is made, HelloCamp will communicate the client details, booking specifics, and all necessary information to the partner for proper management. In turn, the partner commits to keeping availability, prices, programs, and other relevant information permanently updated, ensuring data accuracy for clients.",
+          ? "As reservas podem ser realizadas diretamente na plataforma HelloCamp (via Stripe), sob consulta por e-mail ou por redirecionamento para link externo do Parceiro. Nos casos de reservas finalizadas fora do checkout (e-mail ou link externo), o Parceiro compromete-se a manter sempre atualizado e validado no Portal de Parceiro (secção 'Link Externo & Leads') o estado efetivo de pagamento de todos os contactos encaminhados pela HelloCamp."
+          : "Bookings may be made directly on HelloCamp (via Stripe), via email inquiry, or via external link redirection. Whenever bookings are finalized off-platform (email or external link), the Partner must keep the payment and registration status of all HelloCamp-referred leads permanently updated and validated in the Partner Portal ('External Link & Leads' page).",
       },
       {
         num: "4",
         cor: darkNavy,
         titulo: isPt
-          ? "4. Pagamento da Comissão"
-          : "4. Commission & Success Model",
+          ? "4. Pagamento da Comissão e Auditoria"
+          : "4. Commission & Platform Audit",
         texto: isPt
-          ? `A HelloCamp cobra uma comissão acordada de ${taxaExibida}% (IVA incluído) sobre cada reserva concluída através da plataforma. O modelo de pagamento poderá assumir diferentes formas, nomeadamente através de pagamento automático via Stripe Connect, reserva sob consulta ou redirecionamento de leads, de acordo com os termos estabelecidos nos Anexos deste contrato de parceria.`
-          : `HelloCamp charges an agreed commission of ${taxaExibida}% (VAT included) on each completed booking through the platform. The payment model may take different forms, such as direct checkout payment via Stripe, upon-request booking, or external lead redirection, as established in the Annexes of this partnership contract.`,
+          ? `A HelloCamp cobra uma comissão acordada de ${taxaExibida}% (IVA incluído) sobre cada reserva concretizada com origem na plataforma. Para salvaguarda da transparência contratual, a HelloCamp envia inquéritos de satisfação e verificação de frequência aos encarregados de educação e participantes encaminhados, reservando-se o direito de cobrar retroativamente comissões omitidas e acionar os meios judiciais competentes em caso de falsas declarações.`
+          : `HelloCamp charges an agreed commission of ${taxaExibida}% (VAT included) on each completed booking originating from the platform. To ensure contractual transparency, HelloCamp sends satisfaction and attendance verification surveys directly to referred parents and participants, reserving the right to retroactively invoice omitted commissions and pursue legal action in case of false declarations.`,
       },
     ];
 
@@ -689,7 +688,7 @@ export default function GestaoContratoGlobalPage({
 
     y += 30;
 
-    // 5. CLÁUSULAS CONTRATUAIS INTEGRAIS (ARTIGOS 1.º AO 7.º)
+    // 5. CLÁUSULAS CONTRATUAIS INTEGRAIS (ARTIGOS 1.º AO 8.º)
     writeSectionHeader(
       isPt ? "Cláusulas Contratuais" : "Contractual Clauses"
     );
@@ -697,13 +696,13 @@ export default function GestaoContratoGlobalPage({
     writeSubTitle(isPt ? "Artigo 1.º – Comissão" : "Article 1 – Commission");
     writeParagraph(
       isPt
-        ? `O Parceiro compromete-se a pagar à HelloCamp uma comissão de ${taxaExibida}% (IVA incluído) sobre cada reserva efetuada através da plataforma, cujos termos e incidência encontram-se definidos no presente contrato e seus anexos.`
-        : `The Partner commits to paying HelloCamp a commission of ${taxaExibida}% (VAT included) on each booking made through the platform, under the terms defined in this contract or a supplementary agreement.`
+        ? `O Parceiro compromete-se a pagar à HelloCamp uma comissão de ${taxaExibida}% (IVA incluído) sobre cada reserva efetuada através da plataforma ou concretizada através de encaminhamento (lead/e-mail/link externo) gerado pela HelloCamp, cujos termos e incidência encontram-se definidos no presente contrato e seus anexos.`
+        : `The Partner commits to paying HelloCamp a commission of ${taxaExibida}% (VAT included) on each booking made through the platform or completed via a referral (lead/email/external link) generated by HelloCamp, under the terms defined in this contract and its annexes.`
     );
     writeParagraph(
       isPt
         ? "A comissão é calculada sobre o valor efetivamente faturado pelo Parceiro ao cliente relativamente à atividade reservada, incluindo serviços adicionais contratados através da plataforma ou através de leads geradas."
-        : "The commission is calculated on the amount actually paid by the client for the booked activity, including additional services contracted through the platform."
+        : "The commission is calculated on the amount actually paid by the client for the booked activity, including additional services contracted through the platform or referred leads."
     );
     writeParagraph(
       isPt
@@ -723,8 +722,8 @@ export default function GestaoContratoGlobalPage({
     );
     writeParagraph(
       isPt
-        ? "As comissões devidas à HelloCamp serão faturadas ou deduzidas automaticamente via Stripe Connect de acordo com o modelo de pagamento acordado entre as partes. O Parceiro compromete-se a liquidar eventuais faturas emitidas pela HelloCamp dentro dos prazos nelas indicados. Os valores acordados incluem IVA ou outros impostos legalmente aplicáveis."
-        : "Commissions due to HelloCamp will be invoiced or automatically split via Stripe Connect according to the agreed payment model. The Partner commits to settling invoices within the stated deadlines. Agreed amounts include VAT or other applicable taxes."
+        ? "As comissões devidas à HelloCamp serão faturadas mensalmente ou deduzidas automaticamente via Stripe Connect de acordo com o modelo de pagamento acordado entre as partes. O Parceiro compromete-se a liquidar eventuais faturas emitidas pela HelloCamp dentro dos prazos nelas indicados. Os valores acordados incluem IVA ou outros impostos legalmente aplicáveis."
+        : "Commissions due to HelloCamp will be invoiced monthly or automatically split via Stripe Connect according to the agreed payment model. The Partner commits to settling invoices within the stated deadlines. Agreed amounts include VAT or other applicable taxes."
     );
 
     writeSubTitle(
@@ -744,8 +743,8 @@ export default function GestaoContratoGlobalPage({
     );
     writeParagraph(
       isPt
-        ? "O Parceiro compromete-se a informar imediatamente a HelloCamp de quaisquer alterações relativas às suas atividades, incluindo preços, disponibilidade, programas, condições de participação ou alterações aos seus termos e condições gerais."
-        : "The Partner commits to immediately informing HelloCamp of any changes regarding activities, prices, or conditions, as well as any changes to their general terms and conditions."
+        ? "O Parceiro compromete-se a informar imediatamente a HelloCamp de quaisquer alterações relativas às suas atividades, incluindo preços, disponibilidade, programas, links externos de inscrição ou condições de participação."
+        : "The Partner commits to immediately informing HelloCamp of any changes regarding activities, prices, external registration links, or conditions."
     );
 
     writeSubTitle(
@@ -793,13 +792,24 @@ export default function GestaoContratoGlobalPage({
     );
     writeParagraph(
       isPt
-        ? "As partes reconhecem expressamente a validade e a força vinculativa da aceitação do presente contrato através de meios eletrónicos (designadamente a aposição do nome do representante legal e seleção da caixa de aceitação no portal web da HelloCamp)."
-        : "The parties expressly acknowledge the validity and binding force of the acceptance of this contract through electronic means (namely by typing the legal representative's name and checking the acceptance box on the web portal)."
+        ? "As partes reconhecem expressamente a validade e a força vinculativa da aceitação do presente contrato através de meios eletrónicos (designadamente a aposição do nome do representante legal e seleção da caixa de aceitação no portal web da HelloCamp). Ao abrigo da liberdade de estipulação probatória, as partes convencionam que os registos informáticos recolhidos pela HelloCamp (incluindo o endereço IP, dados de sessão, nome digitado e timestamp) constituem meio de prova plenamente válido e suficiente, renunciando o Parceiro a invocar a nulidade com fundamento na ausência de assinatura autógrafa."
+        : "The parties expressly acknowledge the validity and binding force of the acceptance of this contract through electronic means (namely by typing the legal representative's name and checking the acceptance box on the web portal). Under the freedom of probatory stipulation, the parties agree that computer records collected by HelloCamp (including IP address, session data, typed name, and timestamp) constitute fully valid and sufficient evidence."
+    );
+
+    writeSubTitle(
+      isPt
+        ? "Artigo 8.º – Prestação de Contas, Validação de Reservas Externas e Auditoria"
+        : "Article 8 – Accountability, External Booking Validation & Platform Audit"
     );
     writeParagraph(
       isPt
-        ? "Ao abrigo da liberdade de estipulação probatória, as partes convencionam que os registos informáticos recolhidos pela HelloCamp (incluindo o endereço IP, dados de sessão, nome digitado e timestamp) constituem meio de prova plenamente válido e suficiente para atestar a autoria, a integridade e a aceitação irrevogável das presentes cláusulas operacionais e financeiras, renunciando o Parceiro a invocar a nulidade ou ineficácia do contrato com fundamento na ausência de assinatura autógrafa ou de assinatura eletrónica qualificada."
-        : "Under the freedom of probatory stipulation, the parties agree that the computer records collected by HelloCamp (including IP address, session data, typed name, and timestamp) constitute fully valid and sufficient evidence to attest to the authorship, integrity, and irrevocable acceptance of these clauses. The Partner waives the right to invoke the nullity of the contract based on the absence of a handwritten signature or qualified electronic signature."
+        ? "1. Sempre que um potencial cliente ou participante seja encaminhado pela HelloCamp para canais externos do Parceiro (nomeadamente através da opção de Link Externo ou Reserva Sob Consulta por E-mail), o Parceiro compromete-se, sob vínculo contratual e dever de boa-fé, a manter permanentemente atualizada e validada a informação relativa às inscrições concretizadas na página dedicada do seu Portal de Parceiro ('Link Externo & Leads' em www.hellocamp.pt), indicando com rigor quais os contactos encaminhados que efetuaram o pagamento e respetivos valores."
+        : "1. Whenever a prospective client or participant is referred by HelloCamp to the Partner's external channels (namely via External Link Redirection or Email Inquiry), the Partner is contractually bound to keep registration and payment records permanently updated and validated on the dedicated 'External Link & Leads' page of their Partner Portal at www.hellocamp.pt, accurately reporting which referred leads completed payment and their respective amounts."
+    );
+    writeParagraph(
+      isPt
+        ? "2. A HelloCamp envia automaticamente formulários de satisfação e confirmação de presença aos encarregados de educação e participantes encaminhados pela plataforma após o início ou término dos programas, de modo a auditar e cruzar a efetiva participação e qualidade do serviço. A omissão deliberada de inscrições pagas ou a prestação de informações falsas no Portal de Parceiro constitui incumprimento contratual grave, conferindo à HelloCamp o direito de faturar retroativamente todas as comissões devidas, suspender imediatamente a conta do Parceiro e instaurar os competentes processos judiciais."
+        : "2. HelloCamp automatically sends satisfaction and attendance verification surveys directly to referred parents and participants during or after programs to cross-verify actual attendance and service quality. Deliberate omission of paid registrations or submission of false declarations in the Partner Portal constitutes a material breach of contract, entitling HelloCamp to retroactively invoice all owed commissions, immediately suspend the Partner's account, and initiate appropriate legal proceedings."
     );
 
     y += 3;
@@ -823,15 +833,15 @@ export default function GestaoContratoGlobalPage({
           : "SELECTED OPTION: [X] Direct Booking with Automatic Payment (Recommended)\nBookings made through HelloCamp will be registered directly in the Partner's dashboard. HelloCamp is entitled to the agreed commission on each completed booking."
         : form.modalidadeReserva === "email"
         ? isPt
-          ? "OPÇÃO SELECIONADA: [X] Comunicação por E-mail (Reserva Sob Consulta)\nA HelloCamp enviará ao Parceiro, por correio eletrónico, todas as informações necessárias para a gestão da reserva, incluindo os dados do participante e do encarregado de educação. O Parceiro dispõe de 2 (dois) dias úteis para comunicar à HelloCamp a rejeição de uma reserva por motivo devidamente justificado. Na ausência de resposta dentro deste prazo, a reserva considerar-se-á aceite, sendo aplicável a comissão prevista no contrato."
-          : "SELECTED OPTION: [X] Email Communication (Booking Upon Request)\nHelloCamp will send the Partner an email with all necessary booking details. The Partner has 2 business days to reject a booking. Without a response, it is considered accepted."
+          ? "OPÇÃO SELECIONADA: [X] Comunicação por E-mail (Reserva Sob Consulta)\nA HelloCamp enviará ao Parceiro, por correio eletrónico, todas as informações necessárias para a gestão da reserva, incluindo os dados do participante e do encarregado de educação. O Parceiro dispõe de 2 (dois) dias úteis para comunicar à HelloCamp a rejeição de uma reserva por motivo devidamente justificado. Na ausência de resposta dentro deste prazo, a reserva considerar-se-á aceite, devendo o Parceiro manter o estado de pagamento atualizado e validado no Portal de Parceiro (secção 'Link Externo & Leads'), sujeito a auditoria cruzada junto dos participantes nos termos do Artigo 8.º."
+          : "SELECTED OPTION: [X] Email Communication (Booking Upon Request)\nHelloCamp will send the Partner an email with all necessary booking details. The Partner has 2 business days to reject a booking. Without a response, it is considered accepted, and the Partner must keep payment status updated and validated in the Partner Portal ('External Link & Leads'), subject to cross-verification surveys under Article 8."
         : isPt
         ? `OPÇÃO SELECIONADA: [X] Formulário ou Link Externo (${
             form.linkExternoReserva || "URL"
-          })\nO tráfego gerado pela HelloCamp é redirecionado para um link externo. Para garantir transparência e evitar omissões, antes de reencaminhar o cliente, a HelloCamp recolhe a intenção de reserva (Lead: Nome, Email e Telefone do potencial cliente). Estes dados da Lead são enviados automaticamente para o Parceiro com conhecimento (em CC) à HelloCamp. O Parceiro compromete-se sob compromisso de honra a ser verdadeiro na comunicação mensal sobre quais destes clientes efetivamente finalizaram a inscrição do seu lado.`
+          })\nO tráfego gerado pela HelloCamp é redirecionado para o link externo definido pelo Parceiro. Antes de reencaminhar o cliente, a HelloCamp regista a intenção de reserva (Lead: Nome, Email, Telefone e Programa) no painel do Parceiro e envia os dados para o Parceiro. Nos termos do Artigo 8.º, o Parceiro obriga-se a prestar contas e a manter sempre validada e atualizada na página 'Link Externo & Leads' do Portal de Parceiro a confirmação de pagamento de cada cliente encaminhado, estando sujeito a auditoria através dos formulários de satisfação enviados pela HelloCamp aos pais/participantes e às respetivas consequências judiciais em caso de falsas declarações.`
         : `SELECTED OPTION: [X] External Form or Link (${
             form.linkExternoReserva || "URL"
-          })\nClients register their interest on HelloCamp and are redirected to the external link to complete the booking. HelloCamp records the lead and emails this data to the Partner.`;
+          })\nTraffic generated by HelloCamp is redirected to the Partner's external link. Before redirecting, HelloCamp logs the lead details in the Partner Portal. Under Article 8, the Partner is contractually bound to keep payment confirmation permanently updated and validated on the 'External Link & Leads' page of their Partner Portal, subject to cross-verification via HelloCamp satisfaction surveys sent to parents/participants and legal action in case of false reporting.`;
 
     writeParagraph(textoAnexo1, 8.6, darkNavy);
 
@@ -974,8 +984,8 @@ export default function GestaoContratoGlobalPage({
     doc.setTextColor(...greenBrand);
     doc.text(
       isPt
-        ? "✓ Declaro ter lido e aceite os termos do Contrato Global e a convenção de prova do Artigo 7.º."
-        : "✓ I declare that I have read and accepted the Global Agreement terms and Article 7.",
+        ? "✓ Declaro ter lido e aceite os termos do Contrato Global, Artigo 7.º e Artigo 8.º (Prestação de Contas)."
+        : "✓ I declare that I have read and accepted the Global Agreement, Article 7, and Article 8 (Accountability).",
       margin + 5,
       y + 36
     );
@@ -1000,7 +1010,6 @@ export default function GestaoContratoGlobalPage({
   };
 
   const handleDownloadPdf = () => {
-    // Se tiver contrato próprio do parceiro, abre/descarrega esse PDF diretamente
     if (contratoCustomUrl) {
       window.open(contratoCustomUrl, "_blank", "noopener,noreferrer");
       return;
@@ -1335,7 +1344,9 @@ export default function GestaoContratoGlobalPage({
                 </span>
                 <h2 className="text-xl font-black text-slate-900 mt-2 mb-0">
                   {form.empresaNome || "Parceiro"} —{" "}
-                  {isEn ? "Signed Contract Document" : "Documento Contratual Arquivado"}
+                  {isEn
+                    ? "Signed Contract Document"
+                    : "Documento Contratual Arquivado"}
                 </h2>
               </div>
               <a
@@ -1344,7 +1355,8 @@ export default function GestaoContratoGlobalPage({
                 rel="noopener noreferrer"
                 className="bg-[#0E3A68] text-white font-black uppercase tracking-widest text-xs px-5 py-3 rounded-xl no-underline"
               >
-                ↗ {isEn ? "Open PDF in New Tab" : "Abrir PDF num Novo Separador"}
+                ↗{" "}
+                {isEn ? "Open PDF in New Tab" : "Abrir PDF num Novo Separador"}
               </a>
             </div>
             <iframe
@@ -1422,13 +1434,13 @@ export default function GestaoContratoGlobalPage({
                 <div>
                   <h3 className="text-base sm:text-lg font-black uppercase text-slate-900 mb-1.5 m-0">
                     {isEn
-                      ? "3. Bookings through HelloCamp"
-                      : "3. Reservas através da HelloCamp"}
+                      ? "3. Bookings & Mandatory Accountability"
+                      : "3. Reservas e Prestação de Contas"}
                   </h3>
                   <p className="text-sm text-slate-600 text-justify leading-relaxed m-0">
                     {isEn
-                      ? "Activity bookings can be made directly through the HelloCamp platform. Whenever a booking is made, HelloCamp will communicate the client details, booking specifics, and all necessary information to the partner for proper management. In turn, the partner commits to keeping availability, prices, programs, and other relevant information permanently updated, ensuring data accuracy for clients."
-                      : "As reservas das atividades poderão ser efetuadas diretamente através da plataforma HelloCamp. Sempre que uma reserva seja realizada, a HelloCamp comunicará ao parceiro os dados do cliente, os detalhes da reserva e todas as informações necessárias à adequada gestão da inscrição. Por sua vez, o parceiro compromete-se a manter permanentemente atualizadas a disponibilidade das atividades, os preços praticados, os programas oferecidos e quaisquer outras informações relevantes relacionadas com as suas ofertas, assegurando a exatidão dos dados apresentados aos clientes."}
+                      ? "Bookings may be completed directly on HelloCamp (via Stripe), via email inquiry, or via external link redirection. Whenever referrals or bookings are finalized outside the platform checkout (via email or external link), the Partner must keep the registration and payment status permanently updated and validated in the Partner Portal ('External Link & Leads' page)."
+                      : "As reservas das atividades podem ser efetuadas diretamente na plataforma HelloCamp (via Stripe), sob consulta por e-mail ou por redirecionamento para link externo. Nos casos de contactos encaminhados para fora do checkout (e-mail ou link externo), o Parceiro compromete-se a prestar contas e a manter sempre atualizada e validada no Portal de Parceiro (página 'Link Externo & Leads') a confirmação de pagamento de cada participante."}
                   </p>
                 </div>
               </div>
@@ -1440,13 +1452,13 @@ export default function GestaoContratoGlobalPage({
                 <div>
                   <h3 className="text-base sm:text-lg font-black uppercase text-slate-900 mb-1.5 m-0">
                     {isEn
-                      ? "4. Commission & Success Model"
-                      : "4. Pagamento da Comissão"}
+                      ? "4. Commission & Platform Audit"
+                      : "4. Pagamento da Comissão e Auditoria"}
                   </h3>
                   <p className="text-sm text-slate-600 text-justify leading-relaxed m-0">
                     {isEn
-                      ? `HelloCamp charges an agreed commission of ${taxaExibida}% (VAT included) on each completed booking through the platform. The payment model may take different forms, such as direct checkout payment via Stripe, upon-request booking, or external lead redirection, as established in the Annexes of this partnership contract.`
-                      : `A HelloCamp cobra uma comissão acordada de ${taxaExibida}% (IVA incluído) sobre cada reserva concluída através da plataforma. O modelo de pagamento poderá assumir diferentes formas, nomeadamente através de pagamento automático via Stripe Connect, reserva sob consulta ou redirecionamento de leads, de acordo com os termos estabelecidos nos Anexos deste contrato de parceria.`}
+                      ? `HelloCamp charges an agreed commission of ${taxaExibida}% (VAT included) on each completed booking originating from the platform. HelloCamp cross-verifies attendance through satisfaction surveys sent directly to referred parents and participants, reserving the right to retroactively invoice omitted commissions and take legal action in case of false declarations.`
+                      : `A HelloCamp cobra uma comissão acordada de ${taxaExibida}% (IVA incluído) sobre cada reserva concluída com origem na plataforma. A HelloCamp audita a participação efetiva através de formulários de satisfação enviados diretamente aos pais e participantes encaminhados, reservando-se o direito de faturar retroativamente comissões omitidas e acionar os meios judiciais competentes em caso de falsas declarações.`}
                   </p>
                 </div>
               </div>
@@ -1745,7 +1757,7 @@ export default function GestaoContratoGlobalPage({
               </div>
             </div>
 
-            {/* CLÁUSULAS CONTRATUAIS INTEGRAIS (ARTIGOS 1.º AO 7.º) */}
+            {/* CLÁUSULAS CONTRATUAIS INTEGRAIS (ARTIGOS 1.º AO 8.º) */}
             <div className="space-y-5 text-sm md:text-[15px] text-justify pt-10 md:pt-12">
               <h3 className="font-bold text-lg md:text-xl uppercase tracking-widest border-b-2 border-slate-900 pb-2 mb-6 font-sans">
                 {isEn ? "Contractual Clauses" : "Cláusulas Contratuais"}
@@ -1756,12 +1768,12 @@ export default function GestaoContratoGlobalPage({
               </h4>
               <p>
                 {isEn
-                  ? `The Partner commits to paying HelloCamp a commission of ${taxaExibida}% (VAT included) on each booking made through the platform, under the terms defined in this contract or a supplementary agreement.`
-                  : `O Parceiro compromete-se a pagar à HelloCamp uma comissão de ${taxaExibida}% (IVA incluído) sobre cada reserva efetuada através da plataforma, cujos termos e incidência encontram-se definidos no presente contrato e seus anexos.`}
+                  ? `The Partner commits to paying HelloCamp a commission of ${taxaExibida}% (VAT included) on each booking made through the platform or completed via a referral (lead/email/external link) generated by HelloCamp, under the terms defined in this contract and its annexes.`
+                  : `O Parceiro compromete-se a pagar à HelloCamp uma comissão de ${taxaExibida}% (IVA incluído) sobre cada reserva efetuada através da plataforma ou concretizada através de encaminhamento (lead/e-mail/link externo) gerado pela HelloCamp, cujos termos e incidência encontram-se definidos no presente contrato e seus anexos.`}
               </p>
               <p>
                 {isEn
-                  ? "The commission is calculated on the amount actually paid by the client for the booked activity, including additional services contracted through the platform."
+                  ? "The commission is calculated on the amount actually paid by the client for the booked activity, including additional services contracted through the platform or referred leads."
                   : "A comissão é calculada sobre o valor efetivamente faturado pelo Parceiro ao cliente relativamente à atividade reservada, incluindo serviços adicionais contratados através da plataforma ou através de leads geradas."}
               </p>
               <p>
@@ -1782,8 +1794,8 @@ export default function GestaoContratoGlobalPage({
               </h4>
               <p>
                 {isEn
-                  ? "Commissions due to HelloCamp will be invoiced or automatically split via Stripe Connect according to the agreed payment model. The Partner commits to settling invoices within the stated deadlines. Agreed amounts include VAT or other applicable taxes."
-                  : "As comissões devidas à HelloCamp serão faturadas ou deduzidas automaticamente via Stripe Connect de acordo com o modelo de pagamento acordado entre as partes. O Parceiro compromete-se a liquidar eventuais faturas emitidas pela HelloCamp dentro dos prazos nelas indicados. Os valores acordados incluem IVA ou outros impostos legalmente aplicáveis."}
+                  ? "Commissions due to HelloCamp will be invoiced monthly or automatically split via Stripe Connect according to the agreed payment model. The Partner commits to settling invoices within the stated deadlines. Agreed amounts include VAT or other applicable taxes."
+                  : "As comissões devidas à HelloCamp serão faturadas mensalmente ou deduzidas automaticamente via Stripe Connect de acordo com o modelo de pagamento acordado entre as partes. O Parceiro compromete-se a liquidar eventuais faturas emitidas pela HelloCamp dentro dos prazos nelas indicados. Os valores acordados incluem IVA ou outros impostos legalmente aplicáveis."}
               </p>
 
               <h4 className="font-bold text-slate-900 pt-2">
@@ -1803,8 +1815,8 @@ export default function GestaoContratoGlobalPage({
               </p>
               <p>
                 {isEn
-                  ? "The Partner commits to immediately informing HelloCamp of any changes regarding activities, prices, or conditions, as well as any changes to their general terms and conditions."
-                  : "O Parceiro compromete-se a informar imediatamente a HelloCamp de quaisquer alterações relativas às suas atividades, incluindo preços, disponibilidade, programas, condições de participação ou alterações aos seus termos e condições gerais."}
+                  ? "The Partner commits to immediately informing HelloCamp of any changes regarding activities, prices, external registration links, or conditions, as well as any changes to their general terms and conditions."
+                  : "O Parceiro compromete-se a informar imediatamente a HelloCamp de quaisquer alterações relativas às suas atividades, incluindo preços, disponibilidade, programas, links externos de inscrição, condições de participação ou alterações aos seus termos e condições gerais."}
               </p>
 
               <h4 className="font-bold text-slate-900 pt-2">
@@ -1860,6 +1872,35 @@ export default function GestaoContratoGlobalPage({
                   ? "Under the freedom of probatory stipulation, the parties agree that the computer records collected by HelloCamp (including IP address, session data, typed name, and timestamp) constitute fully valid and sufficient evidence to attest to the authorship, integrity, and irrevocable acceptance of these clauses. The Partner waives the right to invoke the nullity of the contract based on the absence of a handwritten signature or qualified electronic signature."
                   : "Ao abrigo da liberdade de estipulação probatória, as partes convencionam que os registos informáticos recolhidos pela HelloCamp (incluindo o endereço IP, dados de sessão, nome digitado e timestamp) constituem meio de prova plenamente válido e suficiente para atestar a autoria, a integridade e a aceitação irrevogável das presentes cláusulas operacionais e financeiras, renunciando o Parceiro a invocar a nulidade ou ineficácia do contrato com fundamento na ausência de assinatura autógrafa ou de assinatura eletrónica qualificada."}
               </p>
+
+              {/* NOVO ARTIGO 8.º: PRESTAÇÃO DE CONTAS E AUDITORIA DE RESERVAS FORA DA PLATAFORMA */}
+              <div className="bg-amber-50/90 border-2 border-amber-300 p-5 md:p-6 rounded-2xl font-sans mt-6">
+                <h4 className="font-black text-amber-950 uppercase tracking-wide text-xs sm:text-sm m-0 mb-2.5 flex items-center gap-2">
+                  <span>⚖️</span>
+                  {isEn
+                    ? "Article 8 – Accountability, External Booking Validation & Platform Audit"
+                    : "Artigo 8.º – Prestação de Contas, Validação de Reservas Externas e Auditoria"}
+                </h4>
+                <p className="text-xs sm:text-sm text-amber-950 leading-relaxed m-0 mb-3">
+                  {isEn
+                    ? "1. Whenever a prospective client or participant is referred by HelloCamp to external channels of the Partner (namely via External Link Redirection or Email Inquiry / Upon Request), the Partner is contractually bound by strict good faith to keep the registration and payment status permanently updated and validated in the dedicated section of the Partner Portal ('External Link & Leads' at www.hellocamp.pt), accurately declaring which referred contacts completed payment and the respective amounts."
+                    : "1. Sempre que um potencial cliente ou participante seja encaminhado pela HelloCamp para canais externos do Parceiro (nomeadamente através da opção de Link Externo ou Reserva Sob Consulta por E-mail), o Parceiro compromete-se, sob vínculo contratual e dever de boa-fé, a prestar contas e a manter sempre atualizada e validada a informação relativa às inscrições concretizadas na página dedicada do seu Portal de Parceiro ('Link Externo & Leads' em www.hellocamp.pt), indicando com rigor quais os contactos encaminhados que efetuaram o pagamento e os respetivos valores."}
+                </p>
+                <p className="text-xs sm:text-sm text-amber-950 leading-relaxed m-0 mb-4">
+                  {isEn
+                    ? "2. HelloCamp automatically sends satisfaction and attendance confirmation surveys directly to referred parents and participants during or after programs to cross-verify actual attendance and service quality. Deliberate omission of paid registrations or submission of false declarations in the Partner Portal constitutes a material breach of contract, entitling HelloCamp to retroactively invoice all owed commissions, immediately suspend the Partner's account, and initiate appropriate legal proceedings."
+                    : "2. A HelloCamp envia automaticamente formulários de satisfação e confirmação de presença aos encarregados de educação e participantes encaminhados pela plataforma durante ou após os programas, de modo a averiguar e cruzar a efetiva participação e qualidade do serviço. A omissão deliberada de inscrições pagas ou a prestação de informações falsas no Portal de Parceiro constitui incumprimento contratual grave, conferindo à HelloCamp o direito de faturar retroativamente todas as comissões devidas, suspender imediatamente a conta do Parceiro e instaurar os competentes processos judiciais."}
+                </p>
+                <Link
+                  href={`/${lang}/admin/link-externo`}
+                  className="inline-flex items-center gap-2 bg-amber-900 hover:bg-amber-950 text-white text-[11px] font-black uppercase tracking-widest px-4 py-2.5 rounded-xl no-underline transition-colors shadow-sm"
+                >
+                  🔗{" "}
+                  {isEn
+                    ? "Open Partner Validation Page (External Link & Leads) →"
+                    : "Abrir Página de Validação (Link Externo & Leads) →"}
+                </Link>
+              </div>
             </div>
 
             <div className="h-px bg-slate-200 w-full my-8 md:my-10" />
@@ -1932,8 +1973,8 @@ export default function GestaoContratoGlobalPage({
                       </strong>
                       <span className="text-slate-600 leading-relaxed block">
                         {isEn
-                          ? "HelloCamp will send the Partner an email with all necessary booking details. The Partner has 2 business days to reject a booking. Without a response, it is considered accepted."
-                          : "A HelloCamp enviará ao Parceiro, por correio eletrónico, todas as informações necessárias para a gestão da reserva, incluindo os dados do participante e do encarregado de educação. O Parceiro dispõe de 2 (dois) dias úteis para comunicar à HelloCamp a rejeição de uma reserva por motivo devidamente justificado. Na ausência de resposta dentro deste prazo, a reserva considerar-se-á aceite, sendo aplicável a comissão prevista no contrato."}
+                          ? "HelloCamp will send the Partner an email with all necessary booking details. The Partner has 2 business days to reject a booking. Without a response, it is considered accepted, and the Partner must keep payment status validated in the 'External Link & Leads' page of the Partner Portal (subject to Article 8)."
+                          : "A HelloCamp enviará ao Parceiro, por correio eletrónico, todas as informações necessárias para a gestão da reserva, incluindo os dados do participante e do encarregado de educação. O Parceiro dispõe de 2 (dois) dias úteis para comunicar à HelloCamp a rejeição de uma reserva por motivo devidamente justificado. Na ausência de resposta dentro deste prazo, a reserva considerar-se-á aceite, devendo o Parceiro manter o estado de pagamento atualizado e validado na página 'Link Externo & Leads' do Portal de Parceiro (nos termos do Artigo 8.º)."}
                       </span>
                     </div>
                   </label>
@@ -1959,14 +2000,26 @@ export default function GestaoContratoGlobalPage({
                     <div className="w-full">
                       <strong className="block text-slate-900 mb-1">
                         {isEn
-                          ? "External Form or Link (e.g., Google Forms)"
-                          : "Formulário ou Link Externo (ex: Google Forms)"}
+                          ? "External Form or Link (e.g., Google Forms / Official Website)"
+                          : "Formulário ou Link Externo (ex: Google Forms / Site Oficial)"}
                       </strong>
                       <span className="text-slate-600 leading-relaxed block mb-3">
                         {isEn
-                          ? "Clients register their interest on HelloCamp and are redirected to the external link below to complete the booking. HelloCamp records the lead and emails this data to the Partner."
-                          : "O tráfego gerado pela HelloCamp é redirecionado para um link externo. Antes de reencaminhar o cliente, a HelloCamp recolhe a intenção de reserva (Lead: Nome, Email e Telefone) e envia para o Parceiro. O Parceiro compromete-se sob compromisso de honra a confirmar mensalmente quais destes clientes finalizaram a inscrição."}
+                          ? "Traffic generated by HelloCamp is redirected to the external link below. Before redirecting, HelloCamp logs the lead (Name, Email, Phone, and Program) in the Partner Portal. Under Article 8, the Partner is contractually bound to keep payment confirmation permanently updated and validated on the 'External Link & Leads' page of their Partner Portal, subject to cross-verification via HelloCamp satisfaction surveys sent to parents/participants and legal action in case of false declarations."
+                          : "O tráfego gerado pela HelloCamp é redirecionado para o link externo definido abaixo. Antes de reencaminhar o cliente, a HelloCamp regista a intenção de reserva (Lead: Nome, Email, Telefone e Programa) no painel do Parceiro. Nos termos do Artigo 8.º, o Parceiro obriga-se a prestar contas e a manter sempre validada e atualizada na página 'Link Externo & Leads' do Portal de Parceiro a confirmação de pagamento de cada cliente encaminhado, estando sujeito a auditoria através dos formulários de satisfação enviados pela HelloCamp aos pais/participantes e às respetivas consequências judiciais em caso de falsas declarações."}
                       </span>
+
+                      <div className="mb-3">
+                        <Link
+                          href={`/${lang}/admin/link-externo`}
+                          className="inline-flex items-center gap-1.5 text-[11px] font-black text-[#0E3A68] bg-blue-50 hover:bg-blue-100 border border-blue-200 px-3 py-1.5 rounded-lg no-underline transition-colors"
+                        >
+                          🔗{" "}
+                          {isEn
+                            ? "Manage External Links & Confirm Payments in Portal →"
+                            : "Gerir Links Externos e Confirmar Pagamentos no Portal →"}
+                        </Link>
+                      </div>
 
                       {form.modalidadeReserva === "link_externo" && (
                         <input
@@ -2219,8 +2272,8 @@ export default function GestaoContratoGlobalPage({
                     />
                     <span className="text-xs text-slate-800 font-bold leading-relaxed">
                       {isEn
-                        ? "I declare that I have read and accepted the Global Agreement terms and Article 7."
-                        : "Declaro ter lido e aceite os termos do Contrato Global e a convenção de prova do Artigo 7.º."}
+                        ? "I declare that I have read and accepted the Global Agreement terms, Article 7, and Article 8 (Accountability & Audit)."
+                        : "Declaro ter lido e aceite os termos do Contrato Global, a convenção de prova do Artigo 7.º e as obrigações de prestação de contas e auditoria do Artigo 8.º."}
                     </span>
                   </label>
                 </div>
