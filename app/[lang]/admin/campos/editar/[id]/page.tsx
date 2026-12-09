@@ -64,7 +64,6 @@ async function otimizarImagemBrowser(
     return file;
   }
 
-  // Se já for WebP leve (< 350 KB), mantém intacto sem recomprimir
   if (file.type === "image/webp" && file.size <= 350 * 1024) {
     return file;
   }
@@ -79,7 +78,6 @@ async function otimizarImagemBrowser(
       let width = img.naturalWidth || img.width;
       let height = img.naturalHeight || img.height;
 
-      // Redimensiona proporcionalmente apenas se exceder Full HD (1920px)
       if (width > maxLado || height > maxLado) {
         if (width >= height) {
           height = Math.round((height * maxLado) / width);
@@ -110,7 +108,6 @@ async function otimizarImagemBrowser(
             resolve(file);
             return;
           }
-          // Se o ficheiro comprimido ficou maior que o original (ex: ícone pequeno), usa o original
           if (blob.size >= file.size && file.size <= 500 * 1024) {
             resolve(file);
             return;
@@ -342,6 +339,7 @@ export default function EditarCampoParceiro({
     idade_min: 6,
     idade_max: 16,
     vagas_totais: 30,
+    em_breve: false,
     politica_cancelamento: isEn
       ? POLITICAS_CANCELAMENTO[0].en
       : POLITICAS_CANCELAMENTO[0].pt,
@@ -710,6 +708,7 @@ export default function EditarCampoParceiro({
         idade_min: Number(data.idade_min) || 6,
         idade_max: Number(data.idade_max) || 16,
         vagas_totais: Number(data.vagas_totais) || 30,
+        em_breve: Boolean(data.em_breve),
         politica_cancelamento: politicaVisivel,
         tipo_pagamento: data.tipo_pagamento || "100_total",
         descricao: isEn
@@ -769,7 +768,7 @@ export default function EditarCampoParceiro({
   }, [id, lang, isEn, router]);
 
   // ==========================================
-  // HANDLERS DO EDITOR DE AUTARQUIAS (COM OTIMIZAÇÃO WEBP)
+  // HANDLERS DO EDITOR DE AUTARQUIAS
   // ==========================================
   const handleUploadCapaAutarquia = async (
     e: React.ChangeEvent<HTMLInputElement>
@@ -1158,7 +1157,6 @@ export default function EditarCampoParceiro({
     }));
   };
 
-  // Otimiza imediatamente ao selecionar as fotografias no browser
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return;
     const filesArray = Array.from(e.target.files);
@@ -1292,11 +1290,12 @@ export default function EditarCampoParceiro({
       );
       return;
     }
-    if (formData.pacotes.length === 0) {
+    // Se NÃO estiver em modo "Em Breve / Pré-Lançamento", exige pelo menos 1 pacote de preços
+    if (!formData.em_breve && formData.pacotes.length === 0) {
       alert(
         isEn
-          ? "Create at least 1 pricing package in Step 2."
-          : "Crie pelo menos 1 pacote de preços no Passo 2."
+          ? "Create at least 1 pricing package in Step 2 (or enable 'Coming Soon / Preview Mode')."
+          : "Crie pelo menos 1 pacote de preços no Passo 2 (ou ative o modo 'Inscrições em Breve / Pré-Visualização')."
       );
       return;
     }
@@ -1545,6 +1544,7 @@ export default function EditarCampoParceiro({
           idade_en: `${formData.idade_min} to ${formData.idade_max} years`,
           preco: precoMinimo,
           vagas_totais: formData.vagas_totais,
+          em_breve: formData.em_breve,
           categoria: formData.categoria,
           categoria_en: categoriaEn,
           politica_cancelamento: politicaPar.pt,
@@ -1679,7 +1679,6 @@ export default function EditarCampoParceiro({
           onSubmit={handleGravarAutarquia}
           className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 md:p-10 space-y-8"
         >
-          {/* IDENTIFICAÇÃO */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="md:col-span-2">
               <label className="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2">
@@ -1758,7 +1757,6 @@ export default function EditarCampoParceiro({
             </div>
           </div>
 
-          {/* CUSTO (PERMITE 0€ GRATUITO) E IDADES */}
           <div className="pt-6 border-t border-slate-100 grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="bg-emerald-50/60 border border-emerald-200 p-4 rounded-2xl">
               <div className="flex items-center justify-between mb-2">
@@ -1838,7 +1836,6 @@ export default function EditarCampoParceiro({
             </div>
           </div>
 
-          {/* LINKS EXTERNOS */}
           <div className="pt-6 border-t border-slate-100 space-y-4">
             <h2 className="text-lg font-black text-slate-900 m-0">
               🔗 {isEn ? "External Registration & Website" : "Inscrição Externa & Site Oficial"}
@@ -1885,7 +1882,6 @@ export default function EditarCampoParceiro({
             </div>
           </div>
 
-          {/* DATAS E CONTACTOS */}
           <div className="pt-6 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <label className="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2">
@@ -1976,7 +1972,6 @@ export default function EditarCampoParceiro({
             </div>
           </div>
 
-          {/* DESCRIÇÃO E IMAGEM DE CAPA */}
           <div className="pt-6 border-t border-slate-100 space-y-6">
             <div>
               <label className="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2">
@@ -2191,6 +2186,48 @@ export default function EditarCampoParceiro({
             </button>
           ))}
         </div>
+      </div>
+
+      {/* CARTÃO DE MODO PRÉ-LANÇAMENTO / INSCRIÇÕES EM BREVE */}
+      <div
+        className={`mb-6 rounded-2xl border-2 p-5 transition-all ${
+          formData.em_breve
+            ? "bg-amber-50 border-amber-400"
+            : "bg-white border-slate-200"
+        }`}
+      >
+        <label className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer m-0">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="bg-amber-500 text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-md">
+                ⏳ {isEn ? "Pre-Launch / Coming Soon Mode" : "Modo Pré-Lançamento (Inscrições em Breve)"}
+              </span>
+              {formData.em_breve && (
+                <span className="text-[11px] font-black text-amber-800 uppercase">
+                  • {isEn ? "ACTIVE" : "ATIVO"}
+                </span>
+              )}
+            </div>
+            <p className="text-sm font-black text-slate-900 m-0">
+              {isEn
+                ? "Publish camp page online before opening bookings (Dates & Prices TBD)"
+                : "Publicar página do campo online antes de abrir inscrições (Datas e Preços por definir)"}
+            </p>
+            <p className="text-xs text-slate-600 m-0 leading-relaxed">
+              {isEn
+                ? "Your camp will appear in search and Google so families can view details and save it to favorites, while the booking/external link button stays disabled until you turn this off."
+                : "O campo fica visível nas pesquisas e no Google para os pais conhecerem o programa e guardarem nos favoritos, mas o botão de inscrição/link externo fica bloqueado ('Inscrições em Breve') até desativar esta opção."}
+            </p>
+          </div>
+          <input
+            type="checkbox"
+            checked={formData.em_breve}
+            onChange={(e) =>
+              setFormData({ ...formData, em_breve: e.target.checked })
+            }
+            className="w-7 h-7 accent-amber-600 shrink-0 cursor-pointer"
+          />
+        </label>
       </div>
 
       <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 md:p-10 mb-8 relative">
@@ -2491,8 +2528,8 @@ export default function EditarCampoParceiro({
               <h2 className="text-xl font-black text-slate-900 mb-4 flex items-center gap-2">
                 <span>📅</span>{" "}
                 {isEn
-                  ? "1. Operating Calendar *"
-                  : "1. Calendário de Funcionamento *"}
+                  ? "1. Operating Calendar"
+                  : "1. Calendário de Funcionamento"}
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
@@ -2619,11 +2656,16 @@ export default function EditarCampoParceiro({
                   <h2 className="text-xl font-black text-slate-900 mb-1 flex items-center gap-2">
                     <span>💶</span>{" "}
                     {isEn
-                      ? "2. Pricing & Packages *"
-                      : "2. Pacotes e Tabela de Preços *"}
+                      ? "2. Pricing & Packages"
+                      : "2. Pacotes e Tabela de Preços"}
+                    {!formData.em_breve && " *"}
                   </h2>
                   <p className="text-xs text-slate-500 m-0">
-                    {isEn
+                    {formData.em_breve
+                      ? isEn
+                        ? "Optional while 'Coming Soon / Preview Mode' is enabled."
+                        : "Opcional enquanto o modo 'Inscrições em Breve' estiver ativo."
+                      : isEn
                       ? "Manage your registration packages and pricing options (0€ allowed for free)."
                       : "Gira os seus pacotes de inscrição e opções de preço (pode definir 0€ para gratuito)."}
                   </p>

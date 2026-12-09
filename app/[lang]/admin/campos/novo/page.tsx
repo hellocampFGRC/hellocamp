@@ -64,7 +64,6 @@ async function otimizarImagemBrowser(
     return file;
   }
 
-  // Se já for WebP leve (< 350 KB), mantém intacto sem recomprimir
   if (file.type === "image/webp" && file.size <= 350 * 1024) {
     return file;
   }
@@ -79,7 +78,6 @@ async function otimizarImagemBrowser(
       let width = img.naturalWidth || img.width;
       let height = img.naturalHeight || img.height;
 
-      // Redimensiona proporcionalmente apenas se exceder Full HD (1920px)
       if (width > maxLado || height > maxLado) {
         if (width >= height) {
           height = Math.round((height * maxLado) / width);
@@ -137,9 +135,24 @@ async function otimizarImagemBrowser(
 
 const CATEGORIAS = [
   { id: "Desporto", pt: "Desporto", en: "Sports", icon: "⚽" },
-  { id: "Aventura & Natureza", pt: "Aventura & Natureza", en: "Adventure & Nature", icon: "🏕️" },
-  { id: "Tecnologia & Ciência", pt: "Tecnologia & Ciência", en: "Tech & Science", icon: "🤖" },
-  { id: "Artes & Criatividade", pt: "Artes & Criatividade", en: "Arts & Creativity", icon: "🎨" },
+  {
+    id: "Aventura & Natureza",
+    pt: "Aventura & Natureza",
+    en: "Adventure & Nature",
+    icon: "🏕️",
+  },
+  {
+    id: "Tecnologia & Ciência",
+    pt: "Tecnologia & Ciência",
+    en: "Tech & Science",
+    icon: "🤖",
+  },
+  {
+    id: "Artes & Criatividade",
+    pt: "Artes & Criatividade",
+    en: "Arts & Creativity",
+    icon: "🎨",
+  },
   { id: "Línguas", pt: "Línguas", en: "Languages", icon: "🗣️" },
 ];
 
@@ -159,10 +172,26 @@ const POLITICAS_CANCELAMENTO = [
 ];
 
 const DISTRITOS_PT = [
-  "Aveiro", "Beja", "Braga", "Bragança", "Castelo Branco", "Coimbra",
-  "Évora", "Faro", "Guarda", "Leiria", "Lisboa", "Portalegre",
-  "Porto", "Santarém", "Setúbal", "Viana do Castelo", "Vila Real", "Viseu",
-  "Ilha da Madeira", "Ilha de São Miguel (Açores)"
+  "Aveiro",
+  "Beja",
+  "Braga",
+  "Bragança",
+  "Castelo Branco",
+  "Coimbra",
+  "Évora",
+  "Faro",
+  "Guarda",
+  "Leiria",
+  "Lisboa",
+  "Portalegre",
+  "Porto",
+  "Santarém",
+  "Setúbal",
+  "Viana do Castelo",
+  "Vila Real",
+  "Viseu",
+  "Ilha da Madeira",
+  "Ilha de São Miguel (Açores)",
 ];
 
 const PAISES_POR_CONTINENTE = [
@@ -217,9 +246,7 @@ const PAISES_POR_CONTINENTE = [
   {
     continente_pt: "🌎 América do Norte",
     continente_en: "🌎 North America",
-    paises: [
-      { pt: "Estados Unidos", en: "United States" },
-    ],
+    paises: [{ pt: "Estados Unidos", en: "United States" }],
   },
   {
     continente_pt: "🌎 América do Sul",
@@ -274,7 +301,6 @@ export default function NovoCampoParceiro({
   const [saving, setSaving] = useState(false);
   const [statusText, setStatusText] = useState("");
 
-  // Perfil Base do Organizador (Lido da Base de Dados para herdar Comissão e Contrato Global)
   const [perfilParceiro, setPerfilParceiro] = useState<{
     taxa_comissao: number;
     base_comissao: string;
@@ -293,7 +319,6 @@ export default function NovoCampoParceiro({
     contrato_global_url: null,
   });
 
-  // Estados de Localização e Línguas
   const [pais, setPais] = useState(isEn ? "Reino Unido" : "Portugal");
   const [linguas, setLinguas] = useState({
     pt: !isEn,
@@ -302,21 +327,21 @@ export default function NovoCampoParceiro({
     fr: false,
     de: false,
   });
-  const [mapPreview, setMapPreview] = useState<{ lat: number; lon: number } | null>(null);
+  const [mapPreview, setMapPreview] = useState<{
+    lat: number;
+    lon: number;
+  } | null>(null);
   const [addressSuggestions, setAddressSuggestions] = useState<any[]>([]);
 
-  // Dropdowns Customizados
   const [isCatDropdownOpen, setIsCatDropdownOpen] = useState(false);
   const [isPolDropdownOpen, setIsPolDropdownOpen] = useState(false);
   const [isSegDropdownOpen, setIsSegDropdownOpen] = useState(false);
   const [isTraDropdownOpen, setIsTraDropdownOpen] = useState(false);
 
-  // Media (Fotos e PDFs)
   const [galeria, setGaleria] = useState<GaleriaItem[]>([]);
   const [documentos, setDocumentos] = useState<File[]>([]);
   const [novoDiaFechado, setNovoDiaFechado] = useState("");
 
-  // Estado Principal do Formulário
   const [formData, setFormData] = useState({
     nome: "",
     categoria: "Desporto",
@@ -325,6 +350,7 @@ export default function NovoCampoParceiro({
     idade_min: 6,
     idade_max: 16,
     vagas_totais: 30,
+    em_breve: false,
     politica_cancelamento: isEn
       ? POLITICAS_CANCELAMENTO[0].en
       : POLITICAS_CANCELAMENTO[0].pt,
@@ -367,7 +393,6 @@ export default function NovoCampoParceiro({
     },
   });
 
-  // Modais de Pacotes, Alojamento e Descontos
   const [isPacoteModalOpen, setIsPacoteModalOpen] = useState(false);
   const [novoPacote, setNovoPacote] = useState<Pacote>({
     id: "",
@@ -375,7 +400,11 @@ export default function NovoCampoParceiro({
     tipo: "semana",
     quantidade: 1,
     variantes: [
-      { nome: isEn ? "Base Price" : "Preço Base", preco: 150, taxa_comissao: null },
+      {
+        nome: isEn ? "Base Price" : "Preço Base",
+        preco: 150,
+        taxa_comissao: null,
+      },
     ],
   });
 
@@ -396,7 +425,6 @@ export default function NovoCampoParceiro({
     acumulavel: false,
   });
 
-  // Carregar Perfil do Parceiro ao iniciar
   useEffect(() => {
     const carregarPerfil = async () => {
       const {
@@ -423,7 +451,6 @@ export default function NovoCampoParceiro({
         camposExistentes?.find((c) => c.contrato_parceiro_url)
           ?.contrato_parceiro_url || null;
 
-      // Herdar país de um campo já existente do parceiro, se houver
       const paisExistente = camposExistentes?.find((c) => c.pais)?.pais;
       if (paisExistente) {
         const matchPais = PAISES.find(
@@ -489,7 +516,6 @@ export default function NovoCampoParceiro({
     carregarPerfil();
   }, [isEn]);
 
-  // Geocodificação da morada (OpenStreetMap Nominatim) para colocar o pino no Mapa Interativo
   const buscarNoMapaManual = async () => {
     if (!formData.local.trim()) return;
     try {
@@ -500,7 +526,9 @@ export default function NovoCampoParceiro({
         pais === "Portugal" && formData.Distrito ? formData.Distrito + ", " : ""
       }${paisConsulta}`;
       const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=4`
+        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
+          query
+        )}&limit=4`
       );
       const data = await res.json();
       if (Array.isArray(data) && data.length > 0) {
@@ -548,7 +576,6 @@ export default function NovoCampoParceiro({
     setIsCatDropdownOpen(false);
   };
 
-  // Calendário
   const toggleDiaSemana = (diaId: number) => {
     setFormData((prev) => {
       const atual = prev.calendario_funcionamento.dias_semana;
@@ -567,7 +594,9 @@ export default function NovoCampoParceiro({
 
   const adicionarDiaFechado = () => {
     if (!novoDiaFechado) return;
-    if (!formData.calendario_funcionamento.dias_fechados.includes(novoDiaFechado)) {
+    if (
+      !formData.calendario_funcionamento.dias_fechados.includes(novoDiaFechado)
+    ) {
       setFormData((prev) => ({
         ...prev,
         calendario_funcionamento: {
@@ -594,7 +623,6 @@ export default function NovoCampoParceiro({
     }));
   };
 
-  // Gestão de Pacotes e Preços
   const adicionarVariante = () => {
     setNovoPacote((prev) => ({
       ...prev,
@@ -667,7 +695,11 @@ export default function NovoCampoParceiro({
       tipo: "semana",
       quantidade: 1,
       variantes: [
-        { nome: isEn ? "Base Price" : "Preço Base", preco: 150, taxa_comissao: null },
+        {
+          nome: isEn ? "Base Price" : "Preço Base",
+          preco: 150,
+          taxa_comissao: null,
+        },
       ],
     });
     setIsPacoteModalOpen(false);
@@ -680,7 +712,6 @@ export default function NovoCampoParceiro({
     }));
   };
 
-  // Gestão de Alojamento Extra
   const guardarAlojamento = () => {
     if (!novoAlojamento.nome.trim()) return;
     const itemFinal: OpcaoAlojamento = {
@@ -708,7 +739,6 @@ export default function NovoCampoParceiro({
     }));
   };
 
-  // Gestão de Descontos
   const guardarDesconto = () => {
     if (!novoDesconto.nome.trim()) return;
     const itemFinal: Desconto = {
@@ -730,7 +760,6 @@ export default function NovoCampoParceiro({
     }));
   };
 
-  // Gestão de Fotos (Otimiza automaticamente no browser para WebP Full HD) e Documentos PDF
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return;
     const filesArray = Array.from(e.target.files);
@@ -774,7 +803,6 @@ export default function NovoCampoParceiro({
     setDocumentos((prev) => prev.filter((_, i) => i !== idx));
   };
 
-  // Perguntas Customizadas no Checkout
   const adicionarPergunta = (tipo: "texto" | "escolha") => {
     setFormData((prev) => ({
       ...prev,
@@ -805,7 +833,6 @@ export default function NovoCampoParceiro({
     }));
   };
 
-  // Navegação entre Passos com Validação Intuitiva
   const nextStep = () => {
     if (step === 1) {
       if (!formData.nome.trim() || !formData.local.trim()) {
@@ -818,12 +845,12 @@ export default function NovoCampoParceiro({
       }
       if (!mapPreview) buscarNoMapaManual();
     }
-    if (step === 2) {
+    if (step === 2 && !formData.em_breve) {
       if (formData.pacotes.length === 0) {
         alert(
           isEn
-            ? "Please add at least one Pricing Package in Step 2."
-            : "Por favor, crie pelo menos 1 Pacote de Preços no Passo 2."
+            ? "Please add at least one Pricing Package in Step 2 (or enable Coming Soon Mode)."
+            : "Por favor, crie pelo menos 1 Pacote de Preços no Passo 2 (ou ative o modo 'Inscrições em Breve')."
         );
         return;
       }
@@ -837,7 +864,6 @@ export default function NovoCampoParceiro({
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Tradução Bidirecional Segura (PT <-> EN)
   const traduzirTexto = async (texto: string, pair: "pt|en" | "en|pt") => {
     if (!texto || !texto.trim()) return "";
     try {
@@ -866,9 +892,12 @@ export default function NovoCampoParceiro({
     }
   };
 
-  // Gravar na Base de Dados
   const handleGravarCampo = async () => {
-    if (!formData.nome.trim() || !formData.local.trim() || !formData.descricao.trim()) {
+    if (
+      !formData.nome.trim() ||
+      !formData.local.trim() ||
+      !formData.descricao.trim()
+    ) {
       alert(
         isEn
           ? "Please fill in the name, location, and program description."
@@ -876,11 +905,11 @@ export default function NovoCampoParceiro({
       );
       return;
     }
-    if (formData.pacotes.length === 0) {
+    if (!formData.em_breve && formData.pacotes.length === 0) {
       alert(
         isEn
-          ? "Create at least 1 pricing package in Step 2."
-          : "Crie pelo menos 1 pacote de preços no Passo 2."
+          ? "Create at least 1 pricing package in Step 2 (or enable Coming Soon Mode)."
+          : "Crie pelo menos 1 pacote de preços no Passo 2 (ou ative o modo 'Inscrições em Breve')."
       );
       return;
     }
@@ -912,7 +941,6 @@ export default function NovoCampoParceiro({
         );
       }
 
-      // 1. Upload de Fotografias (Otimizadas Full HD WebP + Cache 1 ano)
       const uploadedUrls: string[] = [];
       let capaUrl = "";
 
@@ -956,7 +984,6 @@ export default function NovoCampoParceiro({
         capaUrl = uploadedUrls.shift()!;
       }
 
-      // 2. Upload de Brochuras / Programas PDF
       const programasDocsFinais: { nome: string; url: string }[] = [];
       for (const doc of documentos) {
         const cleanDocName = doc.name.replace(/[^a-zA-Z0-9._-]/g, "_");
@@ -977,17 +1004,21 @@ export default function NovoCampoParceiro({
         programasDocsFinais.push({ nome: doc.name, url: publicUrl });
       }
 
-      // 3. Garantir coordenadas geográficas se ainda não tiverem sido obtidas
       let coordsFinais = mapPreview;
       if (!coordsFinais && formData.local.trim()) {
         try {
           const q = `${formData.local}, ${pais}`;
           const r = await fetch(
-            `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=1`
+            `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
+              q
+            )}&limit=1`
           );
           const d = await r.json();
           if (Array.isArray(d) && d.length > 0) {
-            coordsFinais = { lat: parseFloat(d[0].lat), lon: parseFloat(d[0].lon) };
+            coordsFinais = {
+              lat: parseFloat(d[0].lat),
+              lon: parseFloat(d[0].lon),
+            };
           }
         } catch {}
       }
@@ -1005,7 +1036,6 @@ export default function NovoCampoParceiro({
       const linguasPt = getLinguasString("pt");
       const linguasEn = getLinguasString("en");
 
-      // Política de cancelamento bilingue
       const polPadrao = POLITICAS_CANCELAMENTO.find(
         (p) =>
           p.pt === formData.politica_cancelamento ||
@@ -1015,7 +1045,6 @@ export default function NovoCampoParceiro({
         ? { pt: polPadrao.pt, en: polPadrao.en }
         : await gerarParBilingue(formData.politica_cancelamento);
 
-      // Todas as colunas textuais traduzidas bidirecionalmente
       const [
         nomePar,
         localPar,
@@ -1042,7 +1071,6 @@ export default function NovoCampoParceiro({
           : "A formatar pacotes de preços e perguntas..."
       );
 
-      // 4. Traduzir Perguntas e Opções Múltiplas
       const perguntasLimpas = formData.perguntasUI.filter(
         (p) => p.titulo.trim() !== ""
       );
@@ -1071,7 +1099,6 @@ export default function NovoCampoParceiro({
         }
       }
 
-      // 5. Traduzir Pacotes e Variantes de Preço
       const pacotesFormatados = await Promise.all(
         formData.pacotes.map(async (pac) => {
           const tituloPar = await gerarParBilingue(pac.titulo);
@@ -1090,7 +1117,6 @@ export default function NovoCampoParceiro({
         })
       );
 
-      // 6. Traduzir Alojamento e Descontos
       const alojamentosFormatados = await Promise.all(
         formData.opcoes_alojamento.map(async (aloj) => {
           const nomeParAloj = await gerarParBilingue(aloj.nome);
@@ -1105,9 +1131,9 @@ export default function NovoCampoParceiro({
         })
       );
 
-      // 7. Calcular Preço Mínimo (suporta 0€) e Regras de Comissão
-      const todosPrecos = pacotesFormatados
-        .flatMap((p) => p.variantes.map((v) => Math.max(0, Number(v.preco) || 0)));
+      const todosPrecos = pacotesFormatados.flatMap((p) =>
+        p.variantes.map((v) => Math.max(0, Number(v.preco) || 0))
+      );
       const precoMinimo = todosPrecos.length > 0 ? Math.min(...todosPrecos) : 0;
 
       const isPersonalizado =
@@ -1150,6 +1176,7 @@ export default function NovoCampoParceiro({
         idade_en: `${formData.idade_min} to ${formData.idade_max} years`,
         preco: precoMinimo,
         vagas_totais: formData.vagas_totais,
+        em_breve: formData.em_breve,
         categoria: formData.categoria,
         categoria_en: categoriaEn,
         politica_cancelamento: politicaPar.pt,
@@ -1231,7 +1258,6 @@ export default function NovoCampoParceiro({
 
   return (
     <div className="max-w-5xl mx-auto font-sans pb-20">
-      {/* TOP LINK & HEADER */}
       <div className="mb-8">
         <Link
           href={`/${lang}/admin/campos`}
@@ -1243,7 +1269,6 @@ export default function NovoCampoParceiro({
           {isEn ? "Create New Camp" : "Configurar Novo Campo"}
         </h1>
 
-        {/* BARRA DE PROGRESSO CLICÁVEL */}
         <div className="flex items-center gap-3 mt-6">
           {[1, 2, 3].map((num) => (
             <button
@@ -1281,10 +1306,51 @@ export default function NovoCampoParceiro({
         </div>
       </div>
 
+      {/* CARTÃO DE MODO PRÉ-LANÇAMENTO / INSCRIÇÕES EM BREVE */}
+      <div
+        className={`mb-6 rounded-2xl border-2 p-5 transition-all ${
+          formData.em_breve
+            ? "bg-amber-50 border-amber-400"
+            : "bg-white border-slate-200"
+        }`}
+      >
+        <label className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer m-0">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="bg-amber-500 text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-md">
+                {isEn
+                  ? "Pre-Launch / Coming Soon Mode"
+                  : "Modo Pré-Lançamento (Inscrições em Breve)"}
+              </span>
+              {formData.em_breve && (
+                <span className="text-[11px] font-black text-amber-800 uppercase">
+                  • {isEn ? "ACTIVE" : "ATIVO"}
+                </span>
+              )}
+            </div>
+            <p className="text-sm font-black text-slate-900 m-0">
+              {isEn
+                ? "Publish camp page online before opening bookings (Dates & Prices TBD)"
+                : "Publicar página do campo online antes de abrir inscrições (Datas e Preços por definir)"}
+            </p>
+            <p className="text-xs text-slate-600 m-0 leading-relaxed">
+              {isEn
+                ? "Your camp will appear in search and Google so families can view details and save it to favorites, while the booking/external link button stays disabled until you turn this off."
+                : "O campo fica visível nas pesquisas e no Google para os pais conhecerem o programa e guardarem nos favoritos, mas o botão de inscrição/link externo fica bloqueado ('Inscrições em Breve') até desativar esta opção."}
+            </p>
+          </div>
+          <input
+            type="checkbox"
+            checked={formData.em_breve}
+            onChange={(e) =>
+              setFormData({ ...formData, em_breve: e.target.checked })
+            }
+            className="w-7 h-7 accent-amber-600 shrink-0 cursor-pointer"
+          />
+        </label>
+      </div>
+
       <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 md:p-10 mb-8 relative">
-        {/* ========================================== */}
-        {/* PASSO 1: DADOS BÁSICOS, LOCAL E MAPA */}
-        {/* ========================================== */}
         {step === 1 && (
           <div className="space-y-8">
             <h2 className="text-xl font-black text-slate-900 m-0 flex items-center gap-2">
@@ -1313,7 +1379,6 @@ export default function NovoCampoParceiro({
                 />
               </div>
 
-              {/* CATEGORIA */}
               <div className="relative">
                 <label className="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2">
                   {isEn ? "Main Category *" : "Categoria Temática *"}
@@ -1347,7 +1412,6 @@ export default function NovoCampoParceiro({
                 )}
               </div>
 
-              {/* POLÍTICA DE CANCELAMENTO */}
               <div className="relative">
                 <label className="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2">
                   {isEn ? "Cancellation Policy" : "Política de Cancelamento"}
@@ -1391,7 +1455,6 @@ export default function NovoCampoParceiro({
                 )}
               </div>
 
-              {/* IDADES E LOTAÇÃO */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2">
@@ -1451,7 +1514,6 @@ export default function NovoCampoParceiro({
                 />
               </div>
 
-              {/* LÍNGUAS FALADAS */}
               <div className="md:col-span-2">
                 <label className="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2">
                   {isEn
@@ -1484,7 +1546,6 @@ export default function NovoCampoParceiro({
                 </div>
               </div>
 
-              {/* LOCALIZAÇÃO COMPLETA (PAÍS POR CONTINENTE, DISTRITO E MORADA COM GEOCODING) */}
               <div className="md:col-span-2 border-t border-slate-100 pt-8 mt-2">
                 <h3 className="text-base font-black text-slate-900 m-0 mb-4">
                   📍 {isEn ? "Location & Interactive Map" : "Localização e Mapa"}
@@ -1629,18 +1690,14 @@ export default function NovoCampoParceiro({
           </div>
         )}
 
-        {/* ========================================== */}
-        {/* PASSO 2: PREÇOS, ALOJAMENTO EXTRA & SUPLEMENTOS */}
-        {/* ========================================== */}
         {step === 2 && (
           <div className="space-y-10">
-            {/* 1. CALENDÁRIO */}
             <div>
               <h2 className="text-xl font-black text-slate-900 mb-1 flex items-center gap-2">
                 <span>📅</span>{" "}
                 {isEn
-                  ? "1. Operating Calendar *"
-                  : "1. Calendário de Funcionamento *"}
+                  ? "1. Operating Calendar"
+                  : "1. Calendário de Funcionamento"}
               </h2>
               <p className="text-xs text-slate-500 mb-6">
                 {isEn
@@ -1717,7 +1774,6 @@ export default function NovoCampoParceiro({
                 </div>
               </div>
 
-              {/* DIAS DE ENCERRAMENTO (EXCEÇÕES) */}
               <div className="bg-amber-50 border border-amber-200 p-4 rounded-xl">
                 <label className="block text-[10px] font-black text-amber-800 uppercase tracking-widest mb-1">
                   {isEn
@@ -1774,18 +1830,22 @@ export default function NovoCampoParceiro({
               </div>
             </div>
 
-            {/* 2. PACOTES E PREÇOS DE INSCRIÇÃO */}
             <div className="pt-8 border-t border-slate-100">
               <div className="flex justify-between items-start mb-6 gap-4">
                 <div>
                   <h2 className="text-xl font-black text-slate-900 mb-1 flex items-center gap-2">
                     <span>💶</span>{" "}
                     {isEn
-                      ? "2. Pricing & Packages *"
-                      : "2. Pacotes e Tabela de Preços *"}
+                      ? "2. Pricing & Packages"
+                      : "2. Pacotes e Tabela de Preços"}
+                    {!formData.em_breve && " *"}
                   </h2>
                   <p className="text-xs text-slate-500 max-w-md m-0">
-                    {isEn
+                    {formData.em_breve
+                      ? isEn
+                        ? "Optional while 'Coming Soon / Preview Mode' is enabled."
+                        : "Opcional enquanto o modo 'Inscrições em Breve' estiver ativo."
+                      : isEn
                       ? "Create your pricing packages (e.g., 1 Week, 2 Weeks, Single Day) and add price options (0€ allowed for free)."
                       : "Crie os seus pacotes de inscrição (ex: 1 Semana, Quinzena, Dia Avulso) e defina os preços (pode definir 0€ para gratuito)."}
                   </p>
@@ -1818,7 +1878,11 @@ export default function NovoCampoParceiro({
                 <div className="text-center p-8 bg-[#167524]/5 border border-[#167524]/20 rounded-2xl">
                   <span className="text-3xl block mb-2 opacity-50">🏷️</span>
                   <p className="text-xs font-bold text-[#167524] m-0">
-                    {isEn
+                    {formData.em_breve
+                      ? isEn
+                        ? "No prices added yet — your camp will display 'Registrations Opening Soon'."
+                        : "Sem preços definidos — o campo será apresentado com o selo 'Inscrições em Breve'."
+                      : isEn
                       ? "No pricing packages added yet. Click '+ Add Pricing Package' to set your prices."
                       : "Ainda não definiu nenhum pacote de preços. Clique em '+ Adicionar Preço / Pacote'."}
                   </p>
@@ -1894,7 +1958,6 @@ export default function NovoCampoParceiro({
               )}
             </div>
 
-            {/* 3. OPÇÕES DE ALOJAMENTO EXTRA */}
             <div className="pt-8 border-t border-slate-100">
               <div className="flex justify-between items-start mb-6 gap-4">
                 <div>
@@ -1931,8 +1994,8 @@ export default function NovoCampoParceiro({
               {formData.opcoes_alojamento.length === 0 ? (
                 <div className="p-5 bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-center text-xs font-bold text-slate-400">
                   {isEn
-                    ? "No extra accommodation options configured (applicable to day camps or programs with accommodation already included)."
-                    : "Sem opções de alojamento extra configuradas (aplicável a campos diurnos ou programas com alojamento já incluído no preço)."}
+                    ? "No extra accommodation options configured."
+                    : "Sem opções de alojamento extra configuradas."}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1961,7 +2024,8 @@ export default function NovoCampoParceiro({
                               : "fixo"}
                           </span>
                           <span className="text-[9px] font-black uppercase tracking-widest bg-blue-100 text-[#0E3A68] px-2 py-0.5 rounded">
-                            {isEn ? "Commission:" : "Comissão:"} {aloj.taxa_comissao}%
+                            {isEn ? "Commission:" : "Comissão:"}{" "}
+                            {aloj.taxa_comissao}%
                           </span>
                         </div>
                       </div>
@@ -1990,7 +2054,6 @@ export default function NovoCampoParceiro({
               )}
             </div>
 
-            {/* 4. SUPLEMENTOS ADICIONAIS */}
             <div className="pt-8 border-t border-slate-100">
               <h2 className="text-xl font-black text-slate-900 mb-1 flex items-center gap-2">
                 <span>🚌</span>{" "}
@@ -1998,16 +2061,13 @@ export default function NovoCampoParceiro({
                   ? "4. Optional Supplements & Fees"
                   : "4. Suplementos Opcionais e Taxas (Seguro, Transporte e Inscrição)"}
               </h2>
-              <p className="text-xs text-slate-500 mb-6">
-                {isEn
-                  ? "Set optional insurance, transport/transfer prices, and registration fees (leave 0€ if already included)."
-                  : "Configure suplementos opcionais de seguro, transporte/transfer e taxas de inscrição (deixe 0€ se já estiver incluído)."}
-              </p>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-6">
                 <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 relative">
                   <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">
-                    {isEn ? "Extra Insurance Price (€)" : "Preço do Seguro Opcional (€)"}
+                    {isEn
+                      ? "Extra Insurance Price (€)"
+                      : "Preço do Seguro Opcional (€)"}
                   </label>
                   <input
                     type="number"
@@ -2044,7 +2104,10 @@ export default function NovoCampoParceiro({
                     <div className="absolute top-[calc(100%-12px)] left-5 right-5 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden">
                       <div
                         onClick={() => {
-                          setFormData({ ...formData, tipo_extra_seguro: "fixo" });
+                          setFormData({
+                            ...formData,
+                            tipo_extra_seguro: "fixo",
+                          });
                           setIsSegDropdownOpen(false);
                         }}
                         className="p-3.5 hover:bg-[#167524]/5 text-sm font-bold text-slate-700 cursor-pointer"
@@ -2184,7 +2247,6 @@ export default function NovoCampoParceiro({
               </div>
             </div>
 
-            {/* 5. REGRAS DE DESCONTO */}
             <div className="pt-8 border-t border-slate-100">
               <div className="flex justify-between items-start mb-6">
                 <div>
@@ -2194,11 +2256,6 @@ export default function NovoCampoParceiro({
                       ? "5. Automatic Discounts (Siblings / Extra Weeks)"
                       : "5. Descontos (Irmãos / Semanas Extra)"}
                   </h2>
-                  <p className="text-xs text-slate-500 m-0">
-                    {isEn
-                      ? "Create automatic discounts for siblings or multi-week bookings."
-                      : "Crie regras de desconto automáticas para irmãos ou reservas de várias semanas."}
-                  </p>
                 </div>
                 <button
                   type="button"
@@ -2250,9 +2307,6 @@ export default function NovoCampoParceiro({
           </div>
         )}
 
-        {/* ========================================== */}
-        {/* PASSO 3: DESCRIÇÃO, LOGÍSTICA, FOTOS, PDFs E PERGUNTAS */}
-        {/* ========================================== */}
         {step === 3 && (
           <div className="space-y-10">
             <div>
@@ -2284,7 +2338,6 @@ export default function NovoCampoParceiro({
                 />
               </div>
 
-              {/* INFORMAÇÕES LOGÍSTICAS */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50/70 p-5 rounded-2xl border border-slate-200 mt-6">
                 <div className="sm:col-span-2 mb-1">
                   <p className="text-xs font-black uppercase tracking-widest text-slate-400 m-0">
@@ -2371,7 +2424,6 @@ export default function NovoCampoParceiro({
                 />
               </div>
 
-              {/* GALERIA DE FOTOS */}
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 mt-6">
                 <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
                   <div>
@@ -2450,7 +2502,6 @@ export default function NovoCampoParceiro({
                 )}
               </div>
 
-              {/* UPLOAD DE BROCHURAS / PROGRAMA EM PDF */}
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 mt-6">
                 <div className="flex justify-between items-center mb-4">
                   <div>
@@ -2502,7 +2553,6 @@ export default function NovoCampoParceiro({
               </div>
             </div>
 
-            {/* 2. PERGUNTAS PERSONALIZADAS DE INSCRIÇÃO */}
             <div className="pt-8 border-t border-slate-100">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
                 <div>
@@ -2512,11 +2562,6 @@ export default function NovoCampoParceiro({
                       ? "2. Custom Registration Questions"
                       : "2. Opções e Perguntas de Inscrição"}
                   </h2>
-                  <p className="text-xs text-slate-500 m-0">
-                    {isEn
-                      ? "Health data, allergies, and emergency contacts are already requested automatically."
-                      : "Os dados médicos, alergias e contactos de emergência já são recolhidos automaticamente. Adicione perguntas extra se precisar."}
-                  </p>
                 </div>
                 <div className="flex gap-2">
                   <button
@@ -2555,21 +2600,6 @@ export default function NovoCampoParceiro({
                     </button>
 
                     <div className="pr-10 mb-4">
-                      <span
-                        className={`inline-block px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-widest mb-3 ${
-                          p.tipo === "escolha"
-                            ? "bg-emerald-100 text-emerald-800"
-                            : "bg-slate-100 text-slate-600"
-                        }`}
-                      >
-                        {p.tipo === "escolha"
-                          ? isEn
-                            ? "▼ Multiple Choice (Selected by Parent)"
-                            : "▼ Escolha Múltipla (Selecionada pelo Pai)"
-                          : isEn
-                          ? "📝 Open Question (Answered at Checkout)"
-                          : "📝 Pergunta Aberta (Respondida no Checkout)"}
-                      </span>
                       <input
                         type="text"
                         placeholder={
@@ -2591,11 +2621,6 @@ export default function NovoCampoParceiro({
 
                     {p.tipo === "escolha" && (
                       <div className="bg-white p-4 rounded-xl border border-emerald-100">
-                        <label className="block text-[10px] font-black text-emerald-700 uppercase tracking-widest mb-1.5">
-                          {isEn
-                            ? "Available Options (Comma-separated)"
-                            : "Opções Disponíveis (Separadas por vírgula)"}
-                        </label>
                         <input
                           type="text"
                           placeholder={
@@ -2619,7 +2644,6 @@ export default function NovoCampoParceiro({
         )}
       </div>
 
-      {/* BOTÕES DE NAVEGAÇÃO ENTRE PASSOS */}
       <div className="flex justify-between items-center px-2">
         {step > 1 ? (
           <button
@@ -2701,9 +2725,7 @@ export default function NovoCampoParceiro({
                   </button>
                   <button
                     type="button"
-                    onClick={() =>
-                      setNovoPacote({ ...novoPacote, tipo: "dia" })
-                    }
+                    onClick={() => setNovoPacote({ ...novoPacote, tipo: "dia" })}
                     className={`flex-1 py-3 rounded-lg text-xs font-black cursor-pointer transition-all ${
                       novoPacote.tipo === "dia"
                         ? "bg-white text-[#167524] shadow-sm"
@@ -2725,7 +2747,9 @@ export default function NovoCampoParceiro({
                   <input
                     type="text"
                     placeholder={
-                      isEn ? 'e.g., "1 Week Summer Camp"' : 'Ex: "Semana de Férias"'
+                      isEn
+                        ? 'e.g., "1 Week Summer Camp"'
+                        : 'Ex: "Semana de Férias"'
                     }
                     value={novoPacote.titulo}
                     onChange={(e) =>
@@ -2768,11 +2792,6 @@ export default function NovoCampoParceiro({
                     + {isEn ? "Add Price Option" : "Adicionar Opção de Preço"}
                   </button>
                 </div>
-                <p className="text-[11px] text-slate-500 mb-4 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100">
-                  {isEn
-                    ? "If you have a single price for this package, keep 'Base Price'. If you have different prices (e.g., Full Day vs Morning Only), add multiple price options."
-                    : "Se tiver apenas 1 preço para este pacote, mantenha 'Preço Base'. Se tiver diferentes modalidades de preço (ex: Dia Inteiro vs Só Manhã, ou Com Almoço vs Sem Almoço), adicione mais opções."}
-                </p>
 
                 <div className="flex flex-col gap-3">
                   {novoPacote.variantes.map((v, i) => (
@@ -2982,13 +3001,17 @@ export default function NovoCampoParceiro({
                   }
                   className="w-full p-3.5 border border-slate-200 rounded-xl text-sm font-bold outline-none bg-white"
                   placeholder={
-                    isEn ? "e.g., Sibling Discount (10%)" : "Ex: Desconto Irmãos (10%)"
+                    isEn
+                      ? "e.g., Sibling Discount (10%)"
+                      : "Ex: Desconto Irmãos (10%)"
                   }
                 />
               </div>
               <div>
                 <label className="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2">
-                  {isEn ? "Discount Percentage (%)" : "Percentagem de Desconto (%)"}
+                  {isEn
+                    ? "Discount Percentage (%)"
+                    : "Percentagem de Desconto (%)"}
                 </label>
                 <input
                   type="number"
