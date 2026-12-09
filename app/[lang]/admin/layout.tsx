@@ -87,6 +87,7 @@ export default function AdminPartnerLayout({
   const [userRole, setUserRole] = useState<string>("organizador");
   const [statusContrato, setStatusContrato] = useState<string>("Pendente");
   const [unreadCount, setUnreadCount] = useState<number>(0);
+  const [pendingExternalCount, setPendingExternalCount] = useState<number>(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const isAutarquia = userRole === "autarquia";
@@ -104,25 +105,33 @@ export default function AdminPartnerLayout({
       const uid = session.user.id;
       setUserId(uid);
 
-      const [{ data: perfil }, { count }, { data: camposParceiro }] =
-        await Promise.all([
-          supabase
-            .from("perfis")
-            .select(
-              "role, empresa_nome, nome_empresa, nome, nome_completo, status_contrato, morada_sede, email, email_publico, is_superadmin"
-            )
-            .eq("id", uid)
-            .maybeSingle(),
-          supabase
-            .from("mensagens")
-            .select("*", { count: "exact", head: true })
-            .eq("receiver_id", uid)
-            .eq("lida", false),
-          supabase
-            .from("campos")
-            .select('pais, pais_en, local, "Distrito"')
-            .eq("organizador_id", uid),
-        ]);
+      const [
+        { data: perfil },
+        { count },
+        { data: camposParceiro },
+        { data: reservasParceiro },
+      ] = await Promise.all([
+        supabase
+          .from("perfis")
+          .select(
+            "role, empresa_nome, nome_empresa, nome, nome_completo, status_contrato, morada_sede, email, email_publico, modalidade_reserva, is_superadmin"
+          )
+          .eq("id", uid)
+          .maybeSingle(),
+        supabase
+          .from("mensagens")
+          .select("*", { count: "exact", head: true })
+          .eq("receiver_id", uid)
+          .eq("lida", false),
+        supabase
+          .from("campos")
+          .select('pais, pais_en, local, "Distrito", modalidade_reserva')
+          .eq("organizador_id", uid),
+        supabase
+          .from("reservas")
+          .select("origem, status, metodo_pagamento, status_lead_externo")
+          .eq("organizador_id", uid),
+      ]);
 
       // Deteção automática de idioma (PT ou EN) e sincronização da rota
       // SuperAdmin fica livre para testar /pt/admin e /en/admin manualmente
@@ -149,6 +158,18 @@ export default function AdminPartnerLayout({
         );
         setStatusContrato(perfil.status_contrato || "Pendente");
       }
+
+      // Contar cliques de link externo ainda por confirmar pelo parceiro
+      const pendentesExt = (reservasParceiro || []).filter((r: any) => {
+        const isExt =
+          r.origem === "link_externo" ||
+          String(r.status || "").toLowerCase().includes("lead") ||
+          String(r.metodo_pagamento || "").toLowerCase().includes("externo");
+        const st = r.status_lead_externo || "pendente_confirmacao";
+        return isExt && st === "pendente_confirmacao";
+      }).length;
+
+      setPendingExternalCount(pendentesExt);
       setUnreadCount(count || 0);
     };
 
@@ -160,7 +181,12 @@ export default function AdminPartnerLayout({
     router.push(`/${activeLang}/login`);
   };
 
-  const navLinks = [
+  const navLinks: {
+    href: string;
+    label: string;
+    icon: string;
+    badge?: number | null;
+  }[] = [
     {
       href: `/${activeLang}/admin/dashboard`,
       label: isEn ? "Dashboard" : "Painel Geral",
@@ -188,6 +214,12 @@ export default function AdminPartnerLayout({
             href: `/${activeLang}/admin/reservas`,
             label: isEn ? "Bookings & Kids" : "Inscrições & Fichas",
             icon: "📋",
+          },
+          {
+            href: `/${activeLang}/admin/link-externo`,
+            label: isEn ? "External Link & Leads" : "Link Externo & Leads",
+            icon: "🔗",
+            badge: pendingExternalCount > 0 ? pendingExternalCount : null,
           },
         ]
       : []),
