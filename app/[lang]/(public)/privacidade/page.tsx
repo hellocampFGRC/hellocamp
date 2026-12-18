@@ -1,5 +1,24 @@
+import type { Metadata } from "next";
+import { buildMetadata } from "@/lib/seo";
 import Link from "next/link";
 import React from "react";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ lang: string }>;
+}): Promise<Metadata> {
+  const { lang } = await params;
+  const isEn = lang === "en";
+  return buildMetadata({
+    lang,
+    path: "/privacidade",
+    title: isEn ? "Privacy Policy" : "Política de Privacidade",
+    description: isEn
+      ? "How HelloCamp collects, protects and processes personal data of parents, partners and minors, and your GDPR rights."
+      : "Como a HelloCamp recolhe, protege e trata os dados pessoais de pais, parceiros e menores, e os seus direitos ao abrigo do RGPD.",
+  });
+}
 
 export default async function Privacidade({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;

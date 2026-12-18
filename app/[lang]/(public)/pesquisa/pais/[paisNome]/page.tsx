@@ -4,6 +4,7 @@ import { getCampoUrl } from "@/lib/campoSlug";
 import Link from "next/link";
 import BotaoFavorito from "../../../../(public)/components/BotaoFavorito";
 import { unstable_cache } from "next/cache";
+import { buildMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -110,25 +111,21 @@ export async function generateMetadata({
     ? pais?.nome_en || info.en
     : pais?.nome || info.pt;
 
-  const title = isEn
-    ? pais?.seo_titulo_en ||
-      `Summer & Holiday Camps in ${nomeFinalApresentar} | HelloCamp`
-    : pais?.seo_titulo ||
-      `Campos de Férias em ${nomeFinalApresentar} | Verão, Línguas e Aventura | HelloCamp`;
-
-  const description = isEn
-    ? pais?.seo_descricao_en ||
-      `Discover and book verified summer camps, residential youth programs, language courses, and adventure camps in ${nomeFinalApresentar}.`
-    : pais?.seo_descricao ||
-      `Descubra e reserve os melhores campos de férias em ${nomeFinalApresentar}. Programas residenciais e diurnos de verão, línguas, surf, desporto e aventura para crianças e jovens.`;
-
-  const canonicalUrl = `https://www.hellocamp.pt/${lang}/pesquisa/pais/${encodeURIComponent(
-    info.pt
-  )}`;
-
-  return {
-    title,
-    description,
+  // seo_titulo/seo_descricao da BD podem ser longos ou já trazer a marca:
+  // buildMetadata trunca para <=60/<=160 e remove "HelloCamp" duplicado.
+  return buildMetadata({
+    lang,
+    // A rota resolve pelo nome PT nas duas línguas.
+    path: `/pesquisa/pais/${info.pt}`,
+    title:
+      (isEn ? pais?.seo_titulo_en : pais?.seo_titulo) ||
+      (isEn
+        ? `Holiday Camps in ${nomeFinalApresentar}`
+        : `Campos de Férias em ${nomeFinalApresentar}`),
+    description: isEn ? pais?.seo_descricao_en : pais?.seo_descricao,
+    descriptionFallback: isEn
+      ? `Discover and book verified holiday camps, language courses and adventure programs in ${nomeFinalApresentar} on HelloCamp.`
+      : `Descubra e reserve campos de férias verificados, línguas, surf e aventura em ${nomeFinalApresentar} na HelloCamp.`,
     keywords: isEn
       ? [
           `holiday camps in ${nomeFinalApresentar}`,
@@ -144,48 +141,9 @@ export async function generateMetadata({
           `campos de férias residenciais ${nomeFinalApresentar}`,
           `atividades de férias para jovens ${nomeFinalApresentar}`,
         ],
-    alternates: {
-      canonical: canonicalUrl,
-      languages: {
-        "pt-PT": `https://www.hellocamp.pt/pt/pesquisa/pais/${encodeURIComponent(
-          info.pt
-        )}`,
-        "en-US": `https://www.hellocamp.pt/en/pesquisa/pais/${encodeURIComponent(
-          info.pt
-        )}`,
-        "x-default": `https://www.hellocamp.pt/pt/pesquisa/pais/${encodeURIComponent(
-          info.pt
-        )}`,
-      },
-    },
-    openGraph: {
-      title,
-      description,
-      url: canonicalUrl,
-      siteName: "HelloCamp",
-      type: "website",
-      locale: isEn ? "en_US" : "pt_PT",
-      images: [
-        {
-          url: "https://www.hellocamp.pt/og-image.jpg",
-          width: 1200,
-          height: 630,
-          alt: title,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: ["https://www.hellocamp.pt/og-image.jpg"],
-    },
-  };
+  });
 }
 
-// ==========================================
-// 2. COMPONENTE PRINCIPAL
-// ==========================================
 export default async function PesquisaPorPais({
   params,
   searchParams,

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { getCampoUrl } from "@/lib/campoSlug";
 import BotaoFavorito from "../components/BotaoFavorito";
+import { precoDoCampo, isCampoSoAdultos, textoIdades, temAvaliacoes } from "@/lib/preco";
 
 const normalize = (str: string) =>
   (str || "")
@@ -224,33 +225,14 @@ function PesquisaConteudo({ lang }: { lang: string }) {
     { value: "preco_desc", label: isEn ? "Price: High to Low" : "Preço: Mais Alto" },
   ];
 
-  const obterPrecoMinimo = (campo: any) => {
-    let p = Number(campo.preco) || 0;
-    let pacotesArray = [];
-    if (typeof campo.pacotes === "string") {
-      try {
-        pacotesArray = JSON.parse(campo.pacotes);
-      } catch {
-        pacotesArray = [];
-      }
-    } else if (Array.isArray(campo.pacotes)) {
-      pacotesArray = campo.pacotes;
-    }
-    if (!p && pacotesArray.length > 0) {
-      const precos = pacotesArray
-        .flatMap((pac: any) =>
-          Array.isArray(pac.variantes)
-            ? pac.variantes.map((v: any) => Number(v.preco) || 0)
-            : []
-        )
-        .filter((val: number) => val > 0);
-      if (precos.length > 0) p = Math.min(...precos);
-    }
-    return p;
-  };
+  const obterPrecoMinimo = (campo: any) => precoDoCampo(campo, isEn).preco;
+
+  const filtroIdadeAdulta =
+    !!idade && parseInt(idade.match(/(\d+)/)?.[1] || "0", 10) >= 18;
 
   const resultados = todosCampos
     .filter((c: any) => {
+      if (!filtroIdadeAdulta && isCampoSoAdultos(c)) return false;
       if (q) {
         const qNorm = normalize(q);
         const texto = normalize(
@@ -598,7 +580,9 @@ function PesquisaConteudo({ lang }: { lang: string }) {
                   isEn && campo.local_en
                     ? campo.local_en
                     : campo.Distrito || campo.local || campo.pais || campo.Pais || "Portugal";
-                const preco = obterPrecoMinimo(campo);
+                const precoInfo = precoDoCampo(campo, isEn);
+                const preco = precoInfo.preco;
+                const idadesCampo = textoIdades(campo, isEn);
                 const imgUrl =
                   campo.imagem && campo.imagem.startsWith("http")
                     ? campo.imagem
@@ -636,9 +620,13 @@ function PesquisaConteudo({ lang }: { lang: string }) {
                     <div className="flex flex-col p-5 md:p-6 flex-1 pointer-events-none">
                       <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest mb-2 truncate">
                         <span className="truncate">📍 {local}</span>
-                        {campo.idade && (
-                          <span className="shrink-0">
-                            • 👶 {isEn && campo.idade_en ? campo.idade_en : campo.idade}
+                        {idadesCampo && (
+                          <span className="shrink-0">• 👶 {idadesCampo}</span>
+                        )}
+                        {temAvaliacoes(campo) && (
+                          <span className="shrink-0 text-amber-600">
+                            • ★ {Number(campo.rating_score).toFixed(1)} (
+                            {Number(campo.total_reviews)})
                           </span>
                         )}
                       </div>
@@ -654,7 +642,7 @@ function PesquisaConteudo({ lang }: { lang: string }) {
                           </span>
                           <span className="text-2xl font-black text-[#2563EB]">
                             {preco > 0
-                              ? `${preco}€`
+                              ? precoInfo.texto
                               : isEn
                               ? "On Request"
                               : "Sob Consulta"}

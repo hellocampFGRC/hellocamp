@@ -1,4 +1,24 @@
+import type { Metadata } from "next";
+import { buildMetadata } from "@/lib/seo";
 import Link from "next/link";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ lang: string }>;
+}): Promise<Metadata> {
+  const { lang } = await params;
+  const isEn = lang === "en";
+  return buildMetadata({
+    lang,
+    path: "/sucesso",
+    title: isEn ? "Booking Confirmed" : "Reserva Confirmada",
+    description: isEn
+      ? "Your holiday camp booking has been confirmed on HelloCamp."
+      : "A sua reserva de campo de férias foi confirmada na HelloCamp.",
+    indexable: false,
+  });
+}
 
 export default async function SucessoPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
