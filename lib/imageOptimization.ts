@@ -2,11 +2,19 @@
 // Redimensiona, corrige orientação EXIF (createImageBitmap imageOrientation)
 // e converte para WebP (fallback JPEG). PNG mantém transparência via WebP;
 // SVG/GIF/PDF/documentos passam intactos.
+//
+// Sem limite de tamanho por fotografia: ficheiros acima de 25 MB são
+// descodificados com redução e comprimidos antes do upload. Só são
+// rejeitados formatos inválidos/corrompidos (ou não suportados pelo
+// browser, ex.: HEIC fora do Safari), com mensagem clara.
 
-export const MAX_INPUT_BYTES = 25 * 1024 * 1024; // 25 MB
 export const DEFAULT_MAX_SIDE = 1600;
 export const AVATAR_MAX_SIDE = 800;
 export const DEFAULT_QUALITY = 0.8;
+/** Acima disto, descodifica já reduzido para poupar memória. */
+export const LARGE_FILE_BYTES = 8 * 1024 * 1024;
+/** Alvo de tamanho após compressão; acima, baixa qualidade/dimensão. */
+export const TARGET_OUTPUT_BYTES = 2 * 1024 * 1024;
 
 export function scaledDimensions(
   width: number,
@@ -36,16 +44,58 @@ export function outputName(name: string, mime: string): string {
   return `${name.replace(/\.[^/.]+$/, "")}.${ext}`;
 }
 
-export function inputTooLargeMessage(isEn: boolean): string {
+export function invalidImageMessage(isEn: boolean, name?: string): string {
+  const ficheiro = name ? `“${name}”` : isEn ? "This file" : "Este ficheiro";
   return isEn
-    ? "Image is too large (max 25 MB). Please choose a smaller photo."
-    : "Imagem demasiado grande (máx. 25 MB). Escolhe uma fotografia mais pequena.";
+    ? `${ficheiro} is not a valid image or is corrupted. Please choose a JPG, PNG or WebP photo.`
+    : `${ficheiro} não é uma imagem válida ou está corrompido. Escolha uma fotografia JPG, PNG ou WebP.`;
 }
 
 export interface OptimizeOptions {
   maxSide?: number;
   quality?: number;
   isEn?: boolean;
+}
+
+async function decode(file: File, maxSide: number): Promise<ImageBitmap> {
+  // Ficheiros grandes: pedir descodificação já reduzida (memória).
+  if (file.size > LARGE_FILE_BYTES) {
+    try {
+      return await createImageBitmap(file, {
+        imageOrientation: "from-image",
+        resizeWidth: maxSide,
+        resizeQuality: "high",
+      });
+    } catch {
+      // cai para descodificação normal abaixo
+    }
+  }
+  try {
+    return await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch {
+    return createImageBitmap(file);
+  }
+}
+
+async function encode(
+  bitmap: ImageBitmap,
+  maxSide: number,
+  quality: number
+): Promise<Blob | null> {
+  const { width, height } = scaledDimensions(bitmap.width, bitmap.height, maxSide);
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(bitmap, 0, 0, width, height);
+  const toBlob = (mime: string) =>
+    new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, mime, quality));
+  let blob = await toBlob("image/webp");
+  if (!blob || blob.type !== "image/webp") blob = await toBlob("image/jpeg");
+  return blob;
 }
 
 export async function optimizeImage(
@@ -55,43 +105,60 @@ export async function optimizeImage(
   const maxSide = options.maxSide ?? DEFAULT_MAX_SIDE;
   const quality = options.quality ?? DEFAULT_QUALITY;
   if (!isOptimizableImage(file.type)) return file;
-  if (file.size > MAX_INPUT_BYTES) {
-    throw new Error(inputTooLargeMessage(!!options.isEn));
-  }
   // Já pequena e em WebP: não vale reencodar.
   if (file.type === "image/webp" && file.size <= 350 * 1024) return file;
 
+  let bitmap: ImageBitmap;
   try {
-    let bitmap: ImageBitmap | null = null;
-    try {
-      bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-    } catch {
-      bitmap = await createImageBitmap(file);
-    }
-    const { width, height } = scaledDimensions(bitmap.width, bitmap.height, maxSide);
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return file;
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(bitmap, 0, 0, width, height);
-    bitmap.close();
+    bitmap = await decode(file, maxSide);
+  } catch {
+    throw new Error(invalidImageMessage(!!options.isEn, file.name));
+  }
 
-    const toBlob = (mime: string) =>
-      new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, mime, quality));
-    // WebP preserva transparência (logos PNG); fallback JPEG.
-    let blob = await toBlob("image/webp");
-    if (!blob || blob.type !== "image/webp") blob = await toBlob("image/jpeg");
-    if (!blob) return file;
+  try {
+    let blob = await encode(bitmap, maxSide, quality);
+    // Compressão progressiva até ficar leve para upload/storage.
+    if (blob && blob.size > TARGET_OUTPUT_BYTES) {
+      blob = (await encode(bitmap, maxSide, 0.65)) || blob;
+    }
+    if (blob && blob.size > TARGET_OUTPUT_BYTES) {
+      blob = (await encode(bitmap, Math.round(maxSide * 0.8), 0.6)) || blob;
+    }
+    if (!blob) throw new Error(invalidImageMessage(!!options.isEn, file.name));
     if (blob.size >= file.size && file.size <= 500 * 1024) return file;
     return new File([blob], outputName(file.name, blob.type), {
       type: blob.type,
       lastModified: Date.now(),
     });
-  } catch (err) {
-    if (err instanceof Error && err.message.includes("25 MB")) throw err;
-    return file; // nunca bloquear upload por falha de otimização
+  } finally {
+    bitmap.close();
   }
+}
+
+export interface OptimizeBatchResult {
+  files: File[];
+  errors: { name: string; message: string }[];
+}
+
+/**
+ * Otimiza várias fotografias em sequência (não em paralelo: ficheiros
+ * grandes em simultâneo esgotam a memória do telemóvel). Uma fotografia
+ * inválida não bloqueia as restantes.
+ */
+export async function optimizeImages(
+  files: File[],
+  options: OptimizeOptions = {}
+): Promise<OptimizeBatchResult> {
+  const result: OptimizeBatchResult = { files: [], errors: [] };
+  for (const file of files) {
+    try {
+      result.files.push(await optimizeImage(file, options));
+    } catch (err) {
+      result.errors.push({
+        name: file.name,
+        message: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+  return result;
 }

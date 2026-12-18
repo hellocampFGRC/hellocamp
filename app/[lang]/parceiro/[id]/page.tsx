@@ -403,7 +403,7 @@ export default async function PaginaParceiroPublica({
                   </span>
                 ) : (
                   <span className="bg-[#F59E0B] text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md">
-                    ⏳ {isEn ? "Profile Configured" : "Perfil Configurado"}
+                     {isEn ? "Profile Configured" : "Perfil Configurado"}
                   </span>
                 )}
 

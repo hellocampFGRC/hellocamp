@@ -1,10 +1,15 @@
 "use client";
 
 import React, { useState, useEffect, use } from "react";
-import { optimizeImage } from "@/lib/imageOptimization";
+import { optimizeImage, optimizeImages } from "@/lib/imageOptimization";
 import { supabase } from "@/lib/supabase";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import {
+  validarBrochura,
+  temAssinaturaPdf,
+  BROCHURA_MAX_FICHEIROS,
+} from "@/lib/brochura";
 import FlexibilidadeCampo from "../../../../admin/_components/FlexibilidadeCampo";
 import {
   FlexibilidadeCampo as Flex,
@@ -541,10 +546,20 @@ export default function SuperAdminEditarOuCriarCampo({
     }));
 
   // Imagens e PDFs
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return;
     const files = Array.from(e.target.files);
-    const novas: ImagePreview[] = files.map((file, idx) => ({
+    e.target.value = "";
+    // Sem limite de tamanho por fotografia: otimiza/comprime no browser
+    // (em sequência) antes de preview/upload.
+    const { files: otimizados, errors } = await optimizeImages(files, {
+      isEn: lang === "en",
+    });
+    if (errors.length) {
+      alert(errors.map((erro) => erro.message).join("\n"));
+    }
+    if (!otimizados.length) return;
+    const novas: ImagePreview[] = otimizados.map((file, idx) => ({
       file,
       preview: URL.createObjectURL(file),
       url: "",
@@ -565,9 +580,36 @@ export default function SuperAdminEditarOuCriarCampo({
     setImages((prev) => prev.map((img, i) => ({ ...img, isMain: i === idx })));
   };
 
-  const handleDocSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleDocSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return;
-    setDocumentos((prev) => [...prev, ...Array.from(e.target.files!)]);
+    const selecionados = Array.from(e.target.files);
+    e.target.value = "";
+    const validos: File[] = [];
+    for (const ficheiro of selecionados) {
+      const erro = validarBrochura(ficheiro, lang === "en");
+      if (erro) {
+        alert(erro);
+        continue;
+      }
+      if (!(await temAssinaturaPdf(ficheiro))) {
+        alert(
+          lang === "en"
+            ? `"${ficheiro.name}" is not a valid PDF file.`
+            : `"${ficheiro.name}" não é um ficheiro PDF válido.`
+        );
+        continue;
+      }
+      validos.push(ficheiro);
+    }
+    if (documentosExistentes.length + documentos.length + validos.length > BROCHURA_MAX_FICHEIROS) {
+      alert(
+        lang === "en"
+          ? `Maximum ${BROCHURA_MAX_FICHEIROS} brochure PDFs per camp.`
+          : `Máximo de ${BROCHURA_MAX_FICHEIROS} brochuras PDF por campo.`
+      );
+      return;
+    }
+    setDocumentos((prev) => [...prev, ...validos]);
   };
 
   const removeDocExistente = (idx: number) =>
@@ -669,7 +711,10 @@ export default function SuperAdminEditarOuCriarCampo({
           const fileName = `${Date.now()}-${sanitizeFileName(doc.name)}`;
           const { error } = await supabase.storage
             .from("campos-documentos")
-            .upload(fileName, doc);
+            .upload(fileName, doc, {
+              cacheControl: "31536000",
+              contentType: "application/pdf",
+            });
           if (error) throw error;
           const { data: publicUrlData } = supabase.storage
             .from("campos-documentos")
@@ -997,7 +1042,7 @@ export default function SuperAdminEditarOuCriarCampo({
                   },
                   {
                     val: "Pendente de Revisão",
-                    label: "⏳ Pendente (Oculto do Público)",
+                    label: " Pendente (Oculto do Público)",
                   },
                   { val: "Rejeitado", label: "✕ Rejeitado / Inativo" },
                 ],
@@ -1516,7 +1561,7 @@ export default function SuperAdminEditarOuCriarCampo({
                 + Anexar PDF
                 <input
                   type="file"
-                  accept=".pdf,.doc,.docx"
+                  accept=".pdf,application/pdf"
                   multiple
                   onChange={handleDocSelect}
                   className="hidden"

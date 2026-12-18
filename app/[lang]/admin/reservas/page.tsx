@@ -1691,7 +1691,7 @@ export default function GestaoReservasParceiro({
                       onClick={downloadTemplateCSV}
                       className="px-5 py-2.5 bg-[#2563EB] hover:bg-blue-700 text-white font-black uppercase tracking-widest text-[11px] rounded-md cursor-pointer border-0"
                     >
-                      ⬇️ Download Template CSV
+                       Download Template CSV
                     </button>
                   </div>
 

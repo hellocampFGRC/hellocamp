@@ -1,10 +1,15 @@
 "use client";
 
 import React, { useState, useEffect, use } from "react";
-import { optimizeImage } from "@/lib/imageOptimization";
+import { optimizeImage, optimizeImages } from "@/lib/imageOptimization";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import {
+  validarBrochura,
+  temAssinaturaPdf,
+  BROCHURA_MAX_FICHEIROS,
+} from "@/lib/brochura";
 import FlexibilidadeCampo from "../../../_components/FlexibilidadeCampo";
 import {
   FlexibilidadeCampo as Flex,
@@ -1108,9 +1113,16 @@ export default function EditarCampoParceiro({
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return;
     const filesArray = Array.from(e.target.files);
-    const otimizados = await Promise.all(
-      filesArray.map((f) => optimizeImage(f))
-    );
+    e.target.value = "";
+    // Sem limite de tamanho por fotografia: otimiza/comprime no browser
+    // (em sequência, para não esgotar memória com ficheiros grandes).
+    const { files: otimizados, errors } = await optimizeImages(filesArray, {
+      isEn,
+    });
+    if (errors.length) {
+      alert(errors.map((erro) => erro.message).join("\n"));
+    }
+    if (!otimizados.length) return;
 
     setGaleria((prev) => {
       const novosItens: GaleriaItem[] = otimizados.map((file, idx) => ({
@@ -1139,9 +1151,36 @@ export default function EditarCampoParceiro({
     });
   };
 
-  const handleDocSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleDocSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return;
-    setDocumentos((prev) => [...prev, ...Array.from(e.target.files!)]);
+    const selecionados = Array.from(e.target.files);
+    e.target.value = "";
+    const validos: File[] = [];
+    for (const ficheiro of selecionados) {
+      const erro = validarBrochura(ficheiro, isEn);
+      if (erro) {
+        alert(erro);
+        continue;
+      }
+      if (!(await temAssinaturaPdf(ficheiro))) {
+        alert(
+          isEn
+            ? `"${ficheiro.name}" is not a valid PDF file.`
+            : `"${ficheiro.name}" não é um ficheiro PDF válido.`
+        );
+        continue;
+      }
+      validos.push(ficheiro);
+    }
+    if (documentosExistentes.length + documentos.length + validos.length > BROCHURA_MAX_FICHEIROS) {
+      alert(
+        isEn
+          ? `Maximum ${BROCHURA_MAX_FICHEIROS} brochure PDFs per camp.`
+          : `Máximo de ${BROCHURA_MAX_FICHEIROS} brochuras PDF por campo.`
+      );
+      return;
+    }
+    setDocumentos((prev) => [...prev, ...validos]);
   };
 
   const removeDocExistente = (idx: number) => {
@@ -1319,7 +1358,10 @@ export default function EditarCampoParceiro({
         const fileName = `${session.user.id}_${Date.now()}_${cleanDocName}`;
         const { error: docErr } = await supabase.storage
           .from("campos-documentos")
-          .upload(fileName, doc, { cacheControl: "31536000" });
+          .upload(fileName, doc, {
+            cacheControl: "31536000",
+            contentType: "application/pdf",
+          });
         if (docErr)
           throw new Error(
             `${isEn ? "Error uploading PDF: " : "Erro ao carregar PDF: "}${
@@ -2146,7 +2188,7 @@ export default function EditarCampoParceiro({
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <span className="bg-amber-500 text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-md">
-                ⏳ {isEn ? "Pre-Launch / Coming Soon Mode" : "Modo Pré-Lançamento (Inscrições em Breve)"}
+                 {isEn ? "Pre-Launch / Coming Soon Mode" : "Modo Pré-Lançamento (Inscrições em Breve)"}
               </span>
               {formData.em_breve && (
                 <span className="text-[11px] font-black text-amber-800 uppercase">
@@ -3070,7 +3112,7 @@ export default function EditarCampoParceiro({
                     + {isEn ? "Attach PDF" : "Anexar PDF"}
                     <input
                       type="file"
-                      accept=".pdf,.doc,.docx"
+                      accept=".pdf,application/pdf"
                       multiple
                       onChange={handleDocSelect}
                       className="hidden"
