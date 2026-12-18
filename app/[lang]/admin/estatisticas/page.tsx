@@ -45,12 +45,12 @@ export default function EstatisticasParceiroPage({
             .maybeSingle(),
           supabase
             .from("campos")
-            .select("*")
+            .select("id, nome, nome_en, vagas_totais, preco, ativo, status_aprovacao, rating_score, total_reviews")
             .eq("organizador_id", uid)
             .order("created_at", { ascending: false }),
           supabase
             .from("reservas")
-            .select("*, criancas(*)")
+            .select("id, campo_id, status_pagamento, valor_pago, valor_total, created_at")
             .eq("organizador_id", uid),
         ]);
 
@@ -71,7 +71,7 @@ export default function EstatisticasParceiroPage({
             .in("campo_id", camposIds),
           supabase
             .from("reviews")
-            .select("*")
+            .select("id, campo_id, rating, comentario, autor_nome, created_at")
             .in("campo_id", camposIds)
             .order("created_at", { ascending: false }),
         ]);
@@ -165,6 +165,12 @@ export default function EstatisticasParceiroPage({
         </Link>
       </div>
 
+      {campos.length === 0 && (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+          <p className="font-semibold text-slate-900">{isEn ? "No camps yet — statistics appear once you publish." : "Ainda sem campos — as estatísticas aparecem quando publicar."}</p>
+          <Link href={`/${lang}/admin/campos/novo`} className="mt-4 inline-block rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white no-underline">{isEn ? "Create your first camp" : "Criar o primeiro campo"}</Link>
+        </div>
+      )}
       {/* KPIs GLOBAIS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-5 rounded-md border border-slate-200 border-b-4 border-b-[#16A34A] shadow-sm">
@@ -311,7 +317,7 @@ export default function EstatisticasParceiroPage({
                 >
                   <div className="flex items-center justify-between mb-2">
                     <strong className="text-xs font-black text-[#0F172A]">
-                      {rev.autor_nome || "Encarregado de Educação"}
+                      {rev.autor_nome || (isEn ? "Parent" : "Encarregado de Educação")}
                     </strong>
                     <span className="bg-[#F59E0B] text-white text-[10px] font-black px-2 py-0.5 rounded-md">
                       ★ {rev.rating || 5} / 5

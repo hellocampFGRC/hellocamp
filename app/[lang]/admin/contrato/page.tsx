@@ -88,7 +88,7 @@ export default function GestaoContratoGlobalPage({
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) return;
+      if (!session) { window.location.href = `/${lang}/login`; return; }
 
       const uid = session.user.id;
 
@@ -222,7 +222,7 @@ export default function GestaoContratoGlobalPage({
       const { error: errPerfil } = await supabase
         .from("perfis")
         .update({
-          status_contrato: "Aprovado",
+          status_contrato: "Pendente de Revisão",
           contrato_dados: novoContratoDados,
         })
         .eq("id", perfil.id);
@@ -238,7 +238,7 @@ export default function GestaoContratoGlobalPage({
       setPdfExistenteUrl(urlFinal.trim());
       setPerfil((prev: any) => ({
         ...prev,
-        status_contrato: "Aprovado",
+        status_contrato: "Pendente de Revisão",
         contrato_dados: novoContratoDados,
       }));
       setMostrarPainelCustom(false);
@@ -246,8 +246,8 @@ export default function GestaoContratoGlobalPage({
 
       alert(
         isEn
-          ? "Custom Partner Contract activated successfully!"
-          : "Contrato próprio do parceiro associado e ativado com sucesso!"
+          ? "Custom contract submitted — HelloCamp will review it before activation."
+          : "Contrato próprio submetido — a HelloCamp revê antes de ativar."
       );
     } catch (err: any) {
       alert(
@@ -1130,7 +1130,7 @@ export default function GestaoContratoGlobalPage({
       }));
       setPerfil((prev: any) => ({
         ...prev,
-        status_contrato: "Aprovado",
+        status_contrato: "Pendente de Revisão",
         contrato_dados: novoContratoDados,
         modalidade_reserva: form.modalidadeReserva,
       }));
@@ -1140,8 +1140,8 @@ export default function GestaoContratoGlobalPage({
 
       alert(
         isEn
-          ? "Global Intermediation Contract successfully signed and propagated to all your camps!"
-          : "Contrato Global de Intermediação assinado e ativado com sucesso em todos os seus campos!"
+          ? "Contract signed and submitted for HelloCamp review. You will be notified once approved."
+          : "Contrato assinado e submetido para revisão da HelloCamp. Será avisado quando for aprovado."
       );
     } catch (err: any) {
       alert(err.message);
@@ -1174,8 +1174,23 @@ export default function GestaoContratoGlobalPage({
   } outline-none transition-colors text-sm`;
 
   return (
-    <main className="min-h-screen bg-[#F8FAFC] py-8 md:py-12 px-4 sm:px-6 font-sans text-slate-900">
+    <div className="font-sans text-slate-900">
       <div className="max-w-4xl mx-auto">
+        {/* ESTADO DO CONTRATO — passos claros */}
+        <section aria-label={isEn ? "Contract status" : "Estado do contrato"} className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="m-0 text-base font-bold text-slate-900">{isEn ? "Contract status" : "Estado do contrato"}</h2>
+            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${perfil?.status_contrato === "Aprovado" ? "bg-green-100 text-green-800" : perfil?.contrato_dados?.assinaturaNome || contratoCustomUrl ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>
+              {perfil?.status_contrato === "Aprovado" ? (isEn ? "Approved — camps can go live" : "Aprovado — campos podem ficar online") : perfil?.contrato_dados?.assinaturaNome || contratoCustomUrl ? (isEn ? "Submitted — under HelloCamp review" : "Submetido — em revisão pela HelloCamp") : (isEn ? "Not signed yet" : "Ainda não assinado")}
+            </span>
+          </div>
+          <ol className="mt-4 grid gap-2 text-sm text-slate-600 sm:grid-cols-3">
+            {[isEn ? "Fill in and sign below" : "Preencha e assine abaixo", isEn ? "HelloCamp reviews" : "A HelloCamp revê", isEn ? "Approved: camps go live" : "Aprovado: campos online"].map((t, i) => (
+              <li key={i} className="flex items-center gap-2.5"><span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-blue-700">{i + 1}</span>{t}</li>
+            ))}
+          </ol>
+        </section>
+
         {/* BARRA DE TOPO E CONTROLOS DO PARCEIRO */}
         <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm mb-6 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -2302,6 +2317,6 @@ export default function GestaoContratoGlobalPage({
           </form>
         )}
       </div>
-    </main>
+    </div>
   );
 }

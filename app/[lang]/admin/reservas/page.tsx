@@ -103,8 +103,6 @@ export default function GestaoReservasParceiro({
     const [
       { data: camposData },
       { data: reservasData, error: resError },
-      { data: criancasAll },
-      { data: perfisAll },
     ] = await Promise.all([
       supabase
         .from("campos")
@@ -118,12 +116,15 @@ export default function GestaoReservasParceiro({
         .select("*")
         .eq("organizador_id", uid)
         .order("created_at", { ascending: false }),
-      supabase.from("criancas").select("*"),
-      supabase
-        .from("perfis")
-        .select(
-          "id, nome_completo, email, telefone, nif, contacto_emergencia, pessoas_autorizadas_recolha"
-        ),
+    ]);
+    // Apenas crianças/pais das reservas deste parceiro — nunca tabelas inteiras
+    const criancaIds = [...new Set((reservasData || []).map((r: any) => r.crianca_id).filter(Boolean))];
+    const clienteIds = [...new Set((reservasData || []).map((r: any) => r.cliente_id).filter(Boolean))];
+    const [{ data: criancasAll }, { data: perfisAll }] = await Promise.all([
+      criancaIds.length ? supabase.from("criancas").select("*").in("id", criancaIds) : Promise.resolve({ data: [] as any[] }),
+      clienteIds.length
+        ? supabase.from("perfis").select("id, nome_completo, email, telefone, nif, contacto_emergencia, pessoas_autorizadas_recolha").in("id", clienteIds)
+        : Promise.resolve({ data: [] as any[] }),
     ]);
 
     setCamposParceiro(camposData || []);

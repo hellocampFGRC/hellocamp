@@ -114,7 +114,6 @@ export default function RecrutamentoParceiroPage({
     const [
       { data: perfilData },
       { data: camposData },
-      { data: monitoresData },
       { data: favsData },
       { data: msgData },
     ] = await Promise.all([
@@ -129,10 +128,6 @@ export default function RecrutamentoParceiroPage({
         .from("campos")
         .select("status_aprovacao, ativo")
         .eq("organizador_id", userId),
-      supabase
-        .from("monitores")
-        .select("*")
-        .order("criado_at", { ascending: false }),
       supabase
         .from("monitores_favoritos")
         .select("monitor_id")
@@ -174,7 +169,16 @@ export default function RecrutamentoParceiroPage({
         : perfilData?.status_contrato || "Pendente de Contrato"
     );
 
-    setMonitores(monitoresData || []);
+    // Bolsa só é carregada para parceiros com acesso (contrato/campo aprovado)
+    if (acesso) {
+      const { data: monitoresData } = await supabase
+        .from("monitores")
+        .select("id, nome_completo, email, telefone, fotografia_url, distrito_residencia, data_nascimento, bio, areas_atuacao, certificacoes, outras_competencias, experiencia_anos, disponibilidade, calendario_disponibilidade, cv_url, autorizacao_parental_url, criado_at")
+        .order("criado_at", { ascending: false });
+      setMonitores(monitoresData || []);
+    } else {
+      setMonitores([]);
+    }
     setGuardadosIds((favsData || []).map((f: any) => f.monitor_id));
 
     if (msgData) {

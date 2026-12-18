@@ -354,7 +354,7 @@ export default function NovoCampoParceiro({
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) return;
+      if (!session) { window.location.href = `/${lang}/login`; return; }
 
       const [{ data: perfil }, { data: camposExistentes }] = await Promise.all([
         supabase
@@ -1126,8 +1126,8 @@ export default function NovoCampoParceiro({
         contrato_dados: perfilParceiro.contrato_dados,
         contrato_parceiro_url: urlContratoHerdado,
         descontos: descontosFormatados,
-        status_aprovacao: parceiroJaValidado ? "Aprovado" : "Pendente",
-        ativo: true,
+        status_aprovacao: parceiroJaValidado ? "Aprovado" : "Pendente de Revisão",
+        ativo: parceiroJaValidado,
         racio_monitores: racioPar.pt,
         racio_monitores_en: racioPar.en,
         alimentacao: alimentacaoPar.pt,
