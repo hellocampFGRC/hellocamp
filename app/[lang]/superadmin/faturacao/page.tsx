@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, use } from "react";
-import { supabase } from "@/lib/supabase";
+import { supabase, authHeaders } from "@/lib/supabase";
 
 export default function FaturacaoGlobalHQ({
   params,
@@ -87,7 +87,7 @@ export default function FaturacaoGlobalHQ({
     try {
       const res = await fetch("/api/processar-reembolso", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await authHeaders()) },
         body: JSON.stringify({ reservaId }),
       });
 

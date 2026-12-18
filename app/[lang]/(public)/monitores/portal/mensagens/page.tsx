@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, use } from "react";
-import { supabase } from "@/lib/supabase";
+import { supabase, authHeaders } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -162,7 +162,7 @@ export default function MonitorMensagensRecrutamentoPage({
       if (conversaAtiva.parceiro_email) {
         await fetch("/api/notificacoes/nova-mensagem-recrutamento", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...(await authHeaders()) },
           body: JSON.stringify({
             destinatarioEmail: conversaAtiva.parceiro_email,
             destinatarioNome: conversaAtiva.parceiro_nome,

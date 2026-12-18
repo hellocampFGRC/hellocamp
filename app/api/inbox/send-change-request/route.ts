@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireUser } from '@/lib/apiAuth';
 import { createClient } from '@supabase/supabase-js';
 import { Resend } from 'resend';
 
@@ -10,6 +11,8 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 
 export async function POST(req: Request) {
   try {
+    const auth = await requireUser(req);
+    if (!auth.ok) return auth.response;
     const body = await req.json();
     const { reservaId, organizadorId, campoNome, mensagem, lang = 'pt' } = body;
 

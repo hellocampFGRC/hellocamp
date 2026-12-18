@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, use } from "react";
-import { supabase } from "@/lib/supabase";
+import { supabase, authHeaders } from "@/lib/supabase";
 
 export default function GestaoContratosHQ({
   params,
@@ -210,7 +210,7 @@ export default function GestaoContratosHQ({
       if (emailDestino) {
         await fetch("/api/admin/aprovar-contrato", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...(await authHeaders()) },
           body: JSON.stringify({
             parceiroEmail: emailDestino,
             nomeCampo:

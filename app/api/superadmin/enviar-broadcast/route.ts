@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireSuperadmin } from '@/lib/apiAuth';
 import { createClient } from '@supabase/supabase-js';
 
 export const dynamic = 'force-dynamic';
@@ -10,6 +11,8 @@ const supabaseAdmin = createClient(
 
 export async function POST(req: Request) {
   try {
+    const auth = await requireSuperadmin(req);
+    if (!auth.ok) return auth.response;
     const body = await req.json();
     const { publico, assunto, tituloDaMensagem, mensagem, textoBotao, linkBotao, emailsManuais } = body;
 

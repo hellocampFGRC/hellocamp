@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, use } from "react";
-import { supabase } from "@/lib/supabase";
+import { supabase, authHeaders } from "@/lib/supabase";
 import React from "react";
 
 export default function SuperAdminBroadcast({ params }: { params: Promise<{ lang: string }> }) {
@@ -124,7 +124,7 @@ export default function SuperAdminBroadcast({ params }: { params: Promise<{ lang
     try {
       const res = await fetch('/api/superadmin/enviar-broadcast', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { "Content-Type": "application/json", ...(await authHeaders()) },
         body: JSON.stringify(form)
       });
       const data = await res.json();

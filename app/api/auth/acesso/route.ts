@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
+import { requireSuperadmin } from "@/lib/apiAuth";
 
 export const dynamic = "force-dynamic";
 
@@ -58,7 +59,6 @@ export async function POST(req: Request) {
         await supabaseAdmin.auth.admin.createUser({
           id: perfil.id,
           email: cleanEmail,
-          password: "HelloCamp2026!",
           email_confirm: true,
           user_metadata: {
             nome_completo: perfil.nome_completo || perfil.empresa_nome || "",
@@ -159,10 +159,16 @@ export async function POST(req: Request) {
     // AÇÃO 2: REPARAR E SINCRONIZAR CONTA / PASSWORD PELA API OFICIAL DO SUPABASE
     // =========================================================================
     if (action === "sync_repair_account") {
-      const passToSet =
-        newPassword && newPassword.length >= 6
-          ? newPassword.trim()
-          : "HelloCamp2026!";
+      // Reparação de contas: apenas superadmin autenticado, sem password por omissão.
+      const auth = await requireSuperadmin(req);
+      if (!auth.ok) return auth.response;
+      if (!newPassword || newPassword.length < 12) {
+        return NextResponse.json(
+          { error: "Indique uma nova password com pelo menos 12 caracteres." },
+          { status: 400 }
+        );
+      }
+      const passToSet = newPassword.trim();
 
       if (authUser) {
         // Atualiza oficialmente via GoTrue Admin API (cria o hash bcrypt nativo e repara identidades!)

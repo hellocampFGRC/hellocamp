@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, use } from "react";
-import { supabase } from "@/lib/supabase";
+import { supabase, authHeaders } from "@/lib/supabase";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -318,7 +318,7 @@ export default function RecrutamentoParceiroPage({
       if (monitor.email) {
         await fetch("/api/notificacoes/nova-mensagem-recrutamento", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...(await authHeaders()) },
           body: JSON.stringify({
             destinatarioEmail: monitor.email,
             destinatarioNome: monitor.nome_completo,
@@ -378,7 +378,7 @@ export default function RecrutamentoParceiroPage({
           "Organizador HelloCamp";
         await fetch("/api/notificacoes/nova-mensagem-recrutamento", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...(await authHeaders()) },
           body: JSON.stringify({
             destinatarioEmail: conversaAtiva.monitor_email,
             destinatarioNome: conversaAtiva.monitor_nome,

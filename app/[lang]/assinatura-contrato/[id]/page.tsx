@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, use } from "react";
-import { supabase } from "@/lib/supabase";
+import { supabase, authHeaders } from "@/lib/supabase";
 import { getCampoSlug } from "@/lib/campoSlug";
 import { useRouter } from "next/navigation";
 import jsPDF from "jspdf";
@@ -568,6 +568,7 @@ export default function AssinaturaContratoPage({
 
       const res = await fetch("/api/contratos/assinar", {
         method: "POST",
+        headers: await authHeaders(),
         body: formData,
       });
 
