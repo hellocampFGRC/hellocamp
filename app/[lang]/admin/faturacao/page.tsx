@@ -4,6 +4,7 @@ import React, { useEffect, useState, use } from "react";
 import { supabase, authHeaders } from "@/lib/supabase";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { isValidIban, formatIban } from "@/lib/partnerOnboarding";
 
 export default function FaturacaoPage({
   params,
@@ -25,9 +26,10 @@ export default function FaturacaoPage({
   const [filtroEstado, setFiltroEstado] = useState<
     "confirmadas" | "abandonadas" | "todas"
   >("confirmadas");
-  const [isCampoDropdownOpen, setIsCampoDropdownOpen] = useState(false);
-
+  
   const [ibanForm, setIbanForm] = useState("");
+  const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [stripeStatus, setStripeStatus] = useState<any>(null);
   const [nifForm, setNifForm] = useState("");
   const [empresaForm, setEmpresaForm] = useState("");
 
@@ -48,8 +50,6 @@ export default function FaturacaoPage({
         { data: perfilData },
         { data: camposData },
         { data: reservasData },
-        { data: criancasData },
-        { data: perfisPaisData },
       ] = await Promise.all([
         supabase.from("perfis").select("*").eq("id", uid).maybeSingle(),
         supabase
@@ -63,8 +63,13 @@ export default function FaturacaoPage({
           .select("*")
           .eq("organizador_id", uid)
           .order("created_at", { ascending: false }),
-        supabase.from("criancas").select("id, nome"),
-        supabase.from("perfis").select("id, nome_completo, nif, email"),
+      ]);
+      // Só os participantes/pais das reservas DESTE parceiro (nunca tabelas inteiras)
+      const criancaIds = [...new Set((reservasData || []).map((r: any) => r.crianca_id).filter(Boolean))];
+      const clienteIds = [...new Set((reservasData || []).map((r: any) => r.cliente_id).filter(Boolean))];
+      const [{ data: criancasData }, { data: perfisPaisData }] = await Promise.all([
+        criancaIds.length ? supabase.from("criancas").select("id, nome").in("id", criancaIds) : Promise.resolve({ data: [] as any[] }),
+        clienteIds.length ? supabase.from("perfis").select("id, nome_completo, nif, email").in("id", clienteIds) : Promise.resolve({ data: [] as any[] }),
       ]);
 
       setPerfil(perfilData || {});
@@ -110,10 +115,19 @@ export default function FaturacaoPage({
       }
 
       setLoading(false);
+      if (perfilData?.stripe_account_id) {
+        try {
+          const res = await fetch("/api/stripe-connect", { method: "POST", headers: { "Content-Type": "application/json", ...(await authHeaders()) }, body: JSON.stringify({ action: "status", lang }) });
+          if (res.ok) setStripeStatus(await res.json());
+        } catch {}
+      }
+      const q = new URLSearchParams(window.location.search).get("stripe");
+      if (q === "return") setNotice({ kind: "ok", text: isEn ? "Welcome back from Stripe — check the status below. If something is missing, continue the setup." : "Bem-vindo de volta do Stripe — confirme o estado abaixo. Se faltar algo, continue a configuração." });
+      if (q === "refresh") setNotice({ kind: "err", text: isEn ? "The Stripe link expired. Click the button to continue." : "O link do Stripe expirou. Clique no botão para continuar." });
     };
 
     carregarDados();
-  }, [lang, router]);
+  }, [lang, router, isEn]);
 
   // Ligar ou aceder ao Stripe Connect Express
   const handleStripeConnect = async () => {
@@ -138,7 +152,7 @@ export default function FaturacaoPage({
         window.location.href = data.url;
       }
     } catch (err: any) {
-      alert("Aviso Stripe Connect: " + err.message);
+      setNotice({ kind: "err", text: err.message });
     } finally {
       setConnectLoading(false);
     }
@@ -148,12 +162,16 @@ export default function FaturacaoPage({
   const handleGuardarDadosFiscais = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!perfil?.id) return;
+    if (ibanForm.trim() && !isValidIban(ibanForm)) {
+      setNotice({ kind: "err", text: isEn ? "That IBAN looks invalid — check the digits and try again." : "Esse IBAN parece inválido — confirme os dígitos e tente outra vez." });
+      return;
+    }
     setSaving(true);
     try {
       const { error } = await supabase
         .from("perfis")
         .update({
-          iban: ibanForm.trim() || null,
+          iban: ibanForm.trim() ? formatIban(ibanForm) : null,
           nif_empresa: nifForm.trim() || null,
           empresa_nome: empresaForm.trim() || null,
           nome_empresa: empresaForm.trim() || null,
@@ -161,13 +179,9 @@ export default function FaturacaoPage({
         .eq("id", perfil.id);
 
       if (error) throw error;
-      alert(
-        isEn
-          ? "Billing & IBAN details updated successfully!"
-          : "Dados fiscais e IBAN atualizados com sucesso!"
-      );
+setNotice({ kind: "ok", text: isEn ? "Billing & IBAN details saved." : "Dados fiscais e IBAN guardados." });
     } catch (err: any) {
-      alert("Erro: " + err.message);
+      setNotice({ kind: "err", text: err.message });
     } finally {
       setSaving(false);
     }
@@ -233,12 +247,14 @@ export default function FaturacaoPage({
     }
   });
 
-  const campoSelecionadoObj = camposParceiro.find(
-    (c: any) => c.id === filtroCampoId
-  );
-
+  
   return (
     <div className="max-w-6xl mx-auto font-sans text-[#0F172A] pb-20 space-y-8">
+      {notice && (
+        <div role={notice.kind === "err" ? "alert" : "status"} className={`rounded-xl border p-4 text-sm font-medium ${notice.kind === "err" ? "border-red-200 bg-red-50 text-red-800" : "border-green-200 bg-green-50 text-green-800"}`}>
+          {notice.text}
+        </div>
+      )}
       {/* CABEÇALHO */}
       <div className="bg-white p-6 md:p-8 rounded-md border border-slate-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div>
@@ -268,24 +284,22 @@ export default function FaturacaoPage({
       {/* SECÇÃO 1: STRIPE CONNECT & DADOS BANCÁRIOS */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* CARTÃO STRIPE CONNECT */}
-        <div className="lg:col-span-5 bg-[#0F172A] text-white p-6 md:p-8 rounded-md border-b-4 border-[#F59E0B] shadow-sm flex flex-col justify-between">
+        <div className="lg:col-span-5 bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
               <span className="bg-[#2563EB] text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md">
                 Stripe Connect
               </span>
-              {perfil?.stripe_account_id ? (
-                <span className="bg-[#16A34A] text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md">
-                  ✓ Conectado
-                </span>
+              {stripeStatus?.payoutsEnabled ? (
+                <span className="bg-green-100 text-green-800 text-[11px] font-semibold px-2.5 py-1 rounded-full">{isEn ? "Payouts active" : "Recebimentos ativos"}</span>
+              ) : perfil?.stripe_account_id ? (
+                <span className="bg-amber-100 text-amber-800 text-[11px] font-semibold px-2.5 py-1 rounded-full">{isEn ? "Setup incomplete" : "Configuração incompleta"}</span>
               ) : (
-                <span className="bg-[#F59E0B] text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md">
-                  ⏳ Pendente
-                </span>
+                <span className="bg-slate-100 text-slate-600 text-[11px] font-semibold px-2.5 py-1 rounded-full">{isEn ? "Not connected" : "Não ligado"}</span>
               )}
             </div>
 
-            <h2 className="text-xl font-black text-white m-0 mb-2">
+            <h2 className="text-xl font-bold text-slate-900 m-0 mb-2">
               {perfil?.stripe_account_id
                 ? isEn
                   ? "Automatic Payouts Active"
@@ -294,18 +308,37 @@ export default function FaturacaoPage({
                 ? "Connect Your Stripe Account"
                 : "Ativar Transferências Automáticas Stripe"}
             </h2>
-            <p className="text-xs text-slate-300 leading-relaxed mb-6">
+            <p className="text-sm text-slate-600 leading-relaxed mb-4">
               {isEn
                 ? "With Stripe Connect, payments made by parents by Card, MB WAY, or Multibanco are automatically split and transferred to your bank account."
                 : "Com o Stripe Connect, os pagamentos dos pais por Cartão, MB WAY ou Multibanco são divididos automaticamente e transferidos para a sua conta bancária."}
             </p>
+
+            <ol className="mb-6 space-y-2.5 text-sm text-slate-600">
+              {[
+                isEn ? "Click the button — you go to Stripe's secure site (HelloCamp never sees your bank details)." : "Clique no botão — vai para o site seguro do Stripe (a HelloCamp nunca vê os seus dados bancários).",
+                isEn ? "Confirm identity and add the IBAN where payouts should land. Takes ~5 minutes; have an ID document handy." : "Confirme a identidade e indique o IBAN onde quer receber. Demora ~5 minutos; tenha um documento de identificação à mão.",
+                isEn ? "You return here automatically. If Stripe asks for more documents, this page will say setup is incomplete." : "Volta aqui automaticamente. Se o Stripe pedir mais documentos, esta página indica configuração incompleta.",
+                isEn ? "Each booking is split automatically: HelloCamp commission out, the rest paid to your IBAN." : "Cada inscrição é dividida automaticamente: sai a comissão HelloCamp e o resto é pago no seu IBAN.",
+              ].map((t, i) => (
+                <li key={i} className="flex gap-3">
+                  <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-blue-700">{i + 1}</span>
+                  <span>{t}</span>
+                </li>
+              ))}
+            </ol>
+            {stripeStatus && !stripeStatus.payoutsEnabled && perfil?.stripe_account_id && (
+              <p role="status" className="mb-4 rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs font-medium text-amber-800">
+                {isEn ? "Stripe still needs information before payouts can start — continue the setup below." : "O Stripe ainda precisa de informação antes de iniciar os pagamentos — continue a configuração abaixo."}
+              </p>
+            )}
           </div>
 
           <button
             type="button"
             disabled={connectLoading}
             onClick={handleStripeConnect}
-            className="w-full py-3.5 bg-[#16A34A] hover:bg-green-700 text-white font-black text-xs uppercase tracking-widest rounded-md cursor-pointer border-0 transition-colors shadow-sm"
+            className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold text-sm rounded-lg cursor-pointer border-0 transition-colors"
           >
             {connectLoading
               ? isEn
@@ -313,11 +346,11 @@ export default function FaturacaoPage({
                 : "A abrir Stripe..."
               : perfil?.stripe_account_id
               ? isEn
-                ? "⚙️ Open Stripe Dashboard →"
-                : "⚙️ Abrir Painel Stripe Connect →"
+                ? "Continue Stripe setup →"
+                : "Continuar configuração Stripe →"
               : isEn
-              ? "🚀 Connect Bank Account via Stripe →"
-              : "🚀 Ligar Conta Bancária via Stripe →"}
+              ? "Connect bank account via Stripe →"
+              : "Ligar conta bancária via Stripe →"}
           </button>
         </div>
 
@@ -338,10 +371,10 @@ export default function FaturacaoPage({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
-                <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
+                <label htmlFor="fat-empresa" className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
                   {isEn ? "Legal Entity Name" : "Designação Social da Entidade"}
                 </label>
-                <input
+                <input id="fat-empresa"
                   type="text"
                   value={empresaForm}
                   onChange={(e) => setEmpresaForm(e.target.value)}
@@ -349,10 +382,10 @@ export default function FaturacaoPage({
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
-                  IBAN Bancário
+                <label htmlFor="fat-iban" className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
+                  IBAN
                 </label>
-                <input
+                <input id="fat-iban" autoComplete="off" inputMode="text"
                   type="text"
                   value={ibanForm}
                   onChange={(e) => setIbanForm(e.target.value)}
@@ -361,10 +394,10 @@ export default function FaturacaoPage({
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
+                <label htmlFor="fat-nif" className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
                   NIF / NIPC / Tax ID
                 </label>
-                <input
+                <input id="fat-nif"
                   type="text"
                   value={nifForm}
                   onChange={(e) => setNifForm(e.target.value)}
@@ -377,10 +410,10 @@ export default function FaturacaoPage({
 
           <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-4">
             <span className="text-[11px] font-bold text-slate-500">
-              Taxa Base Acordada: <strong>{taxaComissaoGeral}%</strong> (
+              {isEn ? "Agreed base fee:" : "Taxa base acordada:"} <strong>{taxaComissaoGeral}%</strong> (
               {baseIncidenciaGeral === "apenas_programa"
-                ? "Apenas Programa"
-                : "Total da Reserva"}
+                ? (isEn ? "Program only" : "Apenas programa")
+                : (isEn ? "Booking total" : "Total da reserva")}
               )
             </span>
             <button
@@ -410,7 +443,7 @@ export default function FaturacaoPage({
             {totalVolume.toFixed(2)}€
           </span>
           <span className="text-xs font-bold text-slate-500 mt-1 block">
-            Total pago pelos encarregados de educação
+            {isEn ? "Paid by parents" : "Pago pelos encarregados"}
           </span>
         </div>
 
@@ -424,7 +457,7 @@ export default function FaturacaoPage({
             {totalComissoesGeradas.toFixed(2)}€
           </span>
           <span className="text-xs font-bold text-slate-500 mt-1 block">
-            Comissão de intermediação (IVA incluído)
+            {isEn ? "Intermediation fee (VAT included)" : "Comissão de intermediação (IVA incluído)"}
           </span>
         </div>
 
@@ -436,7 +469,7 @@ export default function FaturacaoPage({
             {saldoParceiroSeraTransferido.toFixed(2)}€
           </span>
           <span className="text-xs font-bold text-slate-300 mt-1 block">
-            Valor líquido para a sua entidade
+            {isEn ? "Net amount for your organisation" : "Valor líquido para a sua entidade"}
           </span>
         </div>
       </div>
@@ -479,70 +512,65 @@ export default function FaturacaoPage({
             ))}
           </div>
 
-          {/* Dropdown Customizado de Campo */}
-          <div className="relative w-full md:w-72">
-            <div
-              onClick={() => setIsCampoDropdownOpen(!isCampoDropdownOpen)}
-              className="w-full bg-white border border-slate-300 rounded-md px-4 py-2.5 text-xs font-bold text-[#0F172A] cursor-pointer flex justify-between items-center"
-            >
-              <span className="truncate">
-                {filtroCampoId === "todos"
-                  ? isEn
-                    ? "All Programs"
-                    : "Todos os Campos"
-                  : campoSelecionadoObj?.nome || "Campo"}
-              </span>
-              <span className="text-[10px] text-slate-400 ml-2">▼</span>
-            </div>
-            {isCampoDropdownOpen && (
-              <div className="absolute top-[calc(100%+4px)] right-0 w-full bg-white border border-slate-300 rounded-md shadow-xl z-30 max-h-60 overflow-y-auto">
-                <div
-                  onClick={() => {
-                    setFiltroCampoId("todos");
-                    setIsCampoDropdownOpen(false);
-                  }}
-                  className="p-3 text-xs font-bold hover:bg-blue-50 cursor-pointer border-b border-slate-100"
-                >
-                  {isEn ? "All Programs" : "Todos os Campos"}
-                </div>
-                {camposParceiro.map((c: any) => (
-                  <div
-                    key={c.id}
-                    onClick={() => {
-                      setFiltroCampoId(c.id);
-                      setIsCampoDropdownOpen(false);
-                    }}
-                    className="p-3 text-xs font-bold hover:bg-blue-50 cursor-pointer border-b border-slate-100 last:border-0"
-                  >
-                    {c.nome}
-                  </div>
-                ))}
-              </div>
-            )}
+          <div className="w-full md:w-72">
+            <label htmlFor="fat-campo" className="sr-only">{isEn ? "Filter by camp" : "Filtrar por campo"}</label>
+            <select id="fat-campo" value={filtroCampoId} onChange={(e) => setFiltroCampoId(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600">
+              <option value="todos">{isEn ? "All programs" : "Todos os campos"}</option>
+              {camposParceiro.map((c: any) => (<option key={c.id} value={c.id}>{c.nome}</option>))}
+            </select>
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+
+        {/* Cartões (mobile) */}
+        <div className="divide-y divide-slate-100 md:hidden">
+          {reservasExibidas.length === 0 ? (
+            <p className="p-8 text-center text-sm text-slate-400">{isEn ? "No transactions in this filter." : "Nenhum movimento financeiro neste filtro."}</p>
+          ) : reservasExibidas.map((r: any) => {
+            const valBruto = Number(r.valor_pago) || Number(r.valor_total) || 0;
+            const taxa = r.campos?.taxa_comissao !== null && r.campos?.taxa_comissao !== undefined ? Number(r.campos.taxa_comissao) : taxaComissaoGeral;
+            const isExterna = r.status_pagamento_real === "Externo";
+            const liquido = valBruto - (isExterna ? 0 : (valBruto * taxa) / 100);
+            return (
+              <article key={r.id} className="p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-semibold text-slate-900">{r.nome_encarregado || r.perfis?.nome_completo || (isEn ? "Client" : "Cliente")}</div>
+                    <div className="text-xs text-slate-500">{r.campos?.nome || ""} · {new Date(r.created_at).toLocaleDateString(isEn ? "en-GB" : "pt-PT")}</div>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">{r.status_pagamento_real}</span>
+                </div>
+                <div className="mt-2 flex justify-between text-sm">
+                  <span className="text-slate-500">{isEn ? "Gross" : "Bruto"} {valBruto.toFixed(2)}€</span>
+                  <span className="font-bold text-green-700">{isEn ? "Net" : "Líquido"} {liquido.toFixed(2)}€</span>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full text-left border-collapse min-w-[850px]">
             <thead>
               <tr className="bg-white border-b border-slate-200">
                 <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">
-                  Data & Cliente (NIF)
+                  {isEn ? "Date & client (VAT)" : "Data e cliente (NIF)"}
                 </th>
                 <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">
-                  Campo / Participante
+                  {isEn ? "Camp / participant" : "Campo / participante"}
                 </th>
                 <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">
-                  Estado
+                  {isEn ? "Status" : "Estado"}
                 </th>
                 <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">
-                  Valor Bruto
+                  {isEn ? "Gross" : "Valor bruto"}
                 </th>
                 <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">
-                  Comissão
+                  {isEn ? "Fee" : "Comissão"}
                 </th>
                 <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest text-right">
-                  Valor Líquido
+                  {isEn ? "Net" : "Valor líquido"}
                 </th>
               </tr>
             </thead>
@@ -553,7 +581,7 @@ export default function FaturacaoPage({
                     colSpan={6}
                     className="p-12 text-center text-slate-400 font-bold"
                   >
-                    Nenhum movimento financeiro encontrado neste filtro.
+                    {isEn ? "No transactions in this filter." : "Nenhum movimento financeiro neste filtro."}
                   </td>
                 </tr>
               ) : (
@@ -575,7 +603,7 @@ export default function FaturacaoPage({
                         <div className="font-black text-[#0F172A]">
                           {r.nome_encarregado ||
                             r.perfis?.nome_completo ||
-                            "Cliente"}
+                            (isEn ? "Client" : "Cliente")}
                         </div>
                         <div className="text-[11px] text-slate-500 font-bold">
                           {new Date(r.created_at).toLocaleDateString("pt-PT")} •
@@ -583,7 +611,7 @@ export default function FaturacaoPage({
                           {r.nif_encarregado ||
                             r.nif_faturacao ||
                             r.perfis?.nif ||
-                            "S/ NIF"}
+                            (isEn ? "No VAT no." : "S/ NIF")}
                         </div>
                       </td>
 
@@ -595,7 +623,7 @@ export default function FaturacaoPage({
                           👦{" "}
                           {r.criancas?.nome ||
                             r.respostas_customizadas?.nome_crianca ||
-                            "Participante"}{" "}
+                            (isEn ? "Participant" : "Participante")}{" "}
                           • {r.turno_nome}
                         </div>
                       </td>
@@ -623,7 +651,7 @@ export default function FaturacaoPage({
 
                       <td className="px-6 py-4 font-bold text-[#F59E0B]">
                         {isExterna
-                          ? "0.00€ (Isento)"
+                          ? (isEn ? "€0.00 (exempt)" : "0,00€ (isento)")
                           : `-${comissao.toFixed(2)}€ (${taxa}%)`}
                       </td>
 

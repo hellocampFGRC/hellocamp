@@ -385,6 +385,11 @@ export default function EditarCampoParceiro({
           .eq("id", id)
           .maybeSingle();
 
+        if (instData && instData.organizador_id && instData.organizador_id !== session.user.id && !meuPerfil?.is_superadmin) {
+          alert(isEn ? "This program belongs to another organisation." : "Este programa pertence a outra organização.");
+          router.push(`/${lang}/admin/campos`);
+          return;
+        }
         if (instData) {
           setModoAutarquia(true);
           setIsNovoAutarquia(false);
@@ -469,6 +474,11 @@ export default function EditarCampoParceiro({
         return;
       }
 
+      if (data.organizador_id && data.organizador_id !== session.user.id && !meuPerfil?.is_superadmin) {
+        alert(isEn ? "This camp belongs to another partner." : "Este campo pertence a outro parceiro.");
+        router.push(`/${lang}/admin/campos`);
+        return;
+      }
       if (data.organizador_id) {
         const { data: orgData } = await supabase
           .from("perfis")
@@ -789,10 +799,12 @@ export default function EditarCampoParceiro({
           .insert([payload]);
         if (error) throw error;
       } else {
+        const { organizador_id: _owner, ...updatePayload } = payload;
         const { error } = await supabase
           .from("institucional_iniciativas")
-          .update(payload)
-          .eq("id", id);
+          .update(updatePayload)
+          .eq("id", id)
+          .eq("organizador_id", session.user.id);
         if (error) throw error;
       }
 
@@ -1168,7 +1180,8 @@ export default function EditarCampoParceiro({
 
     setDeleting(true);
     try {
-      const { error } = await supabase.from("campos").delete().eq("id", id);
+      const { data: { session } } = await supabase.auth.getSession();
+      const { error } = await supabase.from("campos").delete().eq("id", id).eq("organizador_id", organizador?.id || session?.user.id);
       if (error) throw error;
       router.push(`/${lang}/admin/campos`);
     } catch (err: any) {
@@ -1437,13 +1450,9 @@ export default function EditarCampoParceiro({
           : "apenas_programa"
         : perfilParceiro.base_comissao;
 
-      const temContratoValido =
-        !!formData.contrato_parceiro_url ||
-        organizador?.status_contrato === "Aprovado";
+      // Editar nunca concede aprovação nova: só preserva a já existente.
       const statusFinal =
-        formData.status_aprovacao === "Aprovado" || temContratoValido
-          ? "Aprovado"
-          : "Pendente";
+        formData.status_aprovacao === "Aprovado" ? "Aprovado" : "Pendente de Revisão";
 
       setStatusText(isEn ? "Saving changes..." : "A guardar alterações...");
 
@@ -1507,7 +1516,8 @@ export default function EditarCampoParceiro({
           taxa_matricula: formData.taxa_matricula,
           taxa_material: formData.taxa_material,
         })
-        .eq("id", id);
+        .eq("id", id)
+        .eq("organizador_id", organizador?.id || session.user.id);
 
       if (error) throw error;
 

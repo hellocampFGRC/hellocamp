@@ -35,7 +35,7 @@ export default function PartnerInboxPage({
     const uid = session.user.id;
     setUserId(uid);
 
-    const [{ data: meuPerfil }, { data: camposData }, { data: msgsData }, { data: perfisAll }] =
+    const [{ data: meuPerfil }, { data: camposData }, { data: msgsData }] =
       await Promise.all([
         supabase
           .from("perfis")
@@ -48,10 +48,12 @@ export default function PartnerInboxPage({
           .select("*")
           .or(`sender_id.eq.${uid},receiver_id.eq.${uid}`)
           .order("created_at", { ascending: true }),
-        supabase
-          .from("perfis")
-          .select("id, nome_completo, email, telefone"),
       ]);
+    // Só perfis de quem já falou com este parceiro
+    const partnerIds = [...new Set((msgsData || []).map((m: any) => (m.sender_id === uid ? m.receiver_id : m.sender_id)).filter(Boolean))];
+    const { data: perfisAll } = partnerIds.length
+      ? await supabase.from("perfis").select("id, nome_completo, email, telefone").in("id", partnerIds)
+      : { data: [] as any[] };
 
     if (meuPerfil) {
       setEmpresaNome(
@@ -95,7 +97,7 @@ export default function PartnerInboxPage({
           cliente_email: outroPerfil.email || "",
           cliente_telefone: outroPerfil.telefone || "",
           campo_id: m.campo_id,
-          campo_nome: mapCampos[m.campo_id] || "Questão Geral",
+          campo_nome: mapCampos[m.campo_id] || (isEn ? "General question" : "Questão geral"),
           mensagens: [],
           nao_lidas: 0,
           ultima_data: m.created_at,
@@ -262,10 +264,12 @@ export default function PartnerInboxPage({
                 conv.mensagens[conv.mensagens.length - 1]?.texto || "";
 
               return (
-                <div
+                <button
+                  type="button"
                   key={conv.chave}
                   onClick={() => selecionarConversa(conv)}
-                  className={`p-4 border-b border-slate-200 cursor-pointer transition-colors ${
+                  aria-current={isSelected ? "true" : undefined}
+                  className={`block w-full text-left p-4 border-b border-slate-200 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${
                     isSelected
                       ? "bg-[#2563EB] text-white"
                       : "bg-white hover:bg-slate-50 text-[#0F172A]"
@@ -277,7 +281,7 @@ export default function PartnerInboxPage({
                     </strong>
                     {conv.nao_lidas > 0 && (
                       <span className="bg-[#F43F5E] text-white text-[10px] font-black px-2 py-0.5 rounded-md">
-                        {conv.nao_lidas} nova(s)
+                        {conv.nao_lidas} {isEn ? "new" : "nova(s)"}
                       </span>
                     )}
                   </div>
@@ -295,7 +299,7 @@ export default function PartnerInboxPage({
                   >
                     {ultimaMsg}
                   </p>
-                </div>
+                </button>
               );
             })
           )}
@@ -363,7 +367,7 @@ export default function PartnerInboxPage({
                           souEu ? "text-blue-100" : "text-slate-400"
                         }`}
                       >
-                        {new Date(m.created_at).toLocaleString("pt-PT")}
+                        {new Date(m.created_at).toLocaleString(isEn ? "en-GB" : "pt-PT")}
                       </span>
                     </div>
                   );
@@ -375,7 +379,9 @@ export default function PartnerInboxPage({
                 onSubmit={handleEnviarResposta}
                 className="p-4 bg-white border-t border-slate-200 flex gap-3"
               >
+                <label htmlFor="inbox-reply" className="sr-only">{isEn ? "Reply" : "Resposta"}</label>
                 <input
+                  id="inbox-reply"
                   type="text"
                   required
                   value={respostaTexto}

@@ -26,6 +26,7 @@ export default function MeusCamposAdminPage({
   const [iniciativas, setIniciativas] = useState<any[]>([]);
   const [perfilBase, setPerfilBase] = useState<any>(null);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
 
   const isAutarquia =
     perfilBase?.role === "autarquia" ||
@@ -43,7 +44,7 @@ export default function MeusCamposAdminPage({
 
     const uid = session.user.id;
 
-    const [{ data: perfilData }, { data: camposData }, { data: instData }] =
+    const [{ data: perfilData, error: perfilErr }, { data: camposData, error: camposErr }, { data: instData }] =
       await Promise.all([
         supabase
           .from("perfis")
@@ -62,6 +63,7 @@ export default function MeusCamposAdminPage({
           .order("created_at", { ascending: false }),
       ]);
 
+    if (perfilErr || camposErr) setLoadError(true);
     setPerfilBase(perfilData || null);
     setCampos(camposData || []);
     setIniciativas(instData || []);
@@ -99,7 +101,7 @@ export default function MeusCamposAdminPage({
 
       await fetchMeusCampos();
     } catch (err: any) {
-      alert("Erro ao duplicar campo: " + err.message);
+      alert((isEn ? "Could not duplicate camp: " : "Erro ao duplicar campo: ") + err.message);
     } finally {
       setDuplicatingId(null);
     }
@@ -128,7 +130,7 @@ export default function MeusCamposAdminPage({
 
       await fetchMeusCampos();
     } catch (err: any) {
-      alert("Erro ao duplicar programa municipal: " + err.message);
+      alert((isEn ? "Could not duplicate program: " : "Erro ao duplicar programa municipal: ") + err.message);
     } finally {
       setDuplicatingId(null);
     }
@@ -187,6 +189,12 @@ export default function MeusCamposAdminPage({
         </Link>
       </div>
 
+      {loadError && !loading && (
+        <div role="alert" className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800">
+          {isEn ? "We couldn't load your camps. " : "Não foi possível carregar os campos. "}
+          <button type="button" onClick={fetchMeusCampos} className="font-bold underline">{isEn ? "Try again" : "Tentar novamente"}</button>
+        </div>
+      )}
       {/* CONTEÚDO */}
       {loading ? (
         <div className="text-center py-14 text-slate-400 font-black text-xs uppercase tracking-widest animate-pulse">
@@ -412,6 +420,16 @@ export default function MeusCamposAdminPage({
                     <span className="text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 px-3 py-1.5 rounded-md">
                       👥 {vagasVisivel} {textoVagas}
                     </span>
+                    {(!campo.imagem && !(Array.isArray(campo.galeria) && campo.galeria.length)) && (
+                      <Link href={`/${normalizedLang}/admin/campos/editar/${campo.id}`} className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-md no-underline">
+                        {isEn ? "⚠ No photos — add" : "⚠ Sem fotos — adicionar"}
+                      </Link>
+                    )}
+                    {precoVisivel <= 0 && (
+                      <Link href={`/${normalizedLang}/admin/campos/editar/${campo.id}`} className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-md no-underline">
+                        {isEn ? "⚠ No price — set" : "⚠ Sem preço — definir"}
+                      </Link>
+                    )}
                     <span className="text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 px-3 py-1.5 rounded-md">
                       💰{" "}
                       {precoVisivel === 0

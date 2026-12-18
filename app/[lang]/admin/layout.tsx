@@ -4,6 +4,7 @@ import React, { useEffect, useState, use } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import PartnerTour, { TOUR_OPEN_EVENT } from "./_components/PartnerTour";
 
 function normalizeStr(raw?: unknown): string {
   if (!raw) return "";
@@ -89,6 +90,7 @@ export default function AdminPartnerLayout({
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [pendingExternalCount, setPendingExternalCount] = useState<number>(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [ready, setReady] = useState(false);
 
   const isAutarquia = userRole === "autarquia";
 
@@ -135,7 +137,8 @@ export default function AdminPartnerLayout({
 
       // Deteção automática de idioma (PT ou EN) e sincronização da rota
       // SuperAdmin fica livre para testar /pt/admin e /en/admin manualmente
-      if (perfil && !perfil.is_superadmin) {
+      const langPref = (() => { try { return localStorage.getItem("hellocamp-partner-lang"); } catch { return null; } })();
+      if (perfil && !perfil.is_superadmin && !langPref) {
         const detectedLang = detectPartnerLang(perfil, camposParceiro || []);
         if (detectedLang !== lang && pathname) {
           const segments = pathname.split("/");
@@ -171,6 +174,7 @@ export default function AdminPartnerLayout({
 
       setPendingExternalCount(pendentesExt);
       setUnreadCount(count || 0);
+      setReady(true);
     };
 
     loadPartnerInfo();
@@ -191,6 +195,11 @@ export default function AdminPartnerLayout({
       href: `/${activeLang}/admin/dashboard`,
       label: isEn ? "Dashboard" : "Painel Geral",
       icon: "📊",
+    },
+    {
+      href: `/${activeLang}/admin/estatisticas`,
+      label: isEn ? "Statistics" : "Estatísticas",
+      icon: "◔",
     },
     {
       href: `/${activeLang}/admin/perfil`,
@@ -254,221 +263,146 @@ export default function AdminPartnerLayout({
     ? `/${activeLang}/admin/campos/editar/novo?tipo=autarquia`
     : `/${activeLang}/admin/campos/novo`;
 
+  const switchLang = (next: "pt" | "en") => {
+    try { localStorage.setItem("hellocamp-partner-lang", next); } catch {}
+    if (next === activeLang || !pathname) return;
+    const segments = pathname.split("/");
+    segments[1] = next;
+    router.push(`${segments.join("/")}${window.location.search}`);
+  };
+  const openTour = () => { setMobileMenuOpen(false); window.dispatchEvent(new Event(TOUR_OPEN_EVENT)); };
+  const isActive = (href: string) =>
+    pathname === href ||
+    (href !== `/${activeLang}/admin/dashboard` && pathname?.startsWith(href));
+
+  const navItem = (item: (typeof navLinks)[number], onClick?: () => void) => (
+    <Link
+      key={item.href}
+      href={item.href}
+      onClick={onClick}
+      aria-current={isActive(item.href) ? "page" : undefined}
+      className={`flex items-center justify-between rounded-lg px-3.5 py-2.5 text-sm font-medium no-underline transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${
+        isActive(item.href)
+          ? "bg-blue-50 text-blue-800"
+          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+      }`}
+    >
+      <span>{item.label}</span>
+      {item.badge ? (
+        <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-bold text-white" aria-label={`${item.badge}`}>
+          {item.badge}
+        </span>
+      ) : null}
+    </Link>
+  );
+
+  const langSwitch = (
+    <div className="flex rounded-lg border border-slate-200 p-0.5" role="group" aria-label={isEn ? "Language" : "Idioma"}>
+      {(["pt", "en"] as const).map((l) => (
+        <button key={l} type="button" onClick={() => switchLang(l)} aria-pressed={activeLang === l}
+          className={`flex-1 rounded-md px-3 py-1.5 text-xs font-semibold uppercase focus-visible:outline-2 focus-visible:outline-blue-600 ${activeLang === l ? "bg-slate-900 text-white" : "text-slate-500 hover:text-slate-900"}`}>
+          {l}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-[#F8FAFC] font-sans text-[#0F172A] flex flex-col md:flex-row">
-      {/* SIDEBAR DESKTOP */}
-      <aside className="hidden md:flex md:w-64 lg:w-72 bg-[#0F172A] text-white flex-col justify-between shrink-0 border-r border-slate-800">
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-900 flex flex-col md:flex-row">
+      <PartnerTour lang={activeLang} isAutarquia={isAutarquia} ready={ready} />
+
+      {/* SIDEBAR DESKTOP — neutra, marca só no logótipo e no estado ativo */}
+      <aside className="hidden md:flex md:w-64 shrink-0 flex-col justify-between border-r border-slate-200 bg-white">
         <div>
-          {/* LOGO HELLO CAMP */}
-          <div className="p-6 border-b border-slate-800 flex items-center justify-between">
-            <Link
-              href={`/${activeLang}`}
-              className="text-2xl font-black tracking-tight no-underline flex items-center"
-            >
-              <span className="text-white">Hello</span>
-              <span className="text-[#F59E0B]">Camp</span>
-              <span className="ml-2 bg-[#2563EB] text-white text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md">
-                {isAutarquia ? "🏛️" : "B2B"}
-              </span>
+          <div className="px-5 pt-6 pb-4">
+            <Link href={`/${activeLang}`} className="text-[22px] font-extrabold tracking-tight no-underline focus-visible:outline-2 focus-visible:outline-blue-600">
+              <span className="text-slate-900">Hello</span><span className="text-amber-500">Camp</span>
             </Link>
+            <span className="mt-1 block text-[11px] font-semibold uppercase tracking-widest text-slate-400">
+              {isAutarquia ? (isEn ? "Municipality portal" : "Portal da autarquia") : (isEn ? "Partner portal" : "Portal do parceiro")}
+            </span>
           </div>
 
-          {/* INFO DA ENTIDADE */}
-          <div className="p-5 border-b border-slate-800 bg-slate-900/60">
-            <span className="block text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">
-              {isAutarquia
-                ? isEn
-                  ? "Municipality Account"
-                  : "Conta de Autarquia"
-                : isEn
-                ? "Organizer Account"
-                : "Entidade Organizadora"}
-            </span>
-            <div className="font-black text-sm text-white truncate">
-              {empresaNome || "..."}
-            </div>
-            <div className="mt-2 flex items-center gap-2">
-              <span
-                className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md text-white ${
-                  statusContrato === "Aprovado" || isAutarquia
-                    ? "bg-[#16A34A]"
-                    : "bg-[#F59E0B]"
-                }`}
-              >
-                {statusContrato === "Aprovado" || isAutarquia
-                  ? isEn
-                    ? "✓ Verified"
-                    : "✓ Verificado"
-                  : isEn
-                  ? "⏳ Pending"
-                  : "⏳ Pendente"}
+          <div className="mx-4 mb-4 rounded-xl bg-slate-50 px-4 py-3">
+            <div className="truncate text-sm font-semibold text-slate-900">{empresaNome || "…"}</div>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${statusContrato === "Aprovado" || isAutarquia ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>
+                {statusContrato === "Aprovado" || isAutarquia ? (isEn ? "Verified" : "Verificado") : (isEn ? "Contract pending" : "Contrato pendente")}
               </span>
               {userId && (
-                <Link
-                  href={
-                    isAutarquia
-                      ? `/${activeLang}/institucional`
-                      : `/${activeLang}/parceiro/${userId}?preview=admin`
-                  }
-                  target="_blank"
-                  className="text-[10px] font-black text-[#F59E0B] hover:underline no-underline"
-                >
-                  {isAutarquia
-                    ? isEn
-                      ? "Municipalities ↗"
-                      : "Autarquias ↗"
-                    : isEn
-                    ? "Public Page ↗"
-                    : "Ver Montra ↗"}
+                <Link href={isAutarquia ? `/${activeLang}/institucional` : `/${activeLang}/parceiro/${userId}?preview=admin`} target="_blank"
+                  className="text-xs font-medium text-blue-700 hover:underline">
+                  {isEn ? "Public page ↗" : "Página pública ↗"}
                 </Link>
               )}
             </div>
           </div>
 
-          {/* NAVEGAÇÃO PRINCIPAL */}
-          <nav className="p-4 space-y-1.5">
-            {navLinks.map((item) => {
-              const isActive =
-                pathname === item.href ||
-                (item.href !== `/${activeLang}/admin/dashboard` &&
-                  pathname?.startsWith(item.href));
-
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center justify-between px-4 py-3 rounded-md text-xs font-black uppercase tracking-wider no-underline transition-colors ${
-                    isActive
-                      ? "bg-[#2563EB] text-white shadow-sm"
-                      : "text-slate-300 hover:bg-slate-800 hover:text-white"
-                  }`}
-                >
-                  <span className="flex items-center gap-3">
-                    <span className="text-base">{item.icon}</span>
-                    <span>{item.label}</span>
-                  </span>
-                  {item.badge && (
-                    <span className="bg-[#F43F5E] text-white text-[10px] font-black px-2 py-0.5 rounded-md">
-                      {item.badge}
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
+          <nav aria-label={isEn ? "Partner portal" : "Portal do parceiro"} className="space-y-0.5 px-3">
+            {navLinks.map((item) => navItem(item))}
           </nav>
         </div>
 
-        {/* RODAPÉ DA SIDEBAR */}
-        <div className="p-4 border-t border-slate-800 space-y-2">
-          <Link
-            href={novoProgramaHref}
-            className="w-full flex items-center justify-center gap-2 bg-[#16A34A] hover:bg-green-700 text-white font-black text-xs uppercase tracking-widest py-3 px-4 rounded-md no-underline transition-colors shadow-sm"
-          >
-            <span>+</span>
-            <span>
-              {isAutarquia
-                ? isEn
-                  ? "New Municipal Program"
-                  : "Novo Programa Municipal"
-                : isEn
-                ? "New Camp"
-                : "Criar Novo Campo"}
-            </span>
+        <div className="space-y-2 border-t border-slate-100 p-4">
+          <Link href={novoProgramaHref}
+            className="flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white no-underline hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+            + {isAutarquia ? (isEn ? "New municipal program" : "Novo programa municipal") : (isEn ? "New camp" : "Novo campo")}
           </Link>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="w-full bg-[#F43F5E] hover:bg-rose-700 text-white font-black text-xs uppercase tracking-widest py-2.5 px-4 rounded-md cursor-pointer border-0 transition-colors"
-          >
-            {isEn ? "Sign Out" : "Terminar Sessão"}
+          <div className="flex gap-2">
+            <button type="button" onClick={openTour}
+              className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600">
+              {isEn ? "Guide" : "Guia"}
+            </button>
+            <div className="flex-1">{langSwitch}</div>
+          </div>
+          <button type="button" onClick={handleLogout}
+            className="w-full rounded-lg px-3 py-2 text-sm font-medium text-slate-500 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600">
+            {isEn ? "Sign out" : "Terminar sessão"}
           </button>
         </div>
       </aside>
 
       {/* HEADER MOBILE */}
-      <header className="md:hidden bg-[#0F172A] text-white px-4 py-3.5 flex items-center justify-between border-b border-slate-800 sticky top-0 z-40">
-        <Link
-          href={`/${activeLang}/admin/dashboard`}
-          className="text-xl font-black tracking-tight no-underline flex items-center"
-        >
-          <span className="text-white">Hello</span>
-          <span className="text-[#F59E0B]">Camp</span>
-          <span className="ml-2 bg-[#2563EB] text-white text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md">
-            {isAutarquia ? "🏛️" : "B2B"}
+      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:hidden">
+        <Link href={`/${activeLang}/admin/dashboard`} className="text-lg font-extrabold tracking-tight no-underline">
+          <span className="text-slate-900">Hello</span><span className="text-amber-500">Camp</span>
+          <span className="ml-2 align-middle text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+            {isEn ? "Partner" : "Parceiro"}
           </span>
         </Link>
-
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="bg-[#2563EB] text-white px-3 py-2 rounded-md text-xs font-black uppercase tracking-widest border-0 cursor-pointer"
-        >
-          {mobileMenuOpen ? "✕" : "☰ Menu"}
+        <button type="button" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          aria-expanded={mobileMenuOpen} aria-controls="partner-mobile-menu"
+          className="rounded-lg border border-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-700 focus-visible:outline-2 focus-visible:outline-blue-600">
+          {mobileMenuOpen ? (isEn ? "Close ✕" : "Fechar ✕") : (isEn ? "Menu ☰" : "Menu ☰")}
+          {!mobileMenuOpen && (unreadCount + pendingExternalCount) > 0 && (
+            <span className="ml-2 rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white">{unreadCount + pendingExternalCount}</span>
+          )}
         </button>
       </header>
 
-      {/* MENU MOBILE EXPANDIDO */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-[#0F172A] text-white px-4 pt-2 pb-6 border-b border-slate-800 space-y-2 z-30">
-          {navLinks.map((item) => {
-            const isActive =
-              pathname === item.href ||
-              (item.href !== `/${activeLang}/admin/dashboard` &&
-                pathname?.startsWith(item.href));
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center justify-between px-4 py-3 rounded-md text-xs font-black uppercase tracking-wider no-underline ${
-                  isActive
-                    ? "bg-[#2563EB] text-white"
-                    : "text-slate-300 hover:bg-slate-800"
-                }`}
-              >
-                <span className="flex items-center gap-3">
-                  <span>{item.icon}</span>
-                  <span>{item.label}</span>
-                </span>
-                {item.badge && (
-                  <span className="bg-[#F43F5E] text-white text-[10px] font-black px-2 py-0.5 rounded-md">
-                    {item.badge}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-          <div className="pt-2 flex gap-2">
-            <Link
-              href={novoProgramaHref}
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex-1 text-center bg-[#16A34A] text-white font-black text-xs uppercase tracking-widest py-3 rounded-md no-underline"
-            >
-              +{" "}
-              {isAutarquia
-                ? isEn
-                  ? "New Program"
-                  : "Novo Programa"
-                : isEn
-                ? "New Camp"
-                : "Novo Campo"}
-            </Link>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="bg-[#F43F5E] text-white font-black text-xs uppercase tracking-widest px-4 py-3 rounded-md border-0 cursor-pointer"
-            >
-              {isEn ? "Exit" : "Sair"}
+        <div id="partner-mobile-menu" className="space-y-0.5 border-b border-slate-200 bg-white px-3 pb-5 pt-2 md:hidden">
+          <div className="px-2 pb-2 text-sm font-semibold text-slate-900">{empresaNome || "…"}</div>
+          <nav aria-label={isEn ? "Partner portal" : "Portal do parceiro"} className="space-y-0.5">
+            {navLinks.map((item) => navItem(item, () => setMobileMenuOpen(false)))}
+          </nav>
+          <Link href={novoProgramaHref} onClick={() => setMobileMenuOpen(false)}
+            className="mt-3 flex items-center justify-center rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white no-underline">
+            + {isAutarquia ? (isEn ? "New program" : "Novo programa") : (isEn ? "New camp" : "Novo campo")}
+          </Link>
+          <div className="mt-2 flex gap-2">
+            <button type="button" onClick={openTour} className="flex-1 rounded-lg border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-600">
+              {isEn ? "Guide" : "Guia"}
+            </button>
+            <div className="flex-1">{langSwitch}</div>
+            <button type="button" onClick={handleLogout} className="flex-1 rounded-lg border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-600">
+              {isEn ? "Sign out" : "Sair"}
             </button>
           </div>
         </div>
       )}
 
-      {/* CONTEÚDO PRINCIPAL */}
-      <div className="flex-1 p-4 sm:p-6 lg:p-10 overflow-y-auto">
-        {children}
-      </div>
+      <div className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-10">{children}</div>
     </div>
   );
 }

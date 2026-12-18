@@ -19,6 +19,7 @@ export default function AdminPerfilPage({
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [userId, setUserId] = useState<string>("");
+  const [notice, setNotice] = useState<{kind:"ok"|"err";text:string}|null>(null);
 
   const [form, setForm] = useState({
     empresa_nome: "",
@@ -92,7 +93,7 @@ export default function AdminPerfilPage({
         setForm((prev) => ({ ...prev, logotipo_url: publicUrlData.publicUrl }));
       }
     } catch (err: any) {
-      alert("Erro ao carregar logótipo: " + err.message);
+      setNotice({kind:"err",text:(isEn?"Logo upload failed: ":"Erro ao carregar logótipo: ")+err.message});
     } finally {
       setUploading(false);
     }
@@ -123,9 +124,9 @@ export default function AdminPerfilPage({
         .eq("id", userId);
 
       if (error) throw error;
-      alert(isEn ? "Profile updated successfully!" : "Perfil e montra pública atualizados com sucesso!");
+      setNotice({kind:"ok",text:isEn ? "Profile saved." : "Perfil guardado."});
     } catch (err: any) {
-      alert("Erro ao atualizar: " + err.message);
+      setNotice({kind:"err",text:err.message});
     } finally {
       setSaving(false);
     }
@@ -140,7 +141,7 @@ export default function AdminPerfilPage({
   }
 
   return (
-    <main className="max-w-4xl mx-auto font-sans text-[#0F172A] pb-24 pt-6">
+    <div className="max-w-4xl mx-auto font-sans text-slate-900 pb-16">
       <div className="mb-6 flex items-center justify-between">
         <Link href={`/${lang}/admin/dashboard`} className="text-xs font-black uppercase tracking-widest text-slate-400 hover:text-[#0F172A] no-underline">
           &larr; {isEn ? "Back to Dashboard" : "Voltar ao Dashboard"}
@@ -165,6 +166,7 @@ export default function AdminPerfilPage({
           </p>
         </div>
 
+        {notice && <div role={notice.kind==="err"?"alert":"status"} className={`mb-5 rounded-xl border p-4 text-sm font-medium ${notice.kind==="err"?"border-red-200 bg-red-50 text-red-800":"border-green-200 bg-green-50 text-green-800"}`}>{notice.text}</div>}
         <form onSubmit={handleSave} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
             {/* LOGÓTIPO */}
@@ -189,24 +191,24 @@ export default function AdminPerfilPage({
             {/* CAMPOS DE TEXTO */}
             <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
-                <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
+                <label htmlFor="perfil-empresa_nome" className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
                   {isEn ? "Organization Name *" : "Nome da Organização / Marca *"}
                 </label>
                 <input
                   required
-                  value={form.empresa_nome}
+                  id="perfil-empresa_nome" value={form.empresa_nome}
                   onChange={(e) => setForm({ ...form, empresa_nome: e.target.value })}
                   className="w-full py-2.5 px-3.5 bg-[#F8FAFC] border border-slate-300 rounded-md text-sm font-bold text-[#0F172A]"
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
+                <label htmlFor="perfil-ano_fundacao" className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
                   {isEn ? "Founded Year" : "Ano de Fundação"}
                 </label>
                 <input
                   type="number"
-                  value={form.ano_fundacao}
+                  id="perfil-ano_fundacao" value={form.ano_fundacao}
                   onChange={(e) => setForm({ ...form, ano_fundacao: e.target.value })}
                   placeholder="Ex: 2010"
                   className="w-full py-2.5 px-3.5 bg-[#F8FAFC] border border-slate-300 rounded-md text-sm font-bold text-[#0F172A]"
@@ -214,11 +216,11 @@ export default function AdminPerfilPage({
               </div>
 
               <div>
-                <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
+                <label htmlFor="perfil-website" className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
                   Website
                 </label>
                 <input
-                  value={form.website}
+                  id="perfil-website" value={form.website}
                   onChange={(e) => setForm({ ...form, website: e.target.value })}
                   placeholder="https://..."
                   className="w-full py-2.5 px-3.5 bg-[#F8FAFC] border border-slate-300 rounded-md text-sm font-bold text-[#0F172A]"
@@ -226,58 +228,58 @@ export default function AdminPerfilPage({
               </div>
 
               <div>
-                <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
+                <label htmlFor="perfil-email_publico" className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
                   {isEn ? "Public Email" : "E-mail Público"}
                 </label>
                 <input
                   type="email"
-                  value={form.email_publico}
+                  id="perfil-email_publico" value={form.email_publico}
                   onChange={(e) => setForm({ ...form, email_publico: e.target.value })}
                   className="w-full py-2.5 px-3.5 bg-[#F8FAFC] border border-slate-300 rounded-md text-sm font-bold text-[#0F172A]"
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
+                <label htmlFor="perfil-telefone_publico" className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
                   {isEn ? "Public Phone" : "Telefone Público"}
                 </label>
                 <input
-                  value={form.telefone_publico}
+                  id="perfil-telefone_publico" value={form.telefone_publico}
                   onChange={(e) => setForm({ ...form, telefone_publico: e.target.value })}
                   className="w-full py-2.5 px-3.5 bg-[#F8FAFC] border border-slate-300 rounded-md text-sm font-bold text-[#0F172A]"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
+                <label htmlFor="perfil-morada_sede" className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
                   {isEn ? "Headquarters Location" : "Localização / Sede"}
                 </label>
                 <input
-                  value={form.morada_sede}
+                  id="perfil-morada_sede" value={form.morada_sede}
                   onChange={(e) => setForm({ ...form, morada_sede: e.target.value })}
                   className="w-full py-2.5 px-3.5 bg-[#F8FAFC] border border-slate-300 rounded-md text-sm font-bold text-[#0F172A]"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
+                <label htmlFor="perfil-descricao" className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
                   {isEn ? "Biography / Description (Portuguese)" : "Biografia / Descrição da Organização (Português)"}
                 </label>
                 <textarea
                   rows={4}
-                  value={form.descricao}
+                  id="perfil-descricao" value={form.descricao}
                   onChange={(e) => setForm({ ...form, descricao: e.target.value })}
                   className="w-full p-3 bg-[#F8FAFC] border border-slate-300 rounded-md text-xs font-bold text-[#0F172A]"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
+                <label htmlFor="perfil-descricao_en" className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
                   {isEn ? "Biography / Description (English)" : "Biografia / Descrição da Organização (Inglês)"}
                 </label>
                 <textarea
                   rows={4}
-                  value={form.descricao_en}
+                  id="perfil-descricao_en" value={form.descricao_en}
                   onChange={(e) => setForm({ ...form, descricao_en: e.target.value })}
                   className="w-full p-3 bg-[#F8FAFC] border border-slate-300 rounded-md text-xs font-bold text-[#0F172A]"
                 />
@@ -296,6 +298,6 @@ export default function AdminPerfilPage({
           </div>
         </form>
       </div>
-    </main>
+    </div>
   );
 }
