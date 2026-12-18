@@ -3,6 +3,7 @@ import { getCampoUrl } from "@/lib/campoSlug";
 import Link from "next/link";
 import { Metadata } from "next";
 import BotaoFavorito from "../../(public)/components/BotaoFavorito";
+import { buildMetadata, TITLE_SUFFIX, TITLE_MAX } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -32,7 +33,6 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { lang, id } = await params;
   const isEn = lang === "en";
-  const baseUrl = "https://www.hellocamp.pt";
 
   const [{ data: parceiro }, { data: camposData }] = await Promise.all([
     supabase.from("perfis").select("*").eq("id", id).maybeSingle(),
@@ -44,12 +44,13 @@ export async function generateMetadata({
   ]);
 
   if (!parceiro) {
-    return {
-      title: isEn
-        ? "Organizer Not Found | HelloCamp"
-        : "Organizador não encontrado | HelloCamp",
-      robots: { index: false, follow: false },
-    };
+    return buildMetadata({
+      lang,
+      path: `/parceiro/${id}`,
+      title: isEn ? "Organizer Not Found" : "Organizador não encontrado",
+      indexable: false,
+      follow: false,
+    });
   }
 
   const nome =
@@ -96,38 +97,24 @@ export async function generateMetadata({
     parceiro.biografia ||
     "";
 
-  const title = isEn
-    ? `${nome}${regioesStr ? ` (${regioesStr})` : ""} | Holiday Camps & Programs | HelloCamp`
-    : `${nome}${regioesStr ? ` (${regioesStr})` : ""} | Campos de Férias e Programas | HelloCamp`;
-
-  const resumoBase = isEn
-    ? `Discover ${nome}'s verified holiday camps${regioesStr ? ` in ${regioesStr}` : ""}${
-        precoMinGlobal > 0 ? ` starting from €${precoMinGlobal}` : ""
-      }. ${descRaw}`
-    : `Conheça os campos de férias e programas da ${nome}${
-        regioesStr ? ` em ${regioesStr}` : ""
-      }${precoMinGlobal > 0 ? ` desde ${precoMinGlobal}€` : ""}. ${descRaw}`;
-
-  const descriptionLimpa = resumoBase.replace(/\s+/g, " ").trim();
-  const description =
-    descriptionLimpa.length > 158
-      ? descriptionLimpa.slice(0, 155).trim() + "..."
-      : descriptionLimpa;
-
-  const canonicalUrl = `${baseUrl}/${lang}/parceiro/${id}`;
-  const ogImage =
-    parceiro.logotipo_url && parceiro.logotipo_url.startsWith("http")
-      ? parceiro.logotipo_url
-      : `${baseUrl}/og-image.jpg`;
-
   const isPublico =
     parceiro.parceiro_verificado === true ||
     parceiro.status_contrato === "Aprovado" ||
     campos.length > 0;
 
-  return {
-    title,
-    description,
+  // Título: nome do organizador (+ 1.ª região se couber); <=60 com sufixo.
+  const tituloComRegiao = regioes[0] ? `${nome} (${regioes[0]})` : nome;
+
+  return buildMetadata({
+    lang,
+    path: `/parceiro/${id}`,
+    title:
+      tituloComRegiao.length + TITLE_SUFFIX.length <= TITLE_MAX
+        ? tituloComRegiao
+        : nome,
+    description: isEn
+      ? `Discover ${nome}'s verified holiday camps${regioesStr ? ` in ${regioesStr}` : ""}${precoMinGlobal > 0 ? ` from €${precoMinGlobal}` : ""}. ${descRaw}`
+      : `Conheça os campos de férias da ${nome}${regioesStr ? ` em ${regioesStr}` : ""}${precoMinGlobal > 0 ? ` desde ${precoMinGlobal}€` : ""}. ${descRaw}`,
     keywords: [
       nome,
       ...(isEn
@@ -144,46 +131,17 @@ export async function generateMetadata({
             ...categorias.map((c) => `campos de férias de ${c.toLowerCase()}`),
           ]),
     ],
-    alternates: {
-      canonical: canonicalUrl,
-      languages: {
-        "pt-PT": `${baseUrl}/pt/parceiro/${id}`,
-        "en-US": `${baseUrl}/en/parceiro/${id}`,
-        "x-default": `${baseUrl}/pt/parceiro/${id}`,
-      },
-    },
-    openGraph: {
-      title,
-      description,
-      url: canonicalUrl,
-      siteName: "HelloCamp",
-      type: "profile",
-      locale: isEn ? "en_US" : "pt_PT",
-      alternateLocale: isEn ? ["pt_PT"] : ["en_US"],
-      images: [
-        {
-          url: ogImage,
-          width: 800,
-          height: 800,
-          alt: nome,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: [ogImage],
-    },
-    robots: isPublico
-      ? {
-          index: true,
-          follow: true,
-          "max-image-preview": "large",
-          "max-snippet": -1,
-        }
-      : { index: false, follow: false },
-  };
+    ogType: "profile",
+    ogImage:
+      parceiro.logotipo_url && parceiro.logotipo_url.startsWith("http")
+        ? parceiro.logotipo_url
+        : undefined,
+    ogImageAlt: nome,
+    ogImageWidth: 800,
+    ogImageHeight: 800,
+    indexable: isPublico,
+    follow: isPublico,
+  });
 }
 
 export default async function PaginaParceiroPublica({
