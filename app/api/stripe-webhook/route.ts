@@ -3,6 +3,7 @@ import { SENDERS } from '@/lib/email';
 import Stripe from 'stripe';
 import { Resend } from 'resend';
 import { createClient } from '@supabase/supabase-js';
+import { fimPeriodoDestaque } from '@/lib/stripeDestaque';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,18 +50,91 @@ export async function POST(req: Request) {
     return new NextResponse(`Webhook Error: ${error.message}`, { status: 400 });
   }
 
-  if (event.type === 'customer.subscription.deleted') {
+  // --- Plano Destaque (subscrição na conta plataforma HelloCamp) ---
+  const periodoFimSub = (sub: any): number | null =>
+    sub?.items?.data?.[0]?.current_period_end ?? sub?.current_period_end ?? null;
+
+  const desativarDestaque = async (subscriptionId: string) => {
+    const { data: perfil } = await supabase.from('perfis')
+      .select('id').eq('plano_destaque_stripe_subscription', subscriptionId).maybeSingle();
+    if (!perfil) return;
+    await supabase.from('perfis').update({ plano_destaque_estado: 'cancelado' }).eq('id', perfil.id);
+    await supabase.from('campos').update({ destaque_ativo: false })
+      .eq('organizador_id', perfil.id).eq('destaque_ativo', true);
+  };
+
+  const ativarDestaque = async (
+    parceiroId: string,
+    campoIds: string[],
+    ate: string,
+    customerId: string | null,
+    subscriptionId: string | null
+  ) => {
+    await supabase.from('perfis').update({
+      plano_destaque_estado: 'ativo',
+      plano_destaque_ate: ate,
+      ...(customerId ? { plano_destaque_stripe_customer: customerId } : {}),
+      ...(subscriptionId ? { plano_destaque_stripe_subscription: subscriptionId } : {}),
+    }).eq('id', parceiroId);
+    if (campoIds.length) {
+      await supabase.from('campos').update({
+        destaque_ativo: true, destaque_desde: new Date().toISOString(), destaque_ate: ate,
+      }).in('id', campoIds).eq('organizador_id', parceiroId);
+    }
+  };
+
+  if (
+    event.type === 'customer.subscription.deleted' ||
+    event.type === 'customer.subscription.updated'
+  ) {
     try {
       const sub = event.data.object as Stripe.Subscription;
-      const { data: perfil } = await supabase.from('perfis')
-        .select('id').eq('plano_destaque_stripe_subscription', sub.id).maybeSingle();
-      if (perfil) {
-        await supabase.from('perfis').update({ plano_destaque_estado: 'cancelado' }).eq('id', perfil.id);
-        await supabase.from('campos').update({ destaque_ativo: false })
-          .eq('organizador_id', perfil.id).eq('destaque_ativo', true);
+      if (sub.metadata?.tipo === 'plano_destaque' || event.type === 'customer.subscription.deleted') {
+        if (
+          event.type === 'customer.subscription.deleted' ||
+          sub.status === 'canceled' ||
+          sub.status === 'unpaid' ||
+          sub.status === 'incomplete_expired'
+        ) {
+          await desativarDestaque(sub.id);
+        } else if (sub.status === 'active' && sub.metadata?.parceiro_id) {
+          // Renovação/reatualização: estende até ao fim do período pago.
+          let campoIds: string[] = [];
+          try { campoIds = JSON.parse(sub.metadata.campo_ids || '[]'); } catch {}
+          await ativarDestaque(
+            sub.metadata.parceiro_id,
+            Array.isArray(campoIds) ? campoIds : [],
+            fimPeriodoDestaque(periodoFimSub(sub)),
+            typeof sub.customer === 'string' ? sub.customer : null,
+            sub.id
+          );
+        }
+        // past_due/incomplete: mantém destaque até destaque_ate (graça);
+        // a ordenação já ignora destaques expirados.
       }
     } catch {}
-    return new NextResponse('Subscrição Destaque cancelada.', { status: 200 });
+    return new NextResponse('Subscrição Destaque processada.', { status: 200 });
+  }
+
+  if (event.type === 'invoice.paid') {
+    try {
+      const invoice = event.data.object as any;
+      const detalhes = invoice.parent?.subscription_details;
+      const metadata = detalhes?.metadata || {};
+      if (metadata.tipo === 'plano_destaque' && metadata.parceiro_id) {
+        let campoIds: string[] = [];
+        try { campoIds = JSON.parse(metadata.campo_ids || '[]'); } catch {}
+        const periodoFim = invoice.lines?.data?.[0]?.period?.end ?? null;
+        await ativarDestaque(
+          metadata.parceiro_id,
+          Array.isArray(campoIds) ? campoIds : [],
+          fimPeriodoDestaque(periodoFim),
+          typeof invoice.customer === 'string' ? invoice.customer : null,
+          typeof detalhes?.subscription === 'string' ? detalhes.subscription : null
+        );
+      }
+    } catch {}
+    return new NextResponse('Invoice processada.', { status: 200 });
   }
 
   if (
@@ -82,18 +156,22 @@ export async function POST(req: Request) {
       try {
         const parceiroId = session.metadata.parceiro_id;
         const campoIds = JSON.parse(session.metadata.campo_ids || '[]');
-        const ate = new Date(Date.now() + 31 * 24 * 3600 * 1000).toISOString();
-        await supabase.from('perfis').update({
-          plano_destaque_estado: 'ativo',
-          plano_destaque_ate: ate,
-          plano_destaque_stripe_customer: typeof session.customer === 'string' ? session.customer : null,
-          plano_destaque_stripe_subscription: typeof session.subscription === 'string' ? session.subscription : null,
-        }).eq('id', parceiroId);
-        if (Array.isArray(campoIds) && campoIds.length) {
-          await supabase.from('campos').update({
-            destaque_ativo: true, destaque_desde: new Date().toISOString(), destaque_ate: ate,
-          }).in('id', campoIds).eq('organizador_id', parceiroId);
+        const subscriptionId =
+          typeof session.subscription === 'string' ? session.subscription : null;
+        let periodoFim: number | null = null;
+        if (subscriptionId) {
+          try {
+            const sub = await stripe.subscriptions.retrieve(subscriptionId);
+            periodoFim = periodoFimSub(sub);
+          } catch {}
         }
+        await ativarDestaque(
+          parceiroId,
+          Array.isArray(campoIds) ? campoIds : [],
+          fimPeriodoDestaque(periodoFim),
+          typeof session.customer === 'string' ? session.customer : null,
+          subscriptionId
+        );
       } catch {}
       return new NextResponse('Plano Destaque registado.', { status: 200 });
     }

@@ -7,6 +7,7 @@
 import React, { useEffect, useState, use } from "react";
 import { supabase, authHeaders } from "@/lib/supabase";
 import { PLANO_DESTAQUE, precoDestaqueMensal, destaqueAtivo } from "@/lib/campoFlexivel";
+import { MAX_CAMPOS_DESTAQUE } from "@/lib/stripeDestaque";
 
 export default function DestaqueParceiro({
   params,
@@ -25,6 +26,11 @@ export default function DestaqueParceiro({
   const [loading, setLoading] = useState(true);
   const [aSubscrever, setASubscrever] = useState(false);
   const [erro, setErro] = useState("");
+  const [aAbrirPortal, setAAbrirPortal] = useState(false);
+  const estadoRetorno =
+    typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search).get("estado")
+      : null;
 
   useEffect(() => {
     (async () => {
@@ -75,6 +81,24 @@ export default function DestaqueParceiro({
     }
   };
 
+  const abrirPortalFaturacao = async () => {
+    setErro("");
+    setAAbrirPortal(true);
+    try {
+      const res = await fetch("/api/destaque/portal", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(await authHeaders()) },
+        body: JSON.stringify({ lang }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || t("Erro ao abrir faturação.", "Could not open billing."));
+      if (data.url) window.location.href = data.url;
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+      setAAbrirPortal(false);
+    }
+  };
+
   if (loading) return <p className="text-slate-500">{t("A carregar…", "Loading…")}</p>;
 
   return (
@@ -105,6 +129,16 @@ export default function DestaqueParceiro({
             `Includes ${PLANO_DESTAQUE.instagram.posts} post and ${PLANO_DESTAQUE.instagram.stories} stories per month on @hellocamp.pt.`
           )}
         </p>
+        {estadoRetorno === "sucesso" && (
+          <p role="status" className="m-0 font-semibold text-emerald-700">
+            {t("Pagamento recebido. O destaque fica ativo assim que a Stripe confirmar (segundos).", "Payment received. Featured activates as soon as Stripe confirms (seconds).")}
+          </p>
+        )}
+        {estadoRetorno === "cancelado" && (
+          <p role="status" className="m-0 font-semibold text-slate-600">
+            {t("Pagamento cancelado — nada foi cobrado.", "Payment cancelled — nothing was charged.")}
+          </p>
+        )}
         {planoAtivo && (
           <p className="m-0 font-semibold text-emerald-700">
             {t("Plano ativo", "Plan active")}
@@ -113,6 +147,18 @@ export default function DestaqueParceiro({
               : ""}
             .
           </p>
+        )}
+        {planoAtivo && (
+          <button
+            type="button"
+            disabled={aAbrirPortal}
+            onClick={abrirPortalFaturacao}
+            className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+          >
+            {aAbrirPortal
+              ? t("A abrir…", "Opening…")
+              : t("Faturas, cartão e cancelamento", "Invoices, card and cancellation")}
+          </button>
         )}
       </div>
 
@@ -132,9 +178,14 @@ export default function DestaqueParceiro({
               className="w-4 h-4 accent-blue-600"
               checked={escolhidos.includes(c.id)}
               onChange={(e) =>
-                setEscolhidos((prev) =>
-                  e.target.checked ? [...prev, c.id] : prev.filter((x) => x !== c.id)
-                )
+                setEscolhidos((prev) => {
+                  if (!e.target.checked) return prev.filter((x) => x !== c.id);
+                  if (prev.length >= MAX_CAMPOS_DESTAQUE) {
+                    setErro(t(`Máximo de ${MAX_CAMPOS_DESTAQUE} campos em destaque.`, `Maximum ${MAX_CAMPOS_DESTAQUE} featured camps.`));
+                    return prev;
+                  }
+                  return [...prev, c.id];
+                })
               }
             />
             <span className="text-sm font-semibold text-slate-800 flex-1">
