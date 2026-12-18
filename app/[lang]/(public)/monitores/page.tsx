@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Metadata } from "next";
+import { buildMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -10,19 +11,15 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { lang } = await params;
   const isEn = lang === "en";
-  const canonical = `https://www.hellocamp.pt/${lang}/monitores`;
-
-  const title = isEn
-    ? "HelloCamp Staff Pool | Work in Summer Camps & Youth Programs"
-    : "Bolsa Nacional de Monitores HelloCamp | Trabalha em Campos de Férias";
-
-  const description = isEn
-    ? "Create your free monitor profile (ages 16-35), set your availability calendar, and receive direct job offers from verified private camps, clubs, and municipalities."
-    : "Cria o teu perfil gratuito de monitor ou coordenador (16 aos 35 anos), define o teu calendário de disponibilidade e recebe propostas diretas de campos de férias privados, clubes e autarquias.";
-
-  return {
-    title,
-    description,
+  return buildMetadata({
+    lang,
+    path: "/monitores",
+    title: isEn
+      ? "National Monitor Pool: Camp Jobs"
+      : "Bolsa Nacional de Monitores",
+    description: isEn
+      ? "Create your free monitor profile (ages 16-35), set your availability and receive job offers from verified camps, clubs and municipalities."
+      : "Cria o teu perfil gratuito de monitor (16-35 anos), define a tua disponibilidade e recebe propostas de campos, clubes e autarquias.",
     keywords: [
       "bolsa de monitores campos de férias",
       "trabalho de verão monitores portugal",
@@ -31,23 +28,7 @@ export async function generateMetadata({
       "trabalho sazonal jovens portugal",
       "coordenador campo de férias ipdj",
     ],
-    alternates: {
-      canonical,
-      languages: {
-        "pt-PT": "https://www.hellocamp.pt/pt/monitores",
-        "en-US": "https://www.hellocamp.pt/en/monitores",
-      },
-    },
-    openGraph: {
-      title,
-      description,
-      url: canonical,
-      siteName: "HelloCamp",
-      type: "website",
-      locale: isEn ? "en_US" : "pt_PT",
-    },
-    robots: { index: true, follow: true },
-  };
+  });
 }
 
 export default async function MonitoresLandingPage({

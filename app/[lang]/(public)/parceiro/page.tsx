@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Metadata } from "next";
+import { buildMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -10,20 +11,13 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { lang } = await params;
   const isEn = lang === "en";
-
-  const title = isEn
-    ? "List Your Holiday Camp | HelloCamp B2B Partner Portal"
-    : "Divulgar Campo de Férias | Área de Parceiros Organizadores HelloCamp";
-
-  const description = isEn
-    ? "Join HelloCamp as a camp organizer in Portugal, UK, Spain, Malta, Switzerland or worldwide. Promote your holiday camps with zero fixed costs and direct bookings."
-    : "Adira à HelloCamp como organizador de campos de férias, colónias ou escolas de surf/línguas. Divulgue os seus programas gratuitamente sem custos fixos.";
-
-  const canonicalUrl = `https://www.hellocamp.pt/${lang}/parceiro`;
-
-  return {
-    title,
-    description,
+  return buildMetadata({
+    lang,
+    path: "/parceiro",
+    title: isEn ? "List Your Holiday Camp" : "Divulgar o Seu Campo de Férias",
+    description: isEn
+      ? "Join HelloCamp as a camp organizer and promote your holiday camps with zero fixed costs and direct bookings."
+      : "Adira à HelloCamp como organizador e divulgue os seus campos de férias, colónias ou escolas de surf e línguas sem custos fixos.",
     keywords: isEn
       ? [
           "list summer camp online",
@@ -37,31 +31,7 @@ export async function generateMetadata({
           "parceiros hellocamp",
           "plataforma reservas campos de férias",
         ],
-    alternates: {
-      canonical: canonicalUrl,
-      languages: {
-        "pt-PT": "https://www.hellocamp.pt/pt/parceiro",
-        "en-US": "https://www.hellocamp.pt/en/parceiro",
-        "x-default": "https://www.hellocamp.pt/pt/parceiro",
-      },
-    },
-    openGraph: {
-      title,
-      description,
-      url: canonicalUrl,
-      siteName: "HelloCamp",
-      type: "website",
-      locale: isEn ? "en_US" : "pt_PT",
-      images: [
-        {
-          url: "https://www.hellocamp.pt/og-image.jpg",
-          width: 1200,
-          height: 630,
-          alt: title,
-        },
-      ],
-    },
-  };
+  });
 }
 
 export default async function ParceiroLandingPage({

@@ -1,6 +1,7 @@
 import React, { use } from "react";
 import Link from "next/link";
 import { Metadata } from "next";
+import { buildMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -11,15 +12,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { lang } = await params;
   const isEn = lang === "en";
-
-  return {
-    title: isEn
-      ? "Terms of Use: Monitor Portal | HelloCamp"
-      : "Termos de Utilização da Bolsa de Monitores | HelloCamp",
+  return buildMetadata({
+    lang,
+    path: "/monitores/termos",
+    title: isEn ? "Monitor Pool Terms of Use" : "Termos da Bolsa de Monitores",
     description: isEn
-      ? "Legal terms, privacy policy, and GDPR rules governing the HelloCamp Staff Pool for Monitors and Camp Organizers."
-      : "Termos legais, isenção de responsabilidade e regras de privacidade RGPD aplicáveis à Bolsa Nacional de Monitores da HelloCamp.",
-  };
+      ? "Legal terms, privacy and GDPR rules governing the HelloCamp Monitor Pool for monitors and camp organizers."
+      : "Termos legais e regras de privacidade RGPD aplicáveis à Bolsa Nacional de Monitores da HelloCamp.",
+  });
 }
 
 export default function TermosMonitoresPage({
