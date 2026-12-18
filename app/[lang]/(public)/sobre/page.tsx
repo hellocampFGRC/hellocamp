@@ -1,4 +1,23 @@
+import type { Metadata } from "next";
+import { buildMetadata } from "@/lib/seo";
 import Link from "next/link";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ lang: string }>;
+}): Promise<Metadata> {
+  const { lang } = await params;
+  const isEn = lang === "en";
+  return buildMetadata({
+    lang,
+    path: "/sobre",
+    title: isEn ? "About HelloCamp" : "Sobre a HelloCamp",
+    description: isEn
+      ? "Meet HelloCamp: we help families find, compare and book the best holiday camps in Portugal and abroad."
+      : "Conheça a HelloCamp: ajudamos famílias a encontrar, comparar e reservar os melhores campos de férias em Portugal e no estrangeiro.",
+  });
+}
 
 export default async function SobreNos({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;

@@ -66,6 +66,20 @@ export default function Footer({ dict, lang }: FooterProps) {
                 <span>📞</span> +351 910 907 432
               </a>
             </div>
+            <a
+              href="https://www.instagram.com/hellocamp.pt"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-slate-600 hover:text-[#F43F5E] transition-colors no-underline"
+              aria-label="Instagram @hellocamp.pt"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+              </svg>
+              @hellocamp.pt
+            </a>
           </div>
 
           {/* COLUNA 2: EXPLORAR / CATEGORIAS */}
@@ -146,7 +160,7 @@ export default function Footer({ dict, lang }: FooterProps) {
               </li>
               <li>
                 <Link
-                  href={`/${lang}/como_reservar`}
+                  href={`/${lang}/guia-pais`}
                   className="hover:text-[#2563EB] transition-colors no-underline"
                 >
                   {dict?.footer?.info_reservar || (isEn ? "How to Book" : "Como Reservar")}

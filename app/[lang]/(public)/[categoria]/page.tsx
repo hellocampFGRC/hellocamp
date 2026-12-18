@@ -3,7 +3,9 @@ import { supabase } from "@/lib/supabase";
 import { getCampoUrl } from "@/lib/campoSlug";
 import Link from "next/link";
 import { Metadata } from "next";
+import { notFound } from "next/navigation";
 import BotaoFavorito from "../components/BotaoFavorito";
+import { precoDoCampo, isCampoSoAdultos, textoIdades, temAvaliacoes } from "@/lib/preco";
 
 export const dynamic = "force-dynamic";
 
@@ -32,9 +34,9 @@ const MAPA_TEMPORADAS: Record<
     pt: "Campos de Férias de Verão",
     en: "Summer Holiday Camps",
     descricaoPt:
-      "Descubra os melhores campos de férias de verão (junho, julho, agosto e setembro). Programas residenciais e de externato com aventura, surf, desporto e atividades ao ar livre em Portugal e no estrangeiro.",
+      "Campos de férias de verão em Portugal e no estrangeiro: aventura, surf e desporto, em regime residencial ou externato. Compare preços e reserve online.",
     descricaoEn:
-      "Discover the best summer camps for children and teens. Compare residential and day camp programs with sports, adventure, and outdoor activities.",
+      "Discover summer camps in Portugal and abroad: adventure, surf and sports, residential or day camp. Compare prices and book online with HelloCamp.",
     termosBusca: ["verao", "summer", "julho", "agosto", "junho", "setembro"],
     icone: "☀️",
   },
@@ -42,9 +44,9 @@ const MAPA_TEMPORADAS: Record<
     pt: "Campos de Férias de Natal",
     en: "Christmas Holiday Camps",
     descricaoPt:
-      "Encontre os melhores campos de férias e ateliês de Natal para ocupar as pausas escolares dos mais novos com muita diversão, oficinas criativas e desporto.",
+      "Campos de férias e ateliês de Natal para as pausas escolares: oficinas criativas, desporto e diversão para crianças e jovens. Compare e reserve online.",
     descricaoEn:
-      "Find the best Christmas holiday camps and creative workshops to keep kids entertained during the school winter break.",
+      "Christmas holiday camps and creative workshops for the school winter break, for children and teens. Compare prices and book online with HelloCamp.",
     termosBusca: ["natal", "christmas", "dezembro", "inverno"],
     icone: "🎄",
   },
@@ -52,9 +54,9 @@ const MAPA_TEMPORADAS: Record<
     pt: "Campos de Férias da Páscoa",
     en: "Easter Holiday Camps",
     descricaoPt:
-      "Explore programas e campos de férias para a interrupção letiva da Páscoa. Atividades desportivas, científicas e artísticas para crianças e jovens.",
+      "Campos de férias da Páscoa para crianças e jovens: desporto, ciência e artes na interrupção letiva. Compare preços, datas e reserve online.",
     descricaoEn:
-      "Explore Easter holiday camp programs and spring activities for children and teenagers.",
+      "Easter holiday camps for children and teenagers: sports, science and arts during the spring school break. Compare prices and book online.",
     termosBusca: ["pascoa", "easter", "abril", "marco"],
     icone: "🐣",
   },
@@ -62,34 +64,40 @@ const MAPA_TEMPORADAS: Record<
     pt: "Campos de Férias de Carnaval",
     en: "Carnival Holiday Camps",
     descricaoPt:
-      "Atividades e campos de férias de curta duração para o fim de semana e pausa de Carnaval.",
+      "Campos de férias de Carnaval de curta duração para a pausa escolar: atividades e diversão para crianças e jovens. Compare preços e reserve online.",
     descricaoEn:
-      "Short-term holiday camps and fun activities for the Carnival school break.",
+      "Short Carnival holiday camps and activities for the school break, for children and teenagers. Compare prices and book online with HelloCamp.",
     termosBusca: ["carnaval", "fevereiro"],
     icone: "🎭",
   },
 };
 
+// Só estes 4 slugs PT existem (em /pt e /en, como o sitemap gera).
+// Qualquer outro segmento único é 404, não uma landing inventada.
+const TEMPORADAS_VALIDAS = new Set(Object.keys(MAPA_TEMPORADAS));
+
+function dadosTemporadaOu404(temporada: string) {
+  if (!TEMPORADAS_VALIDAS.has(temporada)) notFound();
+  return MAPA_TEMPORADAS[temporada];
+}
+
 export async function generateMetadata({
   params,
 }: {
-  params: Promise<{ lang: string; temporada: string }>;
+  params: Promise<{ lang: string; categoria: string }>;
 }): Promise<Metadata> {
-  const { lang, temporada } = await params;
+  const { lang, categoria: temporada } = await params;
   const isEn = lang === "en";
   const anoAtual = new Date().getFullYear();
 
-  const tempNorm = normalizeStr(temporada);
-  const dadosTemp = MAPA_TEMPORADAS[tempNorm] || {
-    pt: `Campos de Férias de ${temporada}`,
-    en: `${temporada} Camps`,
-    descricaoPt: `Procura campos de férias para ${temporada}? Compare preços e reserve online na HelloCamp.`,
-    descricaoEn: `Looking for ${temporada} camps? Compare prices and book online on HelloCamp.`,
-  };
+  const tempNorm = temporada;
+  const dadosTemp = dadosTemporadaOu404(temporada);
 
+  // Sem sufixo de marca: o template do root layout acrescenta
+  // " | HelloCamp" (title final <= 60 chars; description <= 160).
   const metaTitle = isEn
-    ? `Best ${dadosTemp.en} (${anoAtual}) | Prices & Direct Booking`
-    : `${dadosTemp.pt} (${anoAtual}) | Preços e Inscrições Online`;
+    ? `${dadosTemp.en} (${anoAtual}) | Prices`
+    : `${dadosTemp.pt} (${anoAtual}) | Preços`;
 
   const metaDesc = isEn ? dadosTemp.descricaoEn : dadosTemp.descricaoPt;
 
@@ -105,7 +113,7 @@ export async function generateMetadata({
       },
     },
     openGraph: {
-      title: metaTitle,
+      title: `${metaTitle} | HelloCamp`,
       description: metaDesc,
       url: `https://www.hellocamp.pt/${lang}/${tempNorm}`,
       siteName: "HelloCamp",
@@ -126,21 +134,14 @@ export async function generateMetadata({
 export default async function TemporadaPage({
   params,
 }: {
-  params: Promise<{ lang: string; temporada: string }>;
+  params: Promise<{ lang: string; categoria: string }>;
 }) {
-  const { lang, temporada } = await params;
+  const { lang, categoria: temporada } = await params;
   const isEn = lang === "en";
   const anoAtual = new Date().getFullYear();
 
-  const tempNorm = normalizeStr(temporada);
-  const dadosTemp = MAPA_TEMPORADAS[tempNorm] || {
-    pt: `Campos de Férias de ${temporada}`,
-    en: `${temporada} Camps`,
-    descricaoPt: `Programas verificados para ${temporada}.`,
-    descricaoEn: `Verified programs for ${temporada}.`,
-    termosBusca: [tempNorm],
-    icone: "🏕️",
-  };
+  const tempNorm = temporada;
+  const dadosTemp = dadosTemporadaOu404(temporada);
 
   const { data: todosCampos } = await supabase
     .from("campos")
@@ -150,6 +151,7 @@ export default async function TemporadaPage({
   const listaCampos = todosCampos || [];
 
   const camposDaTemporada = listaCampos.filter((c) => {
+    if (isCampoSoAdultos(c)) return false;
     if (tempNorm === "verao") return true;
     const texto = normalizeStr(
       `${c.nome || ""} ${c.categoria || ""} ${c.descricao || ""} ${JSON.stringify(
@@ -160,18 +162,18 @@ export default async function TemporadaPage({
   });
 
   const camposParaMostrar =
-    camposDaTemporada.length > 0 ? camposDaTemporada : listaCampos.slice(0, 6);
+    camposDaTemporada.length > 0
+      ? camposDaTemporada
+      : listaCampos.filter((c) => !isCampoSoAdultos(c)).slice(0, 6);
 
   let precoMinimo = 0;
+  let precoMinimoTexto = "";
   camposParaMostrar.forEach((c) => {
-    let p = Number(c.preco) || 0;
-    if (!p && Array.isArray(c.pacotes) && c.pacotes.length > 0) {
-      const precos = c.pacotes
-        .flatMap((pac: any) => pac.variantes?.map((v: any) => Number(v.preco) || 0) || [])
-        .filter((val: number) => val > 0);
-      if (precos.length > 0) p = Math.min(...precos);
+    const info = precoDoCampo(c, isEn);
+    if (info.preco > 0 && (precoMinimo === 0 || info.preco < precoMinimo)) {
+      precoMinimo = info.preco;
+      precoMinimoTexto = info.texto;
     }
-    if (p > 0 && (precoMinimo === 0 || p < precoMinimo)) precoMinimo = p;
   });
 
   const faqs = isEn
@@ -183,7 +185,7 @@ export default async function TemporadaPage({
         {
           q: `What is the average price for ${dadosTemp.en.toLowerCase()}?`,
           a: `Prices on HelloCamp start from ${
-            precoMinimo > 0 ? `${precoMinimo}€` : "competitive weekly rates"
+            precoMinimo > 0 ? precoMinimoTexto : "competitive weekly rates"
           }, including activities, qualified monitors, and insurance.`,
         },
         {
@@ -199,7 +201,7 @@ export default async function TemporadaPage({
         {
           q: `Qual é o preço médio para estes campos de férias?`,
           a: `Os valores na HelloCamp começam desde ${
-            precoMinimo > 0 ? `${precoMinimo}€` : "opções semanais acessíveis"
+            precoMinimo > 0 ? precoMinimoTexto : "opções semanais acessíveis"
           }, variando consoante o programa inclua alojamento e pensão completa ou apenas atividades diárias.`,
         },
         {
@@ -345,13 +347,9 @@ export default async function TemporadaPage({
                 ? campo.local_en
                 : campo.local || campo.Distrito || campo.pais || "Portugal";
 
-            let preco = Number(campo.preco) || 0;
-            if (!preco && Array.isArray(campo.pacotes) && campo.pacotes.length > 0) {
-              const precos = campo.pacotes
-                .flatMap((p: any) => p.variantes?.map((v: any) => Number(v.preco) || 0) || [])
-                .filter((v: number) => v > 0);
-              if (precos.length > 0) preco = Math.min(...precos);
-            }
+            const precoInfo = precoDoCampo(campo, isEn);
+            const preco = precoInfo.preco;
+            const idadesCampo = textoIdades(campo, isEn);
 
             const img =
               campo.imagem && campo.imagem.startsWith("http")
@@ -385,6 +383,14 @@ export default async function TemporadaPage({
                 <div className="flex flex-col p-6 flex-1 pointer-events-none">
                   <div className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">
                     📍 {local}
+                    {idadesCampo && <span> • 👶 {idadesCampo}</span>}
+                    {temAvaliacoes(campo) && (
+                      <span className="text-amber-600">
+                        {" "}
+                        • ★ {Number(campo.rating_score).toFixed(1)} (
+                        {Number(campo.total_reviews)})
+                      </span>
+                    )}
                   </div>
                   <h3 className="text-xl font-black text-[#0F172A] leading-snug mb-4 line-clamp-2">
                     {nome}
@@ -397,7 +403,7 @@ export default async function TemporadaPage({
                       </span>
                       <span className="text-2xl font-black text-[#2563EB]">
                         {preco > 0
-                          ? `${preco}€`
+                          ? precoInfo.texto
                           : isEn
                           ? "On Request"
                           : "Sob Consulta"}

@@ -4,6 +4,7 @@ import { Metadata } from "next";
 import { permanentRedirect } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import BotaoPartilha from "../../components/BotaoPartilha";
+import { buildMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -83,12 +84,13 @@ export async function generateMetadata({
   const { data: iniciativa } = await getIniciativaBySlugOrId(id);
 
   if (!iniciativa) {
-    return {
-      title: isEn
-        ? "Municipal Program Not Found | HelloCamp"
-        : "Programa Autárquico Não Encontrado | HelloCamp",
-      robots: { index: false, follow: false },
-    };
+    return buildMetadata({
+      lang,
+      path: `/institucional/${id}`,
+      title: isEn ? "Municipal Program Not Found" : "Programa não encontrado",
+      indexable: false,
+      follow: false,
+    });
   }
 
   const tituloExibir =
@@ -105,24 +107,12 @@ export async function generateMetadata({
     isEn
   );
   const slugFinal = iniciativa.slug || iniciativa.id;
-  const canonicalUrl = `https://www.hellocamp.pt/${lang}/institucional/${slugFinal}`;
 
   const textoLimpo = limparHtml(
     isEn && iniciativa.descricao_html_en
       ? iniciativa.descricao_html_en
       : iniciativa.descricao_html
   );
-  const resumoCurto =
-    textoLimpo.length > 155
-      ? `${textoLimpo.slice(0, 152)}...`
-      : textoLimpo ||
-        (isEn
-          ? `Check dates, ages, prices, and official registration link for ${tituloExibir} promoted by ${entidade}.`
-          : `Consulte datas, idades, valores e link oficial de inscrição para ${tituloExibir} promovido por ${entidade}.`);
-
-  const title = isEn
-    ? `${tituloExibir} | Municipal Holiday Camps in ${concelho} (${distritoExibir})`
-    : `${tituloExibir} | Campos de Férias em ${concelho} (${distrito})`;
 
   const keywords = isEn
     ? [
@@ -146,35 +136,20 @@ export async function generateMetadata({
         "campos de férias autarquias portugal",
       ];
 
-  return {
-    title,
-    description: resumoCurto,
+  return buildMetadata({
+    lang,
+    path: `/institucional/${slugFinal}`,
+    // Só o título do programa: buildMetadata garante <=60 com o sufixo.
+    title: tituloExibir || (isEn ? "Municipal Program" : "Programa Municipal"),
+    description: textoLimpo,
+    descriptionFallback: isEn
+      ? `Dates, ages, prices and official registration for this municipal program in ${concelho} (${distritoExibir}) by ${entidade}.`
+      : `Datas, idades, valores e inscrição oficial deste programa municipal em ${concelho} (${distrito}), promovido por ${entidade}.`,
     keywords,
-    alternates: {
-      canonical: canonicalUrl,
-      languages: {
-        "pt-PT": `https://www.hellocamp.pt/pt/institucional/${slugFinal}`,
-        "en-US": `https://www.hellocamp.pt/en/institucional/${slugFinal}`,
-      },
-    },
-    openGraph: {
-      title,
-      description: resumoCurto,
-      url: canonicalUrl,
-      siteName: "HelloCamp",
-      type: "article",
-      locale: isEn ? "en_US" : "pt_PT",
-      images: [
-        {
-          url: iniciativa.imagem_capa_url || FALLBACK_COVER,
-          width: 1200,
-          height: 630,
-          alt: tituloExibir,
-        },
-      ],
-    },
-    robots: { index: true, follow: true },
-  };
+    ogType: "article",
+    ogImage: iniciativa.imagem_capa_url || FALLBACK_COVER,
+    ogImageAlt: tituloExibir,
+  });
 }
 
 export default async function DetalheIniciativaPage({

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
 import InstitucionalClient from "./InstitucionalClient";
+import { buildMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -22,19 +23,15 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { lang } = await params;
   const isEn = lang === "en";
-  const canonical = `https://www.hellocamp.pt/${lang}/institucional`;
-
-  const title = isEn
-    ? "Municipal & Social Youth Programs in Portugal | 100% Free Directory | HelloCamp"
-    : "Campos de Férias de Autarquias, Juntas e Programas Sociais em Portugal | HelloCamp";
-
-  const description = isEn
-    ? "Find free and subsidized youth holiday camps, volunteering, and sports programs from City Councils, Parishes, and non-profits across Portugal."
-    : "Consulte num só portal os campos de férias, voluntariado jovem e programas gratuitos ou subsidiados de Câmaras Municipais, Juntas de Freguesia, IPSS e associações sem fins lucrativos em todo o país.";
-
-  return {
-    title,
-    description,
+  return buildMetadata({
+    lang,
+    path: "/institucional",
+    title: isEn
+      ? "Free Municipal Holiday Camps"
+      : "Campos de Férias de Autarquias",
+    description: isEn
+      ? "Find free and subsidized holiday camps, youth volunteering and sports programs from city councils and non-profits across Portugal."
+      : "Campos de férias, voluntariado jovem e programas gratuitos de câmaras municipais, juntas de freguesia e associações em todo o país.",
     keywords: [
       "campos de férias autarquias",
       "campos de férias câmaras municipais",
@@ -46,23 +43,7 @@ export async function generateMetadata({
       "campos de férias no porto",
       "férias desportivas municipais",
     ],
-    alternates: {
-      canonical,
-      languages: {
-        "pt-PT": "https://www.hellocamp.pt/pt/institucional",
-        "en-US": "https://www.hellocamp.pt/en/institucional",
-      },
-    },
-    openGraph: {
-      title,
-      description,
-      url: canonical,
-      siteName: "HelloCamp",
-      type: "website",
-      locale: isEn ? "en_US" : "pt_PT",
-    },
-    robots: { index: true, follow: true },
-  };
+  });
 }
 
 export default async function InstitucionalIndexPage({

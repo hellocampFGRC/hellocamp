@@ -3,7 +3,9 @@ import { supabase } from "@/lib/supabase";
 import { getCampoUrl } from "@/lib/campoSlug";
 import Link from "next/link";
 import { Metadata } from "next";
+import { notFound } from "next/navigation";
 import BotaoFavorito from "@/app/[lang]/(public)/components/BotaoFavorito";
+import { buildMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -126,6 +128,89 @@ const MAPA_LOCAIS: Record<string, { pt: string; en: string; preposicaoPt: string
   "africa-do-sul": { pt: "África do Sul", en: "South Africa", preposicaoPt: "na África do Sul" },
 };
 
+// --- Validação de slugs (anti soft-404 / landing pages inventadas) ---
+// Categoria: allowlist estrita = chaves de MAPA_CATEGORIAS, que são
+// exatamente as categorias que app/sitemap.ts gera.
+// Localização: MAPA_LOCAIS + seed do sitemap + slugs derivados dos dados
+// (campos ativos e iniciativas institucionais), replicando a lógica de
+// app/sitemap.ts para não partir nenhuma URL que ele gera. Manter em sincronia.
+const LOCAIS_CONHECIDOS = new Set<string>([
+  ...Object.keys(MAPA_LOCAIS),
+  // Seed de localizacoesSet em app/sitemap.ts sem entrada em MAPA_LOCAIS:
+  "loures",
+  "almada",
+  "leiria",
+  "viseu",
+  "santarem",
+  "evora",
+]);
+
+function slugifySeo(text: string): string {
+  return text
+    .toString()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function pareceMoradaOuCodigoPostal(texto: string): boolean {
+  const t = texto.trim();
+  if (!t || t.length < 3) return true;
+  return (
+    /\d/.test(t) ||
+    /^(rua|av\.?|avenida|estrada|travessa|largo|praça|praca|road|street|st\.?|ave\.?)\b/i.test(t)
+  );
+}
+
+function categoriaValida(categoria: string): boolean {
+  return Object.prototype.hasOwnProperty.call(MAPA_CATEGORIAS, categoria);
+}
+
+function localizacaoValida(
+  localizacao: string,
+  campos: any[],
+  iniciativas: any[]
+): boolean {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(localizacao)) return false;
+  if (LOCAIS_CONHECIDOS.has(localizacao)) return true;
+
+  const derivadas = new Set<string>();
+  for (const c of campos) {
+    if (c.Distrito && !pareceMoradaOuCodigoPostal(c.Distrito)) {
+      const slug = slugifySeo(c.Distrito);
+      if (slug.length > 2) derivadas.add(slug);
+    }
+    if (c.local) {
+      const partes = String(c.local)
+        .split(",")
+        .map((parte: string) => parte.split("(")[0].trim())
+        .filter((parte: string) => !pareceMoradaOuCodigoPostal(parte));
+      for (const parte of partes) {
+        const slug = slugifySeo(parte);
+        if (slug.length > 2) derivadas.add(slug);
+      }
+    }
+    if (c.pais) {
+      const slug = slugifySeo(c.pais);
+      if (slug.length > 2) derivadas.add(slug);
+    }
+  }
+  for (const item of iniciativas) {
+    if (item.distrito) {
+      const slug = slugifySeo(String(item.distrito).trim());
+      if (slug) derivadas.add(slug);
+    }
+    if (item.concelho) {
+      const slug = slugifySeo(item.concelho);
+      if (slug.length > 2 && !/\d/.test(slug)) derivadas.add(slug);
+    }
+  }
+  return derivadas.has(localizacao);
+}
+
 function formatarSlugTexto(slug: string): string {
   const limpo = decodeURIComponent(slug).replace(/-/g, " ").trim();
   return limpo.replace(/\b\w/g, (l) => l.toUpperCase());
@@ -218,6 +303,7 @@ export async function generateMetadata({
   params: Promise<{ lang: string; categoria: string; localizacao: string }>;
 }): Promise<Metadata> {
   const { lang, categoria, localizacao } = await params;
+  if (!categoriaValida(categoria)) notFound();
   const isEn = lang === "en";
   const anoAtual = new Date().getFullYear();
 
@@ -235,9 +321,11 @@ export async function generateMetadata({
   const cleanCat = normalizeStr(categoria).replace(/\s+/g, "-");
   const cleanLoc = normalizeStr(localizacao).replace(/\s+/g, "-");
 
-  return {
+  return buildMetadata({
+    lang,
     title: metaTitle,
     description: metaDescription,
+    path: `/${cleanCat}/${cleanLoc}`,
     keywords: isEn
       ? [
           `${infoCat.en} ${infoLoc.en}`,
@@ -250,34 +338,8 @@ export async function generateMetadata({
           `${infoCat.pt.toLowerCase()} ${infoLoc.pt}`,
           `colónias de férias ${infoLoc.pt} ${anoAtual}`,
           `atividades de férias para crianças ${infoLoc.pt}`,
-          `campos de férias verão ${infoLoc.pt}`,
-          `campos de férias natal ${infoLoc.pt}`,
         ],
-    alternates: {
-      canonical: `https://www.hellocamp.pt/${lang}/${cleanCat}/${cleanLoc}`,
-      languages: {
-        "pt-PT": `https://www.hellocamp.pt/pt/${cleanCat}/${cleanLoc}`,
-        "en-US": `https://www.hellocamp.pt/en/${cleanCat}/${cleanLoc}`,
-        "x-default": `https://www.hellocamp.pt/pt/${cleanCat}/${cleanLoc}`,
-      },
-    },
-    openGraph: {
-      title: metaTitle,
-      description: metaDescription,
-      url: `https://www.hellocamp.pt/${lang}/${cleanCat}/${cleanLoc}`,
-      siteName: "HelloCamp",
-      locale: isEn ? "en_US" : "pt_PT",
-      type: "website",
-      images: [
-        {
-          url: "https://www.hellocamp.pt/og-image.jpg",
-          width: 1200,
-          height: 630,
-          alt: metaTitle,
-        },
-      ],
-    },
-  };
+  });
 }
 
 export default async function CategoriaLocalizacaoPage({
@@ -286,18 +348,35 @@ export default async function CategoriaLocalizacaoPage({
   params: Promise<{ lang: string; categoria: string; localizacao: string }>;
 }) {
   const { lang, categoria, localizacao } = await params;
+  if (!categoriaValida(categoria)) notFound();
   const isEn = lang === "en";
   const anoAtual = new Date().getFullYear();
 
   const infoCat = obterDadosCategoria(categoria);
   const infoLoc = obterDadosLocal(localizacao);
 
-  const { data: todosCampos } = await supabase
-    .from("campos")
-    .select("*")
-    .eq("ativo", true);
+  const [
+    { data: todosCampos, error: erroCampos },
+    { data: iniciativas, error: erroIniciativas },
+  ] = await Promise.all([
+    supabase.from("campos").select("*").eq("ativo", true),
+    supabase
+      .from("institucional_iniciativas")
+      .select("distrito, concelho")
+      .eq("is_active", true),
+  ]);
 
   const listaCompleta = todosCampos || [];
+
+  // 404 para localizações inventadas. Se a DB falhar, não 404 em massa:
+  // sem dados não dá para distinguir slug dinâmico válido de inválido.
+  if (
+    !erroCampos &&
+    !erroIniciativas &&
+    !localizacaoValida(localizacao, listaCompleta, iniciativas || [])
+  ) {
+    notFound();
+  }
   const { exatos, sugeridos } = filtrarCamposSEO(listaCompleta, categoria, localizacao);
   const camposParaMostrar = exatos.length > 0 ? exatos : sugeridos;
 

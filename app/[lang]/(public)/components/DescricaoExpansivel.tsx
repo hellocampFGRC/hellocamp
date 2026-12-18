@@ -68,6 +68,76 @@ function isPromoLine(line: string): boolean {
   );
 }
 
+
+const MESES: Record<string, number> = {
+  janeiro: 1, jan: 1, january: 1,
+  fevereiro: 2, fev: 2, february: 2, feb: 2,
+  marco: 3, mar: 3, march: 3,
+  abril: 4, abr: 4, april: 4, apr: 4,
+  maio: 5, mai: 5, may: 5,
+  junho: 6, jun: 6, june: 6,
+  julho: 7, jul: 7, july: 7,
+  agosto: 8, ago: 8, august: 8, aug: 8,
+  setembro: 9, set: 9, september: 9, sep: 9, sept: 9,
+  outubro: 10, out: 10, october: 10, oct: 10,
+  novembro: 11, nov: 11, november: 11,
+  dezembro: 12, dez: 12, december: 12, dec: 12,
+};
+
+function normalizarTexto(t: string): string {
+  return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+/** Datas (só dia) encontradas num texto: 25-11-2026, 25/11/2026, 2026-11-25,
+ *  "25 de novembro de 2026", "November 25, 2026". */
+function extrairDatas(texto: string): Date[] {
+  const datas: Date[] = [];
+  const push = (ano: number, mes: number, dia: number) => {
+    if (mes >= 1 && mes <= 12 && dia >= 1 && dia <= 31 && ano >= 2020 && ano <= 2100) {
+      datas.push(new Date(ano, mes - 1, dia));
+    }
+  };
+  for (const m of texto.matchAll(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/g)) {
+    push(+m[1], +m[2], +m[3]);
+  }
+  for (const m of texto.matchAll(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})\b/g)) {
+    push(+m[3], +m[2], +m[1]);
+  }
+  const norm = normalizarTexto(texto);
+  for (const m of norm.matchAll(/\b(\d{1,2})\s+(?:de\s+)?([a-z]{3,9})\s+(?:de\s+)?(\d{4})\b/g)) {
+    if (MESES[m[2]]) push(+m[3], MESES[m[2]], +m[1]);
+  }
+  for (const m of norm.matchAll(/\b([a-z]{3,9})\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/g)) {
+    if (MESES[m[1]]) push(+m[3], MESES[m[1]], +m[2]);
+  }
+  return datas;
+}
+
+/**
+ * Campanha expirada: há uma data-limite ("até/until/antes de...") já passada
+ * no bloco da campanha, ou — sem contexto de limite — todas as datas da
+ * própria linha do banner já passaram. Sem datas, não se assume expiração.
+ */
+function isPromoExpirada(linhaBanner: string, blocoSeguinte: string): boolean {
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+
+  const bloco = `${linhaBanner}\n${blocoSeguinte}`;
+  const norm = normalizarTexto(bloco);
+  const datasLimite: Date[] = [];
+  for (const limite of norm.matchAll(
+    /\b(?:valido\s+ate|inscricoes\s+ate|ate|until|valid\s+until|before|deadline|termina\s+em|ends?)\b[^\n]{0,40}/g
+  )) {
+    datasLimite.push(...extrairDatas(limite[0]));
+  }
+  if (datasLimite.length > 0) {
+    return datasLimite.every((d) => d < hoje);
+  }
+
+  const datasBanner = extrairDatas(linhaBanner);
+  return datasBanner.length > 0 && datasBanner.every((d) => d < hoje);
+}
+
 export default function DescricaoExpansivel({
   texto,
   isEn = false,
@@ -103,8 +173,12 @@ export default function DescricaoExpansivel({
             return <div key={idx} className="h-1.5" />;
           }
 
-          // 1. Banner de Campanha / Early Bird
-          if (isPromoLine(line)) {
+          // 1. Banner de Campanha / Early Bird (só se não estiver expirada;
+          // expirada degrada para parágrafo normal, sem destaque)
+          if (
+            isPromoLine(line) &&
+            !isPromoExpirada(line, linhas.slice(idx + 1, idx + 4).join("\n"))
+          ) {
             return (
               <div
                 key={idx}

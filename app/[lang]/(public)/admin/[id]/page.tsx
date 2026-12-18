@@ -2,33 +2,53 @@ import { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import BotaoFavorito from "../../components/BotaoFavorito";
+import { buildMetadata } from "@/lib/seo";
 
-// 1. CHEFE DE SEO DINÂMICO PARA A PÁGINA DO ORGANIZADOR
-export async function generateMetadata({ 
-  params 
-}: { 
-  params: Promise<{ lang: string; id: string }> 
+// Metadata SEO da página do organizador (<=60/<=160, canonical próprio)
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ lang: string; id: string }>;
 }): Promise<Metadata> {
-  const { id } = await params;
-  const { data: organizador } = await supabase.from('perfis').select('empresa_nome, nome_completo, biografia_empresa, biografia_empresa_en').eq('id', id).single();
-  
-  if (!organizador) return { title: 'Parceiro não encontrado | HelloCamp' };
-  
-  const nomeReal = (organizador.empresa_nome && organizador.empresa_nome.trim() !== "") 
-    ? organizador.empresa_nome 
-    : (organizador.nome_completo ? organizador.nome_completo.split(' ')[0] : 'Organizador');
+  const { lang, id } = await params;
+  const isEn = lang === "en";
+  const { data: organizador } = await supabase
+    .from("perfis")
+    .select("empresa_nome, nome_completo, biografia_empresa, biografia_empresa_en")
+    .eq("id", id)
+    .single();
 
-  const bioDesc = organizador.biografia_empresa ? organizador.biografia_empresa.substring(0, 150) + '...' : `Descubra todos os campos de férias e programas de ${nomeReal} na HelloCamp.`;
+  if (!organizador) {
+    return buildMetadata({
+      lang,
+      path: `/admin/${id}`,
+      title: isEn ? "Organizer Not Found" : "Parceiro não encontrado",
+      indexable: false,
+      follow: false,
+    });
+  }
 
-  return { 
-    title: `${nomeReal} | Programas e Campos de Férias | HelloCamp`,
-    description: bioDesc,
-    openGraph: {
-      title: `${nomeReal} na HelloCamp`,
-      description: bioDesc,
-      type: 'profile'
-    }
-  };
+  const nomeReal =
+    organizador.empresa_nome && organizador.empresa_nome.trim() !== ""
+      ? organizador.empresa_nome
+      : organizador.nome_completo
+        ? organizador.nome_completo.split(" ")[0]
+        : isEn
+          ? "Organizer"
+          : "Organizador";
+
+  return buildMetadata({
+    lang,
+    path: `/admin/${id}`,
+    title: nomeReal,
+    description: isEn
+      ? organizador.biografia_empresa_en || organizador.biografia_empresa
+      : organizador.biografia_empresa,
+    descriptionFallback: isEn
+      ? `Discover all holiday camps and programs by ${nomeReal} on HelloCamp.`
+      : `Descubra todos os campos de férias e programas de ${nomeReal} na HelloCamp.`,
+    ogType: "profile",
+  });
 }
 
 export default async function PerfilOrganizador({ 

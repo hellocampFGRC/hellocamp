@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import BotaoFavorito from "../../components/BotaoFavorito";
 import { unstable_cache } from "next/cache";
+import { buildMetadata } from "@/lib/seo";
 
 export const dynamic = 'force-dynamic';
 
@@ -44,42 +45,48 @@ const getCamposNoDistritoCache = unstable_cache(
   { revalidate: 86400 } // 24h
 );
 
-export async function generateMetadata({ 
-  params 
-}: { 
-  params: Promise<{ lang: string; nome: string }> 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ lang: string; nome: string }>;
 }): Promise<Metadata> {
   const { lang, nome } = await params;
-  const isEn = lang === 'en';
-  const nomeLimpo = decodeURIComponent(nome).replace(/[%_]/g, '');
+  const isEn = lang === "en";
+  const nomeLimpo = decodeURIComponent(nome).replace(/[%_]/g, "");
 
   const distrito = await getDistritoCache(nomeLimpo);
 
   if (!distrito) {
-    return { title: isEn ? 'District Not Found | HelloCamp' : 'Distrito Não Encontrado | HelloCamp' };
+    return buildMetadata({
+      lang,
+      path: `/distrito/${nomeLimpo}`,
+      title: isEn ? "District Not Found" : "Distrito não encontrado",
+      indexable: false,
+      follow: false,
+    });
   }
 
-  const title = isEn 
-    ? (distrito.seo_titulo_en || `Summer Camps in ${distrito.nome_en || distrito.nome} | HelloCamp`) 
-    : (distrito.seo_titulo || `Campos de Férias em ${distrito.nome} | HelloCamp`);
-    
-  const description = isEn ? distrito.seo_descricao_en : distrito.seo_descricao;
-
-  return {
-    title: title,
-    description: description,
-    openGraph: {
-      title: title,
-      description: description || '',
-      images: [
-        {
-          url: distrito.imagem_capa || IMAGENS_DISTRITOS[distrito.nome] || IMAGEM_GENERICA,
-          width: 1200,
-          height: 630,
-        }
-      ]
-    }
-  };
+  const nomeDistrito = isEn
+    ? distrito.nome_en || distrito.nome
+    : distrito.nome;
+  // seo_titulo/seo_descricao da BD podem ser longos ou já trazer a marca:
+  // buildMetadata trunca para <=60/<=160 e remove "HelloCamp" duplicado.
+  return buildMetadata({
+    lang,
+    path: `/distrito/${distrito.nome}`,
+    // A rota resolve pelo nome PT nas duas línguas.
+    title:
+      (isEn ? distrito.seo_titulo_en : distrito.seo_titulo) ||
+      (isEn
+        ? `Summer Camps in ${nomeDistrito}`
+        : `Campos de Férias em ${nomeDistrito}`),
+    description: isEn ? distrito.seo_descricao_en : distrito.seo_descricao,
+    descriptionFallback: isEn
+      ? `Compare and book holiday camps in ${nomeDistrito}: prices, ages, dates and programs for children and teens on HelloCamp.`
+      : `Compare e reserve campos de férias em ${nomeDistrito}: preços, idades, datas e programas para crianças e jovens na HelloCamp.`,
+    ogImage:
+      distrito.imagem_capa || IMAGENS_DISTRITOS[distrito.nome] || IMAGEM_GENERICA,
+  });
 }
 
 export default async function PaginaDoDistrito({ 

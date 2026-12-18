@@ -1,3 +1,22 @@
+import type { Metadata } from "next";
+import { buildMetadata } from "@/lib/seo";
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ lang: string }>;
+}): Promise<Metadata> {
+  const { lang } = await params;
+  const isEn = lang === "en";
+  return buildMetadata({
+    lang,
+    path: "/seguranca",
+    title: isEn ? "Safety Guide" : "Guia de Segurança",
+    description: isEn
+      ? "Verified partners, mandatory insurance and staff-to-child ratios: HelloCamp holiday camp safety standards."
+      : "Parceiros verificados, seguros obrigatórios e rácios monitor/criança: as normas de segurança dos campos de férias na HelloCamp.",
+  });
+}
+
 export default async function Seguranca({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   

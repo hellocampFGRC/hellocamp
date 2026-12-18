@@ -1,5 +1,24 @@
+import type { Metadata } from "next";
+import { buildMetadata } from "@/lib/seo";
 import Link from "next/link";
 import React from "react";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ lang: string }>;
+}): Promise<Metadata> {
+  const { lang } = await params;
+  const isEn = lang === "en";
+  return buildMetadata({
+    lang,
+    path: "/termos",
+    title: isEn ? "Terms of Service" : "Termos de Serviço",
+    description: isEn
+      ? "Terms and conditions for using the HelloCamp platform for parents, organizing partners and institutional entities."
+      : "Termos e condições de utilização da plataforma HelloCamp para pais, parceiros organizadores e entidades institucionais.",
+  });
+}
 
 export default async function Termos({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;

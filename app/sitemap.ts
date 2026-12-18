@@ -1,5 +1,9 @@
 import { MetadataRoute } from "next";
-import { supabase } from "@/lib/supabase";
+
+// NOTA: "@/lib/supabase" lança em import se faltarem as envs
+// NEXT_PUBLIC_SUPABASE_*, por isso é importado dinamicamente dentro de
+// try/catch em sitemap() — sem envs/DB, degrada para as rotas estáticas
+// em vez de partir o build.
 
 export const revalidate = 3600; // Atualiza o sitemap automaticamente a cada 1 hora
 
@@ -28,31 +32,48 @@ function pareceMoradaOuCodigoPostal(texto: string): boolean {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [
-    { data: campos },
-    { data: parceiros },
-    { data: iniciativas },
-    { data: blogPosts },
-  ] = await Promise.all([
-    supabase
-      .from("campos")
-      .select(
-        'id, slug, slug_en, nome, nome_en, created_at, categoria, "Distrito", local, pais'
-      )
-      .eq("ativo", true),
-    supabase
-      .from("perfis")
-      .select("id, created_at")
-      .eq("role", "organizador"),
-    supabase
-      .from("institucional_iniciativas")
-      .select("id, slug, distrito, concelho, created_at")
-      .eq("is_active", true),
-    supabase
-      .from("blog_posts")
-      .select("slug, created_at")
-      .eq("publicado", true),
-  ]);
+  // Dados dinâmicos são best-effort: sem envs Supabase, com a DB em baixo
+  // ou com uma query a falhar, o sitemap sai só com as rotas estáticas +
+  // temporadas + programáticas base, em vez de rebentar o build/request.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let campos: any[] = [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let parceiros: any[] = [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let iniciativas: any[] = [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let blogPosts: any[] = [];
+
+  try {
+    const { supabase } = await import("@/lib/supabase");
+    const resultados = await Promise.allSettled([
+      supabase
+        .from("campos")
+        .select(
+          'id, slug, slug_en, nome, nome_en, created_at, categoria, "Distrito", local, pais'
+        )
+        .eq("ativo", true),
+      supabase
+        .from("perfis")
+        .select("id, created_at")
+        .eq("role", "organizador"),
+      supabase
+        .from("institucional_iniciativas")
+        .select("id, slug, distrito, concelho, created_at")
+        .eq("is_active", true),
+      supabase
+        .from("blog_posts")
+        .select("slug, created_at")
+        .eq("publicado", true),
+    ]);
+
+    const dados = resultados.map((r) =>
+      r.status === "fulfilled" && !r.value.error ? r.value.data ?? [] : []
+    );
+    [campos, parceiros, iniciativas, blogPosts] = dados;
+  } catch {
+    // Sem Supabase: mantém arrays vazios e segue para as rotas estáticas.
+  }
 
   const langs = ["pt", "en"] as const;
   const now = new Date();
@@ -73,7 +94,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/blog", freq: "weekly" as const, prio: 0.8 },
     { path: "/guia-pais", freq: "monthly" as const, prio: 0.75 },
     { path: "/seguranca", freq: "monthly" as const, prio: 0.75 },
-    { path: "/como_reservar", freq: "monthly" as const, prio: 0.75 },
     { path: "/sobre", freq: "monthly" as const, prio: 0.7 },
     { path: "/parceiro", freq: "monthly" as const, prio: 0.8 },
     { path: "/monitores", freq: "weekly" as const, prio: 0.75 },
@@ -253,7 +273,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (campos && campos.length > 0) {
     campos.forEach((c) => {
       if (c.Distrito && !pareceMoradaOuCodigoPostal(c.Distrito)) {
-        localizacoesSet.add(slugify(c.Distrito));
+        const s = slugify(c.Distrito);
+        if (s.length > 2) localizacoesSet.add(s);
       }
       if (c.local) {
         const partesLimpas = c.local
@@ -266,7 +287,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           if (s.length > 2) localizacoesSet.add(s);
         }
       }
-      if (c.pais) localizacoesSet.add(slugify(c.pais));
+      if (c.pais) {
+        const s = slugify(c.pais);
+        if (s.length > 2) localizacoesSet.add(s);
+      }
     });
   }
 

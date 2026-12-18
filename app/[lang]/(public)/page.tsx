@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Metadata } from "next";
 import { getDictionary } from "@/lib/getDictionary";
 import BotaoFavorito from "./components/BotaoFavorito";
+import { buildMetadata } from "@/lib/seo";
+import { precoDoCampo, isCampoSoAdultos, textoIdades, temAvaliacoes } from "@/lib/preco";
 
 export const dynamic = "force-dynamic";
 
@@ -27,19 +29,15 @@ export async function generateMetadata({
   const isEn = lang === "en";
   const ano = new Date().getFullYear();
 
-  const title = isEn
-    ? `HelloCamp | Best Summer Camps, Holiday Programs & Youth Staff (${ano})`
-    : `HelloCamp | Campos de Férias, Colónias de Verão, Natal e Páscoa (${ano})`;
-
-  const description = isEn
-    ? "Compare and book verified summer camps, adventure camps, surf schools, language courses, and free municipal youth programs in Portugal, UK, Spain, Malta, Morocco, Switzerland & South Africa."
-    : "Descubra e reserve campos de férias privados e programas gratuitos de autarquias em Portugal e no estrangeiro. Verão, Natal, Páscoa, Desporto, Surf, Línguas e Bolsa de Monitores.";
-
-  const canonicalUrl = `https://www.hellocamp.pt/${lang}`;
-
-  return {
-    title,
-    description,
+  return buildMetadata({
+    lang,
+    path: "",
+    title: isEn
+      ? `Summer & Holiday Camps ${ano} in Portugal`
+      : `Campos de Férias ${ano}: Verão, Natal e Páscoa`,
+    description: isEn
+      ? "Compare and book summer camps, surf, sports and language programs plus free municipal camps in Portugal, the UK, Spain, Malta and beyond."
+      : "Compare e reserve campos de férias e programas gratuitos de autarquias em Portugal e no estrangeiro: verão, Natal, Páscoa, surf e línguas.",
     keywords: isEn
       ? [
           "summer camps portugal",
@@ -62,40 +60,10 @@ export async function generateMetadata({
           "campos de férias no estrangeiro",
           "campos de férias gratuitos autarquias",
         ],
-    alternates: {
-      canonical: canonicalUrl,
-      languages: {
-        "pt-PT": "https://www.hellocamp.pt/pt",
-        "en-US": "https://www.hellocamp.pt/en",
-        "x-default": "https://www.hellocamp.pt/pt",
-      },
-    },
-    openGraph: {
-      title,
-      description,
-      url: canonicalUrl,
-      siteName: "HelloCamp",
-      type: "website",
-      locale: isEn ? "en_US" : "pt_PT",
-      alternateLocale: isEn ? ["pt_PT"] : ["en_US"],
-      images: [
-        {
-          url: "https://www.hellocamp.pt/og-image.jpg",
-          width: 1200,
-          height: 630,
-          alt: isEn
-            ? "HelloCamp — Holiday Camps in Portugal and Abroad"
-            : "HelloCamp — Campos de Férias em Portugal e no Estrangeiro",
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: ["https://www.hellocamp.pt/og-image.jpg"],
-    },
-  };
+    ogImageAlt: isEn
+      ? "HelloCamp — Holiday Camps in Portugal and Abroad"
+      : "HelloCamp — Campos de Férias em Portugal e no Estrangeiro",
+  });
 }
 
 export default async function HomePage({
@@ -123,7 +91,7 @@ export default async function HomePage({
     ]);
 
   const listaAtivos = todosCamposAtivos || [];
-  const camposDeFerias = listaAtivos.slice(0, 12);
+  const camposDeFerias = listaAtivos.filter((c) => !isCampoSoAdultos(c)).slice(0, 12);
   const qtdAutarquias = totalInstitucional || 0;
 
   const CATALOGO_DISTRITOS = [
@@ -349,7 +317,8 @@ export default async function HomePage({
         "@type": "Organization",
         name: "HelloCamp",
         url: "https://www.hellocamp.pt",
-        logo: "https://www.hellocamp.pt/og-image.jpg",
+        logo: "https://www.hellocamp.pt/icon.png",
+        sameAs: ["https://www.instagram.com/hellocamp.pt"],
       },
       {
         "@type": "ItemList",
@@ -588,13 +557,9 @@ export default async function HomePage({
                     ? campo.local_en
                     : campo.Distrito || campo.local || campo.pais || campo.Pais || "Portugal";
 
-                let precoVisivel = Number(campo.preco) || 0;
-                if (!precoVisivel && Array.isArray(campo.pacotes) && campo.pacotes.length > 0) {
-                  const todosPrecos = campo.pacotes
-                    .flatMap((p: any) => p.variantes?.map((v: any) => Number(v.preco) || 0) || [])
-                    .filter((val: number) => val > 0);
-                  if (todosPrecos.length > 0) precoVisivel = Math.min(...todosPrecos);
-                }
+                const precoInfo = precoDoCampo(campo, isEn);
+                const precoVisivel = precoInfo.preco;
+                const idadesCampo = textoIdades(campo, isEn);
 
                 const imgUrl =
                   campo.imagem && campo.imagem.startsWith("http")
@@ -635,6 +600,17 @@ export default async function HomePage({
                     <div className="flex flex-col p-5 md:p-6 flex-1 pointer-events-none">
                       <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400 uppercase tracking-widest mb-2.5">
                         <span className="truncate">📍 {localCampo}</span>
+                        {idadesCampo && (
+                          <span className="shrink-0 normal-case tracking-normal">
+                            • 👶 {idadesCampo}
+                          </span>
+                        )}
+                        {temAvaliacoes(campo) && (
+                          <span className="shrink-0 normal-case tracking-normal text-amber-600">
+                            • ★ {Number(campo.rating_score).toFixed(1)} (
+                            {Number(campo.total_reviews)})
+                          </span>
+                        )}
                       </div>
                       <h3 className="text-lg md:text-xl font-black text-[#0F172A] leading-tight mb-4 line-clamp-2">
                         {nomeCampo}
@@ -647,7 +623,7 @@ export default async function HomePage({
                           </p>
                           <p className="text-2xl font-black text-[#2563EB] m-0">
                             {precoVisivel > 0
-                              ? `${precoVisivel}€`
+                              ? precoInfo.texto
                               : isEn
                               ? "On Request"
                               : "Sob Consulta"}
