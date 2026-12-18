@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import BotaoFavorito from "../components/BotaoFavorito";
+import { Sparkles } from "lucide-react";
 
 export default function SugestoesMagicas({ criancaId, lang }: { criancaId: string, lang: string }) {
   const isEn = lang === 'en';
-  
+
   const [crianca, setCrianca] = useState<any>(null);
   const [sugestoes, setSugestoes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,7 +47,7 @@ export default function SugestoesMagicas({ criancaId, lang }: { criancaId: strin
       if (perfilCrianca.interesses && perfilCrianca.interesses.length > 0) {
         query = query.in('categoria', perfilCrianca.interesses);
       }
-      
+
       // Se tiver distrito preferencial
       if (perfilCrianca.distrito_preferencial) {
         query = query.ilike('Distrito', `%${perfilCrianca.distrito_preferencial}%`);
@@ -69,15 +70,15 @@ export default function SugestoesMagicas({ criancaId, lang }: { criancaId: strin
   const interessePrincipal = crianca.interesses && crianca.interesses.length > 0 ? crianca.interesses[0] : '';
 
   // Texto Inteligente
-  const textoMagico = isEn 
+  const textoMagico = isEn
     ? `We noticed that ${crianca.nome} is turning ${idade} and loves ${interessePrincipal || 'adventure'}. Here are some perfect matches in ${crianca.distrito_preferencial || 'Portugal'}:`
     : `Vimos que o/a ${crianca.nome} tem ${idade} anos e adora ${interessePrincipal || 'aventura'}. Aqui estão sugestões perfeitas em ${crianca.distrito_preferencial || 'Portugal'}:`;
 
   return (
     <div className="bg-gradient-to-br from-emerald-900 to-slate-900 p-8 md:p-10 rounded-3xl shadow-xl relative overflow-hidden mb-12">
       {/* Decoração de fundo */}
-      <div className="absolute top-0 right-0 -mt-10 -mr-10 text-emerald-500/10 text-9xl">✨</div>
-      
+      <div className="absolute top-0 right-0 -mt-10 -mr-10 text-emerald-500/10 text-9xl"><Sparkles className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></div>
+
       <div className="relative z-10 mb-8">
         <span className="bg-emerald-500 text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full mb-4 inline-block shadow-md">
           {isEn ? 'Magic Suggestions' : 'Sugestões Mágicas'}
@@ -100,9 +101,9 @@ export default function SugestoesMagicas({ criancaId, lang }: { criancaId: strin
               <div className="h-40 w-full overflow-hidden relative">
                 <img src={campo.imagem} alt={nomeVisivel} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
               </div>
-              
+
               <div className="p-5 flex-1 flex flex-col">
-                <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest mb-1">📍 {localVisivel}</span>
+                <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest mb-1"> {localVisivel}</span>
                 <h3 className="text-base font-black text-slate-900 leading-tight mb-2">{nomeVisivel}</h3>
                 <div className="mt-auto pt-3 border-t border-slate-100 flex justify-between items-center">
                   <span className="text-lg font-black text-emerald-600">{campo.preco}€</span>

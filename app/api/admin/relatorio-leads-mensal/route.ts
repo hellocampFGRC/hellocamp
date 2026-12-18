@@ -63,9 +63,9 @@ async function processarEnvioRelatorio(
     .map((l: any) => {
       const estadoLabel =
         l.status_lead_externo === "pago_confirmado"
-          ? "✅ Pago & Confirmado"
+          ? "Pago & Confirmado"
           : l.status_lead_externo === "nao_concretizou"
-          ? "❌ Não Concretizou"
+          ? "Não Concretizou"
           : "⏳ Por Confirmar";
       const val = Number(
         l.valor_confirmado_parceiro || l.preco_total || 0
@@ -128,7 +128,7 @@ async function processarEnvioRelatorio(
         </table>
 
         <div style="background: #FFFBEB; border: 1px solid #F59E0B; border-radius: 6px; padding: 14px; margin: 18px 0; font-size: 12px; color: #78350F;">
-          <strong>⚖️ Nota Contratual e Auditoria:</strong> Nos termos do Anexo 1 do Contrato Global de Parceria, a entidade encontra-se vinculada a confirmar no portal quais os participantes que efetuaram pagamento. A HelloCamp envia formulários de satisfação e verificação de presença diretamente aos pais e participantes encaminhados para auditar a veracidade das declarações.
+          <strong> Nota Contratual e Auditoria:</strong> Nos termos do Anexo 1 do Contrato Global de Parceria, a entidade encontra-se vinculada a confirmar no portal quais os participantes que efetuaram pagamento. A HelloCamp envia formulários de satisfação e verificação de presença diretamente aos pais e participantes encaminhados para auditar a veracidade das declarações.
         </div>
 
         <div style="text-align: center; margin-top: 22px;">
@@ -153,7 +153,7 @@ async function processarEnvioRelatorio(
     body: JSON.stringify({
       from: SENDERS.parceiros,
       to: destinatarios,
-      subject: `📋 [Reconciliação Mensal ${mesISO}] ${empresa} — ${leads.length} Encaminhados HelloCamp`,
+      subject: ` [Reconciliação Mensal ${mesISO}] ${empresa} — ${leads.length} Encaminhados HelloCamp`,
       html,
     }),
   });

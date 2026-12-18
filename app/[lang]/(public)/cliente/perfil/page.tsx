@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, use } from "react";
 import { supabase } from "@/lib/supabase";
+import { KeyRound, ShieldCheck } from "lucide-react";
 
 export default function PerfilPaiPage({
   params,
@@ -158,7 +159,7 @@ export default function PerfilPaiPage({
         {/* DADOS PESSOAIS */}
         <div className="bg-white p-6 md:p-8 rounded-[2rem] border border-slate-200 shadow-sm">
           <h2 className="text-base font-black text-slate-900 mb-6 pb-4 border-b border-slate-100 flex items-center gap-3 uppercase tracking-widest m-0">
-            <span className="text-2xl">👤</span>{" "}
+            <span className="text-2xl"></span>{" "}
             {isEn ? "Personal Details" : "Os Seus Dados"}
           </h2>
 
@@ -225,9 +226,7 @@ export default function PerfilPaiPage({
         {/* SEGURANÇA E RECOLHA */}
         <div className="bg-red-50 p-6 md:p-8 rounded-[2rem] border border-red-100 shadow-sm">
           <h2 className="text-base font-black text-red-800 mb-6 pb-4 border-b border-red-200/50 flex items-center gap-3 uppercase tracking-widest m-0">
-            <span className="text-2xl bg-white rounded-full w-10 h-10 flex items-center justify-center shadow-sm">
-              🛡️
-            </span>
+            <span className="text-2xl bg-white rounded-full w-10 h-10 flex items-center justify-center shadow-sm"><ShieldCheck className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
             {isEn ? "Security & Emergency" : "Segurança e Recolha"}
           </h2>
 
@@ -315,7 +314,7 @@ export default function PerfilPaiPage({
         className="mt-12 bg-white p-6 md:p-8 rounded-[2rem] border border-slate-200 shadow-sm space-y-5"
       >
         <h2 className="text-base font-black text-slate-900 pb-4 border-b border-slate-100 flex items-center gap-3 uppercase tracking-widest m-0">
-          <span className="text-2xl">🔑</span>{" "}
+          <span className="text-2xl"><KeyRound className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>{" "}
           {isEn ? "Change Password" : "Alterar Palavra-Passe de Acesso"}
         </h2>
 

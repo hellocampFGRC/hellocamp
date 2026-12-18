@@ -86,7 +86,7 @@ export async function POST(req: Request) {
     // 3. GRAVAR MENSAGEM NO CHAT (Tabela 'mensagens')
     if (userIdFinal && organizadorId) {
       const prefixoIdade = idade && idade !== 'N/A' ? `(Interessado para ${idade} anos) ` : '';
-      const textoFinal = `📢 [Nova Questão] ${prefixoIdade}\n\n${mensagem}`;
+      const textoFinal = ` [Nova Questão] ${prefixoIdade}\n\n${mensagem}`;
 
       const { error: msgError } = await supabaseAdmin.from('mensagens').insert([{
         campo_id: campoId,
@@ -112,7 +112,7 @@ export async function POST(req: Request) {
           <p>Olá <strong>${nomeOrganizador}</strong>,</p>
           <p>Tem uma nova dúvida de um potencial cliente pendente no seu painel HelloCamp.</p>
           <p>Pode responder diretamente a este e-mail ou aceder à sua <a href="https://www.hellocamp.pt/${safeLang}/admin/inbox" style="color: #167524; font-weight: bold;">Inbox da HelloCamp</a>.</p>
-          
+
           <div style="background-color: #f8fafc; padding: 15px; border-radius: 8px; margin-top: 20px; border: 1px solid #e2e8f0;">
             <p style="margin: 0 0 8px 0;"><strong>De:</strong> ${nomeCompleto} (${emailPai})</p>
             <p style="margin: 0 0 8px 0;"><strong>Telefone:</strong> ${telefone}</p>

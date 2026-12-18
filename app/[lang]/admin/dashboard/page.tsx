@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import jsPDF from "jspdf";
 import { buildPartnerChecklist } from "@/lib/partnerOnboarding";
+import { Building2, Heart, Mailbox, Trophy } from "lucide-react";
 
 export default function AdminDashboardPage({
   params,
@@ -159,7 +160,7 @@ export default function AdminDashboardPage({
         if (!c.programas_pdf || c.programas_pdf.length === 0) {
           novasSugestoes.push({
             tipo: "info",
-            icon: "📄",
+            icon: "",
             titulo: isEn
               ? "No Itinerary PDF"
               : "Falta o Programa Detalhado (PDF)",
@@ -565,7 +566,7 @@ export default function AdminDashboardPage({
                 target="_blank"
                 className="bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-black uppercase tracking-widest px-4 py-2.5 rounded-md no-underline shrink-0"
               >
-                👁️ {isEn ? "Preview Public Page ↗" : "Ver Página Pública ↗"}
+                 {isEn ? "Preview Public Page ↗" : "Ver Página Pública ↗"}
               </Link>
             )}
           </div>
@@ -585,7 +586,7 @@ export default function AdminDashboardPage({
                       className="max-w-full max-h-full object-contain"
                     />
                   ) : (
-                    <span className="text-3xl">🏢</span>
+                    <span className="text-3xl"><Building2 className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
                   )}
                 </div>
 
@@ -595,8 +596,8 @@ export default function AdminDashboardPage({
                       ? "Uploading..."
                       : "A carregar..."
                     : isEn
-                    ? "📤 Upload Logo"
-                    : "📤 Carregar Imagem"}
+                    ? "Upload Logo"
+                    : "Carregar Imagem"}
                   <input
                     type="file"
                     accept="image/*"
@@ -794,7 +795,7 @@ export default function AdminDashboardPage({
       {metricas.pedidosPendentes > 0 && (
         <div className="bg-amber-50 border-2 border-[#F59E0B] p-6 rounded-md mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
           <div className="flex items-center gap-4">
-            <span className="text-3xl">📬</span>
+            <span className="text-3xl"><Mailbox className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
             <div>
               <h3 className="m-0 text-base font-black text-[#0F172A]">
                 {isEn
@@ -828,9 +829,7 @@ export default function AdminDashboardPage({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-white p-5 rounded-md border border-slate-200 shadow-sm">
               <div className="flex items-center justify-between mb-3">
-                <span className="w-10 h-10 bg-green-50 text-green-700 rounded-md flex items-center justify-center text-lg">
-                  🎫
-                </span>
+                <span className="w-10 h-10 bg-green-50 text-green-700 rounded-md flex items-center justify-center text-lg"></span>
                 <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
                   {isEn ? "Bookings" : "Inscrições"}
                 </span>
@@ -845,9 +844,7 @@ export default function AdminDashboardPage({
 
             <div className="bg-white p-5 rounded-md border border-slate-200 shadow-sm">
               <div className="flex items-center justify-between mb-3">
-                <span className="w-10 h-10 bg-slate-100 text-slate-600 rounded-md flex items-center justify-center text-lg">
-                  ❤️
-                </span>
+                <span className="w-10 h-10 bg-slate-100 text-slate-600 rounded-md flex items-center justify-center text-lg"><Heart className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
                 <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
                   {isEn ? "Wishlists" : "Favoritos"}
                 </span>
@@ -892,7 +889,7 @@ export default function AdminDashboardPage({
                   {metricas.camposPendentes} {isEn ? "Pending" : "Pendentes"}
                 </span>
                 <span className="text-base font-black block">
-                  🏕️ {isEn ? "Manage My Camps" : "Gerir Os Meus Campos"}
+                   {isEn ? "Manage My Camps" : "Gerir Os Meus Campos"}
                 </span>
               </div>
               <span className="text-xl font-black">&rarr;</span>
@@ -907,7 +904,7 @@ export default function AdminDashboardPage({
                   {isEn ? "Attendance & Health" : "Listas & Fichas Médicas"}
                 </span>
                 <span className="text-base font-black block">
-                  📋 {isEn ? "Manage Logistics" : "Inscrições & Logística"}
+                   {isEn ? "Manage Logistics" : "Inscrições & Logística"}
                 </span>
               </div>
               <span className="text-xl font-black">&rarr;</span>
@@ -922,7 +919,7 @@ export default function AdminDashboardPage({
                   {isEn ? "Payouts & IBAN" : "Pagamentos & IBAN"}
                 </span>
                 <span className="text-base font-black block">
-                  💰 {isEn ? "Finance & Billing" : "Finanças e Faturação"}
+                   {isEn ? "Finance & Billing" : "Finanças e Faturação"}
                 </span>
               </div>
               <span className="text-xl font-black">&rarr;</span>
@@ -937,7 +934,7 @@ export default function AdminDashboardPage({
                   {isEn ? "Direct Chat" : "Chat com Encarregados"}
                 </span>
                 <span className="text-base font-black block">
-                  💬 {isEn ? "Parent Messages" : "Caixa de Mensagens"}
+                   {isEn ? "Parent Messages" : "Caixa de Mensagens"}
                 </span>
               </div>
               <span className="text-xl font-black">&rarr;</span>
@@ -962,7 +959,7 @@ export default function AdminDashboardPage({
 
           {sugestoes.length === 0 ? (
             <div className="text-center py-10 px-4 bg-[#F8FAFC] rounded-md border border-dashed border-slate-300">
-              <span className="text-4xl block mb-3">🏆</span>
+              <span className="text-4xl block mb-3"><Trophy className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
               <h3 className="text-base font-black text-[#0F172A] m-0 mb-1">
                 {isEn ? "All set!" : "Tudo otimizado!"}
               </h3>

@@ -26,7 +26,7 @@ export default function FaturacaoPage({
   const [filtroEstado, setFiltroEstado] = useState<
     "confirmadas" | "abandonadas" | "todas"
   >("confirmadas");
-  
+
   const [ibanForm, setIbanForm] = useState("");
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [stripeStatus, setStripeStatus] = useState<any>(null);
@@ -247,7 +247,7 @@ setNotice({ kind: "ok", text: isEn ? "Billing & IBAN details saved." : "Dados fi
     }
   });
 
-  
+
   return (
     <div className="max-w-6xl mx-auto font-sans text-[#0F172A] pb-20 space-y-8">
       {notice && (
@@ -277,7 +277,7 @@ setNotice({ kind: "ok", text: isEn ? "Billing & IBAN details saved." : "Dados fi
           href={`/${lang}/admin/contrato`}
           className="bg-[#2563EB] hover:bg-blue-700 text-white font-black text-xs uppercase tracking-widest px-5 py-3.5 rounded-md no-underline shrink-0 shadow-sm"
         >
-          📝 {isEn ? "View Global Contract" : "Ver Contrato Global"}
+           {isEn ? "View Global Contract" : "Ver Contrato Global"}
         </Link>
       </div>
 
@@ -620,7 +620,7 @@ setNotice({ kind: "ok", text: isEn ? "Billing & IBAN details saved." : "Dados fi
                           {r.campos?.nome || "Campo"}
                         </div>
                         <div className="text-[11px] font-bold text-slate-600">
-                          👦{" "}
+                          {" "}
                           {r.criancas?.nome ||
                             r.respostas_customizadas?.nome_crianca ||
                             (isEn ? "Participant" : "Participante")}{" "}

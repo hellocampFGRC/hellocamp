@@ -162,10 +162,10 @@ export async function POST(req: Request) {
               <p style="margin: 0 0 12px 0; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; color: #0F172A;">
                 ${
                   isAutarquia
-                    ? "🏛️ Programas Configurados em Autarquias:"
+                    ? "Programas Configurados em Autarquias:"
                     : safeLang === "en"
-                    ? "🏕️ Direct Preview of Your Programs (Admin View):"
-                    : "🏕️ Acesso Direto aos Seus Programas (Modo Visão Admin):"
+                    ? "Direct Preview of Your Programs (Admin View):"
+                    : "Acesso Direto aos Seus Programas (Modo Visão Admin):"
                 }
               </p>
               ${campos
@@ -185,7 +185,7 @@ export async function POST(req: Request) {
 
                   return `<div style="margin-bottom: 8px;">
                       <a href="${hrefItem}" target="_blank" style="display: inline-block; background: #2563EB; color: #FFFFFF; text-decoration: none; font-size: 12px; font-weight: 800; padding: 8px 14px; border-radius: 6px;">
-                        👁️ ${tituloItem} &rarr;
+                         ${tituloItem} &rarr;
                       </a>
                     </div>`;
                 })

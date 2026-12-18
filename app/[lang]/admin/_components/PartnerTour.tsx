@@ -136,9 +136,7 @@ export default function PartnerTour({ lang, isAutarquia, ready }: { lang: "pt" |
             {en ? "Guide" : "Guia"} · {index + 1}/{steps.length}
           </span>
           <button ref={closeRef} type="button" onClick={dismiss} aria-label={en ? "Close guide" : "Fechar guia"}
-            className="rounded-md px-2 py-1 text-sm text-slate-500 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-blue-600">
-            ✕
-          </button>
+            className="rounded-md px-2 py-1 text-sm text-slate-500 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-blue-600"></button>
         </div>
         <h2 id="partner-tour-title" className="mt-2 text-xl font-bold text-slate-900">{step.title}</h2>
         <p className="mt-2 text-sm leading-relaxed text-slate-600">{step.body}</p>

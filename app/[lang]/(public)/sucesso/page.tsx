@@ -27,7 +27,7 @@ export default async function SucessoPage({ params }: { params: Promise<{ lang: 
   return (
     <main style={{ minHeight: '100vh', backgroundColor: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem', fontFamily: 'sans-serif' }}>
       <div style={{ backgroundColor: 'white', padding: '4rem 3rem', borderRadius: '2rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', maxWidth: '600px', width: '100%', textAlign: 'center' }}>
-        
+
         <div style={{ width: '80px', height: '80px', backgroundColor: '#d1fae5', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 2rem auto' }}>
           <svg style={{ width: '40px', height: '40px', color: '#059669' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
@@ -37,7 +37,7 @@ export default async function SucessoPage({ params }: { params: Promise<{ lang: 
         <h1 style={{ fontSize: '2.25rem', fontWeight: '900', color: '#111827', marginBottom: '1rem', letterSpacing: '-0.02em' }}>
           {lang === 'en' ? 'Booking Confirmed!' : 'Reserva Confirmada!'}
         </h1>
-        
+
         <p style={{ fontSize: '1.125rem', color: '#4b5563', marginBottom: '2rem', lineHeight: '1.6' }}>
           {lang === 'en' ? 'Your payment has been processed successfully and your spots are officially secured.' : 'O seu pagamento foi processado com sucesso e as vagas estão oficialmente garantidas.'}
         </p>

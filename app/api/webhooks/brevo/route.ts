@@ -23,7 +23,7 @@ export async function POST(req: Request) {
     const payload = await req.json();
 
     // 2. Extrair dados da Brevo
-    const eventType = payload.event; 
+    const eventType = payload.event;
     // Na Brevo, tags vêm como array. A primeira (index 0) é o broadcastId que injetamos na rota de envio.
     const broadcastId = payload.tags && payload.tags.length > 0 ? payload.tags[0] : null;
 
@@ -50,7 +50,7 @@ export async function POST(req: Request) {
 
       if (!fetchError && campanha) {
         const valorAtual = (campanha as Record<string, any>)?.[updateField] || 0;
-        
+
         await supabaseAdmin
           .from('email_broadcasts')
           .update({ [updateField]: valorAtual + 1 })

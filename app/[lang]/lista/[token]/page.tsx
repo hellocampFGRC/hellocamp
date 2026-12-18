@@ -4,25 +4,25 @@ import Link from "next/link";
 import React from "react";
 
 // 1. CHEF SEO PARA A WISHLIST
-export async function generateMetadata({ 
-  params 
-}: { 
-  params: Promise<{ lang: string; token: string }> 
+export async function generateMetadata({
+  params
+}: {
+  params: Promise<{ lang: string; token: string }>
 }): Promise<Metadata> {
   const { token } = await params;
   const { data: lista } = await supabase.from('wishlists').select('nome').eq('token_partilha', token).single();
-  
+
   if (!lista) return { title: 'Lista Partilhada | HelloCamp' };
-  return { 
+  return {
     title: `${lista.nome} | HelloCamp`,
     description: 'Explore esta seleção de campos de férias na HelloCamp.'
   };
 }
 
-export default async function ListaPartilhada({ 
-  params 
-}: { 
-  params: Promise<{ lang: string; token: string }> 
+export default async function ListaPartilhada({
+  params
+}: {
+  params: Promise<{ lang: string; token: string }>
 }) {
   const { lang, token } = await params;
   const isEn = lang === 'en';
@@ -31,7 +31,7 @@ export default async function ListaPartilhada({
   const { data: lista } = await supabase
     .from("wishlists")
     .select(`
-      nome, 
+      nome,
       created_at,
       wishlist_campos (
         campos ( * )
@@ -59,7 +59,7 @@ export default async function ListaPartilhada({
 
   return (
     <main className="min-h-screen bg-slate-50 font-sans text-slate-900 pb-20">
-      
+
       {/* HEADER DA WISHLIST */}
       <section className="bg-white border-b border-slate-200 pt-16 pb-12 px-4 md:px-6 mb-8 text-center">
         <div className="max-w-[800px] mx-auto">
@@ -98,9 +98,9 @@ export default async function ListaPartilhada({
                   </div>
 
                   <div className="flex flex-col p-5 flex-1 pointer-events-none">
-                    <span className="text-xs font-bold text-emerald-700 uppercase tracking-widest mb-1">📍 {localVisivel}</span>
+                    <span className="text-xs font-bold text-emerald-700 uppercase tracking-widest mb-1"> {localVisivel}</span>
                     <h3 className="text-lg font-black text-slate-900 leading-tight mb-2">{nomeVisivel}</h3>
-                    
+
                     <div className="mt-auto pt-4 flex items-center justify-between border-t border-slate-100">
                       <p className="text-xl font-black text-emerald-600 m-0">{precoVisivel}€</p>
                       <span className="text-sm font-bold text-[#EBA914] transition-transform group-hover:translate-x-1">{isEn ? 'Explore' : 'Explorar'} &rarr;</span>

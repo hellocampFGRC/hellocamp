@@ -94,31 +94,31 @@ export default function SuperAdminLayout({
           <NavLink
             href={`/${lang}/superadmin/parceiros`}
             active={pathname.includes("/parceiros")}
-            icon="🏢"
+            icon=""
             text="Parceiros B2B"
           />
           <NavLink
             href={`/${lang}/superadmin/contratos`}
             active={pathname.includes("/contratos")}
-            icon="📝"
+            icon=""
             text="Contratos Globais"
           />
           <NavLink
             href={`/${lang}/superadmin/campos`}
             active={pathname.includes("/campos")}
-            icon="🏕️"
+            icon=""
             text="Campos & Comissões"
           />
           <NavLink
             href={`/${lang}/superadmin/faturacao`}
             active={pathname.includes("/faturacao")}
-            icon="💶"
+            icon=""
             text="Tesouraria & Reembolsos"
           />
           <NavLink
             href={`/${lang}/superadmin/emails`}
             active={pathname.includes("/emails")}
-            icon="📧"
+            icon=""
             text="Email Broadcast"
           />
 

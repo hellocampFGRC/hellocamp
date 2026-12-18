@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Metadata } from "next";
 import { buildMetadata } from "@/lib/seo";
+import { GraduationCap } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -62,7 +63,7 @@ export default async function MonitoresLandingPage({
       <section className="relative overflow-hidden pt-16 pb-24 md:pt-24 md:pb-32 px-4 md:px-8 bg-[#2563EB] border-b-4 border-[#F59E0B] text-white">
         <div className="max-w-5xl mx-auto text-center relative z-10">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-[#F59E0B] text-[#0F172A] rounded-md text-[11px] font-black uppercase tracking-widest mb-6 shadow-sm">
-            <span>🎓</span>
+            <span><GraduationCap className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
             <span>
               {isEn
                 ? "National Youth Staff Network (Ages 16–35)"
@@ -87,13 +88,13 @@ export default async function MonitoresLandingPage({
               href={`/${lang}/monitores/registo`}
               className="w-full sm:w-auto bg-[#F59E0B] hover:bg-amber-500 text-[#0F172A] font-black uppercase tracking-widest text-xs md:text-sm px-8 py-4 rounded-md shadow-lg transition-all no-underline text-center"
             >
-              {isEn ? "✍️ Create Free Monitor Profile" : "✍️ Criar Perfil de Monitor Grátis"}
+              {isEn ? "Create Free Monitor Profile" : "Criar Perfil de Monitor Grátis"}
             </Link>
             <Link
               href={`/${lang}/monitores/portal/perfil`}
               className="w-full sm:w-auto bg-[#0F172A] hover:bg-slate-800 text-white font-black uppercase tracking-widest text-xs md:text-sm px-8 py-4 rounded-md shadow-lg transition-all no-underline text-center"
             >
-              {isEn ? "🔑 Monitor Portal (Profile & Offers)" : "🔑 Área do Monitor (Perfil & Propostas)"}
+              {isEn ? "Monitor Portal (Profile & Offers)" : "Área do Monitor (Perfil & Propostas)"}
             </Link>
           </div>
 
@@ -163,7 +164,7 @@ export default async function MonitoresLandingPage({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {[
             {
-              icon: "🏕️",
+              icon: "",
               badge: "bg-[#16A34A]",
               title: isEn ? "Camp Monitors" : "Monitores de Campo",
               desc: isEn
@@ -171,7 +172,7 @@ export default async function MonitoresLandingPage({
                 : "Acompanhamento de grupos, jogos, dinâmicas de equipa, atividades outdoor e acampamentos.",
             },
             {
-              icon: "🏄‍♂️",
+              icon: "",
               badge: "bg-[#2563EB]",
               title: isEn ? "Sports & Surf Coaches" : "Instrutores Desportivos",
               desc: isEn
@@ -179,7 +180,7 @@ export default async function MonitoresLandingPage({
                 : "Instrutores de surf, desportos náuticos, futebol, escalada, arvorismo, dança e artes marciais.",
             },
             {
-              icon: "🎓",
+              icon: "",
               badge: "bg-[#F59E0B]",
               title: isEn ? "Camp Coordinators" : "Coordenadores Pedagógicos",
               desc: isEn
@@ -187,7 +188,7 @@ export default async function MonitoresLandingPage({
                 : "Chefes de equipa e coordenadores certificados (IPDJ) para gerir equipas de monitores e logística.",
             },
             {
-              icon: "🎨",
+              icon: "",
               badge: "bg-[#F43F5E]",
               title: isEn
                 ? "Workshops, Tech & NEE"
@@ -288,7 +289,7 @@ export default async function MonitoresLandingPage({
         <div className="bg-[#0F172A] text-white p-7 md:p-10 rounded-md border-l-4 border-[#16A34A] flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div>
             <span className="bg-[#16A34A] text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md inline-block mb-2">
-              🛡️ Privacidade & Segurança RGPD
+               Privacidade & Segurança RGPD
             </span>
             <h3 className="text-xl font-black text-white m-0 mb-2">
               {isEn

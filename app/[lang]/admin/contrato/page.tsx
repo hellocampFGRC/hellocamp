@@ -4,6 +4,7 @@ import React, { useEffect, useState, use } from "react";
 import { supabase, authHeaders } from "@/lib/supabase";
 import Link from "next/link";
 import jsPDF from "jspdf";
+import { Laptop, NotebookPen, Palmtree } from "lucide-react";
 
 const FORMAS_JURIDICAS_PT = [
   "Sociedade por Quotas (Lda)",
@@ -853,7 +854,11 @@ export default function GestaoContratoGlobalPage({
           : "Annex 2 – Payment and Commission Split"
       );
       const textoAnexo2 =
-        form.tipoPagamento === "50_sinal"
+        form.tipoPagamento === "sinal_30"
+          ? isPt
+            ? "OPÇÃO SELECIONADA: [X] Sinal de 30% Agora + 70% 1 Semana Antes\nO Parceiro autoriza a HelloCamp a processar os pagamentos através da plataforma segura Stripe Connect. O encarregado de educação paga 30% no ato da inscrição e liquida os restantes 70% até 7 dias antes do início do programa."
+            : "SELECTED OPTION: [X] 30% Deposit Now + 70% One Week Before\nThe Partner authorizes HelloCamp to process payments via Stripe Connect. The client pays a 30% deposit upon booking and settles the remaining 70% up to 7 days before the camp starts."
+          : form.tipoPagamento === "50_sinal"
           ? isPt
             ? "OPÇÃO SELECIONADA: [X] Sinal de 50% Agora + 50% 1 Semana Antes\nO Parceiro autoriza a HelloCamp a processar os pagamentos através da plataforma segura Stripe Connect. O encarregado de educação paga 50% no ato da inscrição e liquida os restantes 50% até 7 dias antes do início do programa."
             : "SELECTED OPTION: [X] 50% Deposit Now + 50% One Week Before\nThe Partner authorizes HelloCamp to process payments via Stripe Connect. The client pays a 50% deposit upon booking and settles the remaining 50% up to 7 days before the camp starts."
@@ -1211,7 +1216,7 @@ export default function GestaoContratoGlobalPage({
                     : "bg-transparent text-slate-600"
                 }`}
               >
-                🇵🇹 PT
+                 PT
               </button>
               <button
                 type="button"
@@ -1222,7 +1227,7 @@ export default function GestaoContratoGlobalPage({
                     : "bg-transparent text-slate-600"
                 }`}
               >
-                🇬🇧 EN
+                 EN
               </button>
             </div>
           </div>
@@ -1233,7 +1238,7 @@ export default function GestaoContratoGlobalPage({
               onClick={() => setMostrarPainelCustom(!mostrarPainelCustom)}
               className="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-black uppercase tracking-widest text-[11px] px-4 py-3 rounded-xl cursor-pointer transition-colors"
             >
-              📎 {isEn ? "Custom Partner PDF" : "Contrato Próprio (PDF)"}
+               {isEn ? "Custom Partner PDF" : "Contrato Próprio (PDF)"}
             </button>
 
             {!contratoCustomUrl && (
@@ -1242,7 +1247,7 @@ export default function GestaoContratoGlobalPage({
                 onClick={() => setModoEdicao(!modoEdicao)}
                 className="bg-slate-800 hover:bg-slate-900 text-white font-black uppercase tracking-widest text-[11px] px-4 py-3 rounded-xl cursor-pointer transition-colors"
               >
-                ✏️{" "}
+                {" "}
                 {modoEdicao
                   ? isEn
                     ? "View Mode"
@@ -1260,7 +1265,7 @@ export default function GestaoContratoGlobalPage({
                 rel="noopener noreferrer"
                 className="bg-[#0E3A68] hover:bg-[#0b2b4d] text-white font-black uppercase tracking-widest text-[11px] px-4 py-3 rounded-xl no-underline shadow-sm transition-colors"
               >
-                📥 {isEn ? "Archived PDF" : "PDF Arquivado"}
+                 {isEn ? "Archived PDF" : "PDF Arquivado"}
               </a>
             )}
 
@@ -1270,7 +1275,7 @@ export default function GestaoContratoGlobalPage({
               disabled={downloadingPdf}
               className="bg-[#167524] hover:bg-[#115a1b] text-white font-black uppercase tracking-widest text-[11px] px-5 py-3 rounded-xl cursor-pointer shadow-sm transition-colors"
             >
-              📄{" "}
+              {" "}
               {downloadingPdf
                 ? "..."
                 : isEn
@@ -1285,7 +1290,7 @@ export default function GestaoContratoGlobalPage({
           <div className="bg-amber-50 border-2 border-amber-300 rounded-2xl p-6 mb-6 space-y-4 shadow-md">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-black uppercase tracking-wider text-amber-950 m-0">
-                📎{" "}
+                {" "}
                 {isEn
                   ? "Use Partner's Custom Contract (PDF)"
                   : "Associar Contrato Próprio do Parceiro (PDF)"}
@@ -1411,9 +1416,7 @@ export default function GestaoContratoGlobalPage({
             {/* OS 4 PILARES DO ENQUADRAMENTO */}
             <div className="space-y-8 md:space-y-10 mb-12 font-sans">
               <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 items-start">
-                <div className="w-12 h-12 sm:w-14 sm:h-14 bg-amber-50 border border-amber-200 rounded-2xl flex items-center justify-center text-xl sm:text-2xl flex-shrink-0 shadow-sm">
-                  📝
-                </div>
+                <div className="w-12 h-12 sm:w-14 sm:h-14 bg-amber-50 border border-amber-200 rounded-2xl flex items-center justify-center text-xl sm:text-2xl flex-shrink-0 shadow-sm"><NotebookPen className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></div>
                 <div>
                   <h3 className="text-base sm:text-lg font-black uppercase text-slate-900 mb-1.5 m-0">
                     {isEn
@@ -1429,9 +1432,7 @@ export default function GestaoContratoGlobalPage({
               </div>
 
               <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 items-start">
-                <div className="w-12 h-12 sm:w-14 sm:h-14 bg-blue-50 border border-blue-200 rounded-2xl flex items-center justify-center text-xl sm:text-2xl flex-shrink-0 shadow-sm">
-                  🏖️
-                </div>
+                <div className="w-12 h-12 sm:w-14 sm:h-14 bg-blue-50 border border-blue-200 rounded-2xl flex items-center justify-center text-xl sm:text-2xl flex-shrink-0 shadow-sm"><Palmtree className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></div>
                 <div>
                   <h3 className="text-base sm:text-lg font-black uppercase text-slate-900 mb-1.5 m-0">
                     {isEn ? "2. Promotion of Offers" : "2. Divulgação das Ofertas"}
@@ -1445,9 +1446,7 @@ export default function GestaoContratoGlobalPage({
               </div>
 
               <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 items-start">
-                <div className="w-12 h-12 sm:w-14 sm:h-14 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-center text-xl sm:text-2xl flex-shrink-0 shadow-sm">
-                  💻
-                </div>
+                <div className="w-12 h-12 sm:w-14 sm:h-14 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-center text-xl sm:text-2xl flex-shrink-0 shadow-sm"><Laptop className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></div>
                 <div>
                   <h3 className="text-base sm:text-lg font-black uppercase text-slate-900 mb-1.5 m-0">
                     {isEn
@@ -1485,7 +1484,7 @@ export default function GestaoContratoGlobalPage({
             {camposParceiro.length > 0 && (
               <div className="bg-blue-50/70 border border-blue-200 rounded-2xl p-5 md:p-6 mb-10 font-sans">
                 <h3 className="text-xs sm:text-sm font-black uppercase tracking-widest text-[#0E3A68] mt-0 mb-3">
-                  🏕️{" "}
+                  {" "}
                   {isEn
                     ? `Programs & Camps Covered by This Agreement (${totalCampos})`
                     : `Programas e Campos Abrangidos por Este Contrato (${totalCampos})`}
@@ -1893,7 +1892,7 @@ export default function GestaoContratoGlobalPage({
               {/* NOVO ARTIGO 8.º: PRESTAÇÃO DE CONTAS E AUDITORIA DE RESERVAS FORA DA PLATAFORMA */}
               <div className="bg-amber-50/90 border-2 border-amber-300 p-5 md:p-6 rounded-2xl font-sans mt-6">
                 <h4 className="font-black text-amber-950 uppercase tracking-wide text-xs sm:text-sm m-0 mb-2.5 flex items-center gap-2">
-                  <span>⚖️</span>
+                  <span></span>
                   {isEn
                     ? "Article 8 – Accountability, External Booking Validation & Platform Audit"
                     : "Artigo 8.º – Prestação de Contas, Validação de Reservas Externas e Auditoria"}
@@ -1912,7 +1911,7 @@ export default function GestaoContratoGlobalPage({
                   href={`/${lang}/admin/link-externo`}
                   className="inline-flex items-center gap-2 bg-amber-900 hover:bg-amber-950 text-white text-[11px] font-black uppercase tracking-widest px-4 py-2.5 rounded-xl no-underline transition-colors shadow-sm"
                 >
-                  🔗{" "}
+                  {" "}
                   {isEn
                     ? "Open Partner Validation Page (External Link & Leads) →"
                     : "Abrir Página de Validação (Link Externo & Leads) →"}
@@ -2031,7 +2030,7 @@ export default function GestaoContratoGlobalPage({
                           href={`/${lang}/admin/link-externo`}
                           className="inline-flex items-center gap-1.5 text-[11px] font-black text-[#0E3A68] bg-blue-50 hover:bg-blue-100 border border-blue-200 px-3 py-1.5 rounded-lg no-underline transition-colors"
                         >
-                          🔗{" "}
+                          {" "}
                           {isEn
                             ? "Manage External Links & Confirm Payments in Portal →"
                             : "Gerir Links Externos e Confirmar Pagamentos no Portal →"}
@@ -2128,6 +2127,37 @@ export default function GestaoContratoGlobalPage({
                             {isEn
                               ? "The client pays a 50% deposit upon booking and settles the remaining 50% up to 7 days before start."
                               : "O encarregado de educação paga 50% no ato da inscrição e liquida os restantes 50% até 7 dias antes do início do programa."}
+                          </span>
+                        </div>
+                      </label>
+<label
+                        className={`flex items-start gap-4 cursor-pointer p-4 rounded-xl border transition-colors ${
+                          form.tipoPagamento === "sinal_30"
+                            ? "bg-white border-blue-600 shadow-sm"
+                            : "border-transparent"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="anexo2"
+                          disabled={!modoEdicao}
+                          value="sinal_30"
+                          checked={form.tipoPagamento === "sinal_30"}
+                          onChange={(e) =>
+                            setForm({ ...form, tipoPagamento: e.target.value })
+                          }
+                          className="mt-1 w-4 h-4 accent-blue-600 shrink-0"
+                        />
+                        <div>
+                          <strong className="block text-blue-950 mb-1">
+                            {isEn
+                              ? "30% Deposit Now + 70% One Week Before"
+                              : "Sinal de 30% Agora + 70% 1 Semana Antes"}
+                          </strong>
+                          <span className="text-blue-800 leading-relaxed block">
+                            {isEn
+                              ? "The client pays a 30% deposit upon booking and settles the remaining 70% up to 7 days before start."
+                              : "O encarregado de educação paga 30% no ato da inscrição e liquida os restantes 70% até 7 dias antes do início do programa."}
                           </span>
                         </div>
                       </label>
@@ -2309,8 +2339,8 @@ export default function GestaoContratoGlobalPage({
                       ? "Saving & Generating PDF..."
                       : "A Guardar e Gerar PDF..."
                     : isEn
-                    ? "✍️ Save & Sign Global Contract"
-                    : "✍️ Guardar e Assinar Contrato Global"}
+                    ? "Save & Sign Global Contract"
+                    : "Guardar e Assinar Contrato Global"}
                 </button>
               </div>
             )}

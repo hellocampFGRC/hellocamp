@@ -161,7 +161,7 @@ export default function EstatisticasParceiroPage({
           href={`/${lang}/admin/reservas`}
           className="bg-[#16A34A] hover:bg-green-700 text-white font-black text-xs uppercase tracking-widest px-5 py-3.5 rounded-md no-underline shrink-0 shadow-sm"
         >
-          📋 {isEn ? "View All Bookings" : "Ver Inscrições"}
+           {isEn ? "View All Bookings" : "Ver Inscrições"}
         </Link>
       </div>
 
@@ -226,7 +226,7 @@ export default function EstatisticasParceiroPage({
       {/* DESEMPENHO INDIVIDUAL POR CAMPO */}
       <div className="bg-white p-6 md:p-8 rounded-md border border-slate-200 shadow-sm">
         <h2 className="text-base font-black uppercase tracking-widest text-[#0F172A] m-0 mb-6 pb-3 border-b border-slate-100">
-          🏕️ {isEn ? "Performance Breakdown by Program" : "Desempenho e Ocupação por Campo"}
+           {isEn ? "Performance Breakdown by Program" : "Desempenho e Ocupação por Campo"}
         </h2>
 
         {campos.length === 0 ? (
@@ -268,11 +268,11 @@ export default function EstatisticasParceiroPage({
                     </div>
                     <div className="flex flex-wrap items-center gap-3 text-xs font-black">
                       <span className="text-[#16A34A]">
-                        💰 {faturacaoCampo.toFixed(0)}€
+                         {faturacaoCampo.toFixed(0)}€
                       </span>
-                      <span className="text-[#F43F5E]">❤️ {favs} favs</span>
+                      <span className="text-[#F43F5E]"> {favs} favs</span>
                       <span className="text-[#0F172A]">
-                        👥 {inscritosCampo}/{vagasTotais} vagas ({pctOcupacao}%)
+                         {inscritosCampo}/{vagasTotais} vagas ({pctOcupacao}%)
                       </span>
                     </div>
                   </div>
@@ -327,7 +327,7 @@ export default function EstatisticasParceiroPage({
                     &ldquo;{rev.comentario}&rdquo;
                   </p>
                   <span className="text-[10px] font-bold text-[#2563EB]">
-                    🏕️ {campoObj?.nome || "Campo"}
+                     {campoObj?.nome || "Campo"}
                   </span>
                 </div>
               );

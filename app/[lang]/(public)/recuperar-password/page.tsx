@@ -38,11 +38,11 @@ export default function RecuperarPassword({ params }: { params: Promise<{ lang: 
     if (error) {
       setMensagem({ tipo: 'erro', texto: isEn ? 'Something went wrong. Please try again.' : 'Algo correu mal. Tente novamente.' });
     } else {
-      setMensagem({ 
-        tipo: 'sucesso', 
-        texto: isEn 
-          ? "If this email is registered, you will receive a reset link shortly." 
-          : "Se este e-mail estiver registado, receberá um link de recuperação em breve." 
+      setMensagem({
+        tipo: 'sucesso',
+        texto: isEn
+          ? "If this email is registered, you will receive a reset link shortly."
+          : "Se este e-mail estiver registado, receberá um link de recuperação em breve."
       });
     }
     setLoading(false);
@@ -51,7 +51,7 @@ export default function RecuperarPassword({ params }: { params: Promise<{ lang: 
   return (
     <main style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem', fontFamily: 'sans-serif', backgroundColor: '#f8fafc' }}>
       <div style={{ width: '100%', maxWidth: '420px', backgroundColor: 'white', padding: '3rem 2.5rem', borderRadius: '1.5rem', boxShadow: '0 10px 25px -5px rgba(0,0,0,0.05)' }}>
-        
+
         <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
           <h1 style={{ fontSize: '1.5rem', fontWeight: '900', color: '#0f172a', margin: '0 0 0.5rem 0' }}>
             {isEn ? 'Recover Password' : 'Recuperar Password'}

@@ -7,7 +7,9 @@ import { supabase } from "@/lib/supabase";
 import { getCampoUrl } from "@/lib/campoSlug";
 import BotaoFavorito from "../components/BotaoFavorito";
 import { precoDoCampo, isCampoSoAdultos, textoIdades, temAvaliacoes } from "@/lib/preco";
+import { ordenarComDestaque, destaqueAtivo } from "@/lib/campoFlexivel";
 import { ordenarCampos, rotuloCategoria, categoriaCorresponde, paisCorresponde, idadeCorresponde, campoTerminado } from "@/lib/campos";
+import { Landmark, Map, Tent } from "lucide-react";
 
 const normalize = (str: string) =>
   (str || "")
@@ -106,7 +108,7 @@ function CustomDropdown({
                 }`}
               >
                 <span className="truncate">{opt.label}</span>
-                {active && <span>✓</span>}
+                {active && <span></span>}
               </button>
             );
           })}
@@ -319,7 +321,7 @@ function PesquisaConteudo({ lang }: { lang: string }) {
       return 0;
     });
   const resultadosOrdenados =
-    ordem === "relevancia" ? ordenarCampos(resultados) : resultados;
+    ordem === "relevancia" ? ordenarComDestaque(ordenarCampos(resultados), campoTerminado) : resultados;
 
   const autarquiasNaZona = distrito
     ? todasAutarquias.filter((a) =>
@@ -403,7 +405,7 @@ function PesquisaConteudo({ lang }: { lang: string }) {
               href={`/${lang}/mapa`}
               className="bg-[#F59E0B] hover:bg-amber-500 text-[#0F172A] px-6 py-4 rounded-md text-xs font-black uppercase tracking-widest no-underline transition-all shadow-lg flex items-center justify-center gap-2 w-full md:w-fit"
             >
-              <span>🗺️</span>{" "}
+              <span><Map className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>{" "}
               {isEn ? "Open Interactive Map" : "Ver no Mapa Interativo"}
             </Link>
           </div>
@@ -508,7 +510,7 @@ function PesquisaConteudo({ lang }: { lang: string }) {
             <section className="max-w-[1280px] mx-auto px-4 md:px-8 mb-8">
               <div className="bg-emerald-50 border border-emerald-200 rounded-md p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-start sm:items-center gap-3">
-                  <span className="text-2xl shrink-0">🏛️</span>
+                  <span className="text-2xl shrink-0"><Landmark className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
                   <div>
                     <p className="text-sm font-black text-[#0F172A] m-0">
                       {distrito
@@ -555,7 +557,7 @@ function PesquisaConteudo({ lang }: { lang: string }) {
             </div>
           ) : resultadosOrdenados.length === 0 ? (
             <div className="bg-white rounded-md border border-slate-200 p-10 md:p-12 text-center shadow-sm max-w-xl mx-auto">
-              <span className="text-5xl block mb-4">🏕️</span>
+              <span className="text-5xl block mb-4"><Tent className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
               <h2 className="text-2xl font-black text-[#0F172A] mb-2">
                 {isEn
                   ? "No camps match your exact filters"
@@ -616,6 +618,11 @@ function PesquisaConteudo({ lang }: { lang: string }) {
                         loading="lazy"
                         className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                       />
+                      {destaqueAtivo(campo) && (
+                        <span className="absolute bottom-4 left-4 bg-amber-400 text-slate-900 px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-md shadow-sm">
+                          {isEn ? "Featured" : "Destaque"}
+                        </span>
+                      )}
                       <div className="absolute top-4 left-4 bg-[#2563EB] text-white px-3.5 py-1.5 text-[10px] font-black uppercase tracking-widest rounded-md shadow-sm">
                         {cat}
                       </div>
@@ -628,9 +635,9 @@ function PesquisaConteudo({ lang }: { lang: string }) {
 
                     <div className="flex flex-col p-5 md:p-6 flex-1 pointer-events-none">
                       <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest mb-2 truncate">
-                        <span className="truncate">📍 {local}</span>
+                        <span className="truncate"> {local}</span>
                         {idadesCampo && (
-                          <span className="shrink-0">• 👶 {idadesCampo}</span>
+                          <span className="shrink-0">•  {idadesCampo}</span>
                         )}
                         {temAvaliacoes(campo) && (
                           <span className="shrink-0 text-amber-600">

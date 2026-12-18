@@ -4,6 +4,10 @@ import React, { useEffect, useState, use } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import {
+  sinalPercentagem, dividirPagamento, opcoesTransporte, custoTransporte,
+  turnosDoCampo, checkinDoTurno,
+} from "@/lib/campoFlexivel";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -64,6 +68,7 @@ export default function CheckoutPage({
   );
   const extSeguro = searchParams.get("ext_seguro") === "true";
   const extTransporte = searchParams.get("ext_transporte") === "true";
+  const [pontoTransporteId, setPontoTransporteId] = useState("");
   const descontoUrlValor = Number(searchParams.get("desconto_valor")) || 0;
   const descontoUrlNome = searchParams.get("desconto_nome") || "";
 
@@ -321,10 +326,12 @@ export default function CheckoutPage({
       : Number(campo.extra_seguro || 0)
     : 0;
 
+  const opcoesTransporteCampo = opcoesTransporte(campo);
+  const opcaoTransporteEscolhida =
+    opcoesTransporteCampo.find((o) => o.id === pontoTransporteId) ||
+    opcoesTransporteCampo[0];
   const custoTransporteUnit = extTransporte
-    ? campo.tipo_extra_transporte === "diario"
-      ? Number(campo.extra_transporte || 0) * totalDiasExtras
-      : Number(campo.extra_transporte || 0)
+    ? custoTransporte(opcaoTransporteEscolhida, totalDiasExtras)
     : 0;
 
   const taxaMatriculaUnit = Number(campo.taxa_matricula) || 0;
@@ -344,13 +351,10 @@ export default function CheckoutPage({
 
   const tipoPagamentoEfetivo =
     campo?.tipo_pagamento || contratoData.tipoPagamento || "100_total";
-  const isPagamentoFracionado = tipoPagamentoEfetivo === "50_sinal";
-  const valorACobrarAgora = isPagamentoFracionado
-    ? precoFinalTotal / 2
-    : precoFinalTotal;
-  const valorPendente = isPagamentoFracionado
-    ? precoFinalTotal - valorACobrarAgora
-    : 0;
+  const sinalPct = sinalPercentagem(campo, { contrato_dados: contratoData });
+  const isPagamentoFracionado = sinalPct < 100;
+  const { agora: valorACobrarAgora, emFalta: valorPendente } =
+    dividirPagamento(precoFinalTotal, sinalPct);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -438,6 +442,7 @@ export default function CheckoutPage({
           campoSlug: isEn && campo.slug_en ? campo.slug_en : campo.slug,
           stripeAccountId: organizador?.stripe_account_id,
           tipoPagamento: tipoPagamentoEfetivo,
+          sinalPercentagem: sinalPct,
           campoId: campo.id,
           isGuest: isGuest,
           guestData: guestData,
@@ -447,6 +452,7 @@ export default function CheckoutPage({
             extras_escolhidos: {
               ext_seguro: extSeguro,
               ext_transporte: extTransporte,
+              transporte_ponto: extTransporte ? opcaoTransporteEscolhida?.ponto || null : null,
               extAlojamento: alojamentoSelecionadoUrl?.nome || null,
               dias_inscritos: totalDiasExtras,
               dias_soltos: turnoSelecionado?.dias_soltos || [],
@@ -749,7 +755,7 @@ export default function CheckoutPage({
                           >
                             <span>
                               {childInfo
-                                ? `👦 ${childInfo.nome}`
+                                ? ` ${childInfo.nome}`
                                 : isEn
                                 ? "Select a participant..."
                                 : "Escolher participante..."}
@@ -788,7 +794,7 @@ export default function CheckoutPage({
                                           : "hover:bg-blue-50 cursor-pointer text-slate-800"
                                       }`}
                                     >
-                                      👦 {c.nome} ({idade}{" "}
+                                       {c.nome} ({idade}{" "}
                                       {isEn ? "yrs" : "anos"})
                                     </div>
                                   );
@@ -1014,7 +1020,7 @@ export default function CheckoutPage({
               {custoAlojamentoUnit > 0 && (
                 <div className="flex justify-between items-center">
                   <span className="font-bold text-slate-500">
-                    🛏️ {alojamentoSelecionadoUrl?.nome || "Alojamento"}
+                     {alojamentoSelecionadoUrl?.nome || "Alojamento"}
                   </span>
                   <span className="font-black text-slate-900">
                     +{(custoAlojamentoUnit * quantidade).toFixed(2)}€
@@ -1025,7 +1031,7 @@ export default function CheckoutPage({
               {extSeguro && (
                 <div className="flex justify-between items-center">
                   <span className="font-bold text-slate-500">
-                    🛡️ {isEn ? "Insurance" : "Seguro"}
+                     {isEn ? "Insurance" : "Seguro"}
                   </span>
                   <span className="font-black text-slate-900">
                     +{(custoSeguroUnit * quantidade).toFixed(2)}€
@@ -1033,10 +1039,40 @@ export default function CheckoutPage({
                 </div>
               )}
 
+              {extTransporte && opcoesTransporteCampo.length > 1 && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 mb-1" htmlFor="ponto-transporte">
+                    {isEn ? "Pickup point" : "Ponto de recolha"}
+                  </label>
+                  <select
+                    id="ponto-transporte"
+                    className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                    value={opcaoTransporteEscolhida?.id || ""}
+                    onChange={(e) => setPontoTransporteId(e.target.value)}
+                  >
+                    {opcoesTransporteCampo.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.ponto} — {o.preco}€{o.tipo === "diario" ? (isEn ? "/day" : "/dia") : o.tipo === "semana" ? (isEn ? "/week" : "/semana") : ""}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              {turnosDoCampo(campo).length > 0 && (
+                <p className="text-xs text-slate-500">
+                  {turnosDoCampo(campo).map((tn) => (
+                    <span key={tn.id} className="block">
+                      {tn.nome ? `${tn.nome}: ` : ""}{tn.data_inicio} → {tn.data_fim}
+                      {checkinDoTurno(tn, "residencial") ? ` · ${isEn ? "Overnight arrival" : "Chegada com dormida"}: ${checkinDoTurno(tn, "residencial")}` : ""}
+                      {checkinDoTurno(tn, "externato") && checkinDoTurno(tn, "externato") !== checkinDoTurno(tn, "residencial") ? ` · ${isEn ? "Day arrival" : "Entrada sem dormida"}: ${checkinDoTurno(tn, "externato")}` : ""}
+                    </span>
+                  ))}
+                </p>
+              )}
               {extTransporte && (
                 <div className="flex justify-between items-center">
                   <span className="font-bold text-slate-500">
-                    🚌 {isEn ? "Transport" : "Transporte"}
+                    {isEn ? "Transport" : "Transporte"}{opcaoTransporteEscolhida?.ponto ? ` — ${opcaoTransporteEscolhida.ponto}` : ""}
                   </span>
                   <span className="font-black text-slate-900">
                     +{(custoTransporteUnit * quantidade).toFixed(2)}€
@@ -1047,7 +1083,7 @@ export default function CheckoutPage({
               {taxaMatriculaUnit > 0 && (
                 <div className="flex justify-between items-center">
                   <span className="font-bold text-slate-500">
-                    📝 {isEn ? "Registration Fee" : "Taxa Matrícula"}
+                     {isEn ? "Registration Fee" : "Taxa Matrícula"}
                   </span>
                   <span className="font-black text-slate-900">
                     +{(taxaMatriculaUnit * quantidade).toFixed(2)}€
@@ -1058,7 +1094,7 @@ export default function CheckoutPage({
               {taxaMaterialUnit > 0 && (
                 <div className="flex justify-between items-center">
                   <span className="font-bold text-slate-500">
-                    🎒 {isEn ? "Materials Fee" : "Taxa Material"}
+                     {isEn ? "Materials Fee" : "Taxa Material"}
                   </span>
                   <span className="font-black text-slate-900">
                     +{(taxaMaterialUnit * quantidade).toFixed(2)}€
@@ -1068,7 +1104,7 @@ export default function CheckoutPage({
 
               {descontoUrlValor > 0 && (
                 <div className="flex justify-between items-center text-[#167524] font-black bg-emerald-50 p-2.5 rounded-xl">
-                  <span>✨ {descontoUrlNome || "Desconto"}</span>
+                  <span> {descontoUrlNome || "Desconto"}</span>
                   <span>-{descontoUrlValor.toFixed(2)}€</span>
                 </div>
               )}
@@ -1097,8 +1133,8 @@ export default function CheckoutPage({
             {isPagamentoFracionado && !isExterna && (
               <p className="text-[11px] font-bold text-slate-500 text-center mt-3 mb-0">
                 {isEn
-                  ? `Remaining ${valorPendente.toFixed(2)}€ payable up to 1 week before the camp in your Client Portal.`
-                  : `Restantes ${valorPendente.toFixed(2)}€ pagos até 1 semana antes no Portal de Cliente.`}
+                  ? `${sinalPct}% deposit now. Remaining ${valorPendente.toFixed(2)}€ payable up to 1 week before the camp in your Client Portal.`
+                  : `Sinal de ${sinalPct}% agora. Restantes ${valorPendente.toFixed(2)}€ pagos até 1 semana antes no Portal de Cliente.`}
               </p>
             )}
           </div>

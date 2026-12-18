@@ -5,6 +5,7 @@ import { optimizeImage, AVATAR_MAX_SIDE } from "@/lib/imageOptimization";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Building2 } from "lucide-react";
 
 export default function AdminPerfilPage({
   params,
@@ -148,7 +149,7 @@ export default function AdminPerfilPage({
         </Link>
         {userId && (
           <Link href={`/${lang}/parceiro/${userId}`} target="_blank" className="bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-black uppercase tracking-widest px-4 py-2 rounded-md no-underline">
-            👁️ {isEn ? "View Public Showcase ↗" : "Ver Montra Pública ↗"}
+             {isEn ? "View Public Showcase ↗" : "Ver Montra Pública ↗"}
           </Link>
         )}
       </div>
@@ -178,12 +179,12 @@ export default function AdminPerfilPage({
                 {form.logotipo_url ? (
                   <img src={form.logotipo_url} alt="Logo" className="max-w-full max-h-full object-contain" />
                 ) : (
-                  <span className="text-3xl">🏢</span>
+                  <span className="text-3xl"><Building2 className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
                 )}
               </div>
 
               <label className="inline-block bg-[#2563EB] hover:bg-blue-700 text-white text-[10px] font-black uppercase tracking-widest px-4 py-2.5 rounded-md cursor-pointer">
-                {uploading ? (isEn ? "Uploading..." : "A carregar...") : (isEn ? "📤 Upload Logo" : "📤 Carregar Imagem")}
+                {uploading ? (isEn ? "Uploading..." : "A carregar...") : (isEn ? "Upload Logo" : "Carregar Imagem")}
                 <input type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
               </label>
             </div>

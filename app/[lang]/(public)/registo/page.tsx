@@ -178,7 +178,7 @@ function RegistoForm({ lang }: { lang: string }) {
                 : "bg-[#F8FAFC] border-slate-200 text-slate-600"
             }`}
           >
-            👨‍👩‍👧 {isEn ? "Parent / Family" : "Pai / Família"}
+             {isEn ? "Parent / Family" : "Pai / Família"}
           </button>
           <button
             type="button"
@@ -192,7 +192,7 @@ function RegistoForm({ lang }: { lang: string }) {
                 : "bg-[#F8FAFC] border-slate-200 text-slate-600"
             }`}
           >
-            🏢 {isEn ? "Camp Organizer" : "Parceiro Organizador"}
+             {isEn ? "Camp Organizer" : "Parceiro Organizador"}
           </button>
         </div>
 
@@ -214,7 +214,7 @@ function RegistoForm({ lang }: { lang: string }) {
                     : "bg-white text-slate-600"
                 }`}
               >
-                ⚡ {isEn ? "Create Portal Myself" : "Criar Conta Autónoma"}
+                 {isEn ? "Create Portal Myself" : "Criar Conta Autónoma"}
               </button>
               <button
                 type="button"
@@ -225,7 +225,7 @@ function RegistoForm({ lang }: { lang: string }) {
                     : "bg-white text-slate-600"
                 }`}
               >
-                📎{" "}
+                {" "}
                 {isEn
                   ? "Send Files (We Build It)"
                   : "Enviar Dados (Nós Criamos)"}
@@ -243,9 +243,7 @@ function RegistoForm({ lang }: { lang: string }) {
         {tipoConta === "parceiro" && modoParceiro === "concierge" ? (
           conciergeSucesso ? (
             <div className="bg-emerald-50 border-2 border-[#16A34A] rounded-md p-6 text-center">
-              <div className="w-12 h-12 bg-[#16A34A] text-white rounded-full flex items-center justify-center text-2xl font-black mx-auto mb-3">
-                ✓
-              </div>
+              <div className="w-12 h-12 bg-[#16A34A] text-white rounded-full flex items-center justify-center text-2xl font-black mx-auto mb-3"></div>
               <h3 className="text-lg font-black text-[#0F172A] mb-2">
                 {isEn
                   ? "Received! We are building your profile."
@@ -267,7 +265,7 @@ function RegistoForm({ lang }: { lang: string }) {
           ) : (
             <form onSubmit={handleEnviarConcierge} className="space-y-4">
               <div className="p-3.5 bg-amber-50 border border-[#F59E0B] rounded-md text-xs font-bold text-[#0F172A]">
-                💡{" "}
+                {" "}
                 {isEn
                   ? "Leave your details and attach your brochures/PDFs below. Our team will build your entire profile and camps for you!"
                   : "Preencha os dados abaixo e anexe os seus folhetos/PDFs ou links. A nossa equipa cria o seu perfil e todos os campos por si!"}
@@ -365,7 +363,7 @@ function RegistoForm({ lang }: { lang: string }) {
 
               <div className="bg-[#F8FAFC] border-2 border-dashed border-[#F59E0B] rounded-md p-4">
                 <label className="block text-[11px] font-black uppercase tracking-widest text-[#0F172A] mb-1.5">
-                  📎{" "}
+                  {" "}
                   {isEn
                     ? "Attach PDFs, Brochures, Word or Logo"
                     : "Anexar Documentos (PDFs, Folhetos, Preçários ou Logo)"}

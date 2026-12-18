@@ -112,20 +112,20 @@ export default function PortalMonitorLayout({
           <NavLink
             href={`/${lang}/monitores/portal/perfil`}
             active={pathname.includes("/perfil")}
-            icon="🧑‍🏫"
+            icon=""
             text={isEn ? "My Profile" : "O Meu Perfil"}
           />
           <NavLink
             href={`/${lang}/monitores/portal/mensagens`}
             active={pathname.includes("/mensagens")}
-            icon="💬"
+            icon=""
             text={isEn ? "Job Offers" : "Propostas"}
             badge={unreadCount}
           />
           <NavLink
             href={`/${lang}/pesquisa`}
             active={false}
-            icon="🏕️"
+            icon=""
             text={isEn ? "Explore Camps" : "Explorar Campos"}
           />
 

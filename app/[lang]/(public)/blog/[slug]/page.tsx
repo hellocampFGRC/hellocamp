@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 // Importação normal (O Next.js já sabe que é um Client Component devido ao "use client" dentro dele)
 import BotaoPartilhaArtigo from "../components/BotaoPartilhaArtigo";
 import { buildMetadata } from "@/lib/seo";
+import { Tent } from "lucide-react";
 
 const FALLBACK_COVER = "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&q=80&w=1200";
 
@@ -205,20 +206,20 @@ export default async function BlogPostPage({ params }: { params: Promise<{ lang:
       <div className="max-w-4xl mx-auto px-4 md:px-6 mt-10 pt-16 border-t border-slate-200">
         <div className="bg-[#0E3A68] rounded-[2.5rem] p-10 md:p-14 text-center shadow-2xl relative overflow-hidden">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-800 to-[#0E3A68] pointer-events-none" />
-          
+
           <div className="relative z-10">
-            <span className="text-4xl mb-6 block">🏕️</span>
+            <span className="text-4xl mb-6 block"><Tent className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
             <h2 className="text-3xl md:text-4xl font-black text-white tracking-tight mb-4">
               {isEn ? 'Ready for the next adventure?' : 'Pronto para a próxima aventura?'}
             </h2>
             <p className="text-blue-100 text-lg font-medium mb-10 max-w-xl mx-auto">
-              {isEn 
-                ? `Don't wait until it's fully booked. Discover the best ${categoria || ''} summer camps on HelloCamp.` 
+              {isEn
+                ? `Don't wait until it's fully booked. Discover the best ${categoria || ''} summer camps on HelloCamp.`
                 : `Não espere que esgote. Compare, escolha e reserve de forma segura na maior plataforma ibérica.`}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link 
-                href={`/${lang}/pesquisa${categoria ? `?categoria=${encodeURIComponent(categoria)}` : ''}`} 
+              <Link
+                href={`/${lang}/pesquisa${categoria ? `?categoria=${encodeURIComponent(categoria)}` : ''}`}
                 className="bg-[#e2a41d] hover:bg-[#d4991b] text-white font-black px-10 py-5 rounded-2xl transition-all shadow-xl shadow-[#e2a41d]/20 uppercase tracking-widest text-sm"
               >
                 {isEn ? 'Search Camps Now' : 'Pesquisar Campos Agora'}

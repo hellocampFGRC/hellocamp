@@ -51,7 +51,7 @@ export async function POST(req: Request) {
         campo_id: reserva.campo_id,
         sender_id: reserva.cliente_id,
         receiver_id: organizadorId,
-        texto: `📝 [Pedido de Alteração / Extra - Reserva #${reservaId.split('-')[0]}]\n\n"${mensagem}"`,
+        texto: ` [Pedido de Alteração / Extra - Reserva #${reservaId.split('-')[0]}]\n\n"${mensagem}"`,
         lida: false
       }]);
 
@@ -72,9 +72,9 @@ export async function POST(req: Request) {
           <p>${isEn
             ? `The parent/guardian for booking <strong>#${reservaId.split('-')[0]}</strong> sent a change or extra request for the program <strong>${campoNome}</strong>:`
             : `O encarregado de educação da reserva <strong>#${reservaId.split('-')[0]}</strong> enviou uma solicitação de alteração ou adição de extras para o programa <strong>${campoNome}</strong>:`}</p>
-          
+
           <div style="background-color: #f8fafc; padding: 15px; border-radius: 6px; border-left: 4px solid #2563eb; margin: 20px 0; font-style: italic; white-space: pre-wrap;">"${mensagem}"</div>
-          
+
           <p><strong>${isEn ? 'Action required:' : 'Ação necessária:'}</strong> ${isEn
             ? 'Access your Bookings Center on HelloCamp to review this request.'
             : 'Aceda à sua Central de Reservas na HelloCamp para analisar o pedido e ajustar o valor se aplicável.'}</p>

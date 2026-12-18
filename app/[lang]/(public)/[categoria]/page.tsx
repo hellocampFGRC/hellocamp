@@ -7,6 +7,8 @@ import { notFound } from "next/navigation";
 import BotaoFavorito from "../components/BotaoFavorito";
 import { precoDoCampo, isCampoSoAdultos, textoIdades, temAvaliacoes } from "@/lib/preco";
 import { ordenarCampos, rotuloCategoria } from "@/lib/campos";
+import { ordenarComDestaque } from "@/lib/campoFlexivel";
+import { Search } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +41,7 @@ const MAPA_TEMPORADAS: Record<
     descricaoEn:
       "Discover summer camps in Portugal and abroad: adventure, surf and sports, residential or day camp. Compare prices and book online with HelloCamp.",
     termosBusca: ["verao", "summer", "julho", "agosto", "junho", "setembro"],
-    icone: "☀️",
+    icone: "",
   },
   natal: {
     pt: "Campos de Férias de Natal",
@@ -49,7 +51,7 @@ const MAPA_TEMPORADAS: Record<
     descricaoEn:
       "Christmas holiday camps and creative workshops for the school winter break, for children and teens. Compare prices and book online with HelloCamp.",
     termosBusca: ["natal", "christmas", "dezembro", "inverno"],
-    icone: "🎄",
+    icone: "",
   },
   pascoa: {
     pt: "Campos de Férias da Páscoa",
@@ -59,7 +61,7 @@ const MAPA_TEMPORADAS: Record<
     descricaoEn:
       "Easter holiday camps for children and teenagers: sports, science and arts during the spring school break. Compare prices and book online.",
     termosBusca: ["pascoa", "easter", "abril", "marco"],
-    icone: "🐣",
+    icone: "",
   },
   carnaval: {
     pt: "Campos de Férias de Carnaval",
@@ -69,7 +71,7 @@ const MAPA_TEMPORADAS: Record<
     descricaoEn:
       "Short Carnival holiday camps and activities for the school break, for children and teenagers. Compare prices and book online with HelloCamp.",
     termosBusca: ["carnaval", "fevereiro"],
-    icone: "🎭",
+    icone: "",
   },
 };
 
@@ -162,11 +164,13 @@ export default async function TemporadaPage({
     return dadosTemp.termosBusca.some((termo) => texto.includes(termo));
   });
 
-  const camposParaMostrar = ordenarCampos(
-    camposDaTemporada.length > 0
-      ? camposDaTemporada
-      : listaCampos.filter((c) => !isCampoSoAdultos(c)).slice(0, 6)
-  );
+  const camposParaMostrar = ordenarComDestaque(
+    ordenarCampos(
+      camposDaTemporada.length > 0
+        ? camposDaTemporada
+        : listaCampos.filter((c) => !isCampoSoAdultos(c))
+    )
+  ).slice(0, camposDaTemporada.length > 0 ? undefined : 6);
 
   let precoMinimo = 0;
   let precoMinimoTexto = "";
@@ -292,12 +296,12 @@ export default async function TemporadaPage({
 
           <div className="flex flex-wrap items-center gap-2.5 pt-2">
             {[
-              { slug: "verao", label: isEn ? "☀️ Summer" : "☀️ Verão" },
-              { slug: "natal", label: isEn ? "🎄 Christmas" : "🎄 Natal" },
-              { slug: "pascoa", label: isEn ? "🐣 Easter" : "🐣 Páscoa" },
-              { slug: "carnaval", label: isEn ? "🎭 Carnival" : "🎭 Carnaval" },
-              { slug: "aventura/portugal", label: isEn ? "🧭 Adventure" : "🧭 Aventura" },
-              { slug: "surf/portugal", label: "🏄‍♂️ Surf" },
+              { slug: "verao", label: isEn ? "Summer" : "Verão" },
+              { slug: "natal", label: isEn ? "Christmas" : "Natal" },
+              { slug: "pascoa", label: isEn ? "Easter" : "Páscoa" },
+              { slug: "carnaval", label: isEn ? "Carnival" : "Carnaval" },
+              { slug: "aventura/portugal", label: isEn ? "Adventure" : "Aventura" },
+              { slug: "surf/portugal", label: "Surf" },
             ].map((e) => (
               <Link
                 key={e.slug}
@@ -332,7 +336,7 @@ export default async function TemporadaPage({
             href={`/${lang}/pesquisa`}
             className="inline-flex items-center gap-2 bg-white border border-slate-200 hover:border-[#2563EB] text-[#0F172A] px-4 py-2.5 rounded-md text-xs font-black uppercase tracking-wider no-underline shadow-sm"
           >
-            <span>🔍</span> {isEn ? "Advanced Search" : "Pesquisa Avançada"}
+            <span><Search className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span> {isEn ? "Advanced Search" : "Pesquisa Avançada"}
           </Link>
         </div>
 
@@ -381,8 +385,8 @@ export default async function TemporadaPage({
 
                 <div className="flex flex-col p-6 flex-1 pointer-events-none">
                   <div className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">
-                    📍 {local}
-                    {idadesCampo && <span> • 👶 {idadesCampo}</span>}
+                     {local}
+                    {idadesCampo && <span> •  {idadesCampo}</span>}
                     {temAvaliacoes(campo) && (
                       <span className="text-amber-600">
                         {" "}

@@ -111,7 +111,7 @@ export async function POST(req: Request) {
               <h2 style="font-size: 18px; font-weight: 700; margin-top: 0; color: #991b1b;">Reembolso Processado com Sucesso</h2>
               <p style="font-size: 14px; line-height: 1.6; color: #991b1b; margin-bottom: 0;">Olá <strong>${nomePai}</strong>, confirmamos que o cancelamento da sua reserva e a devolução dos capitais foram concluídos pelo nosso departamento financeiro.</p>
             </div>
-            
+
             <div style="margin: 30px 0;">
               <h3 style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px;">Resumo do Cancelamento</h3>
               <table width="100%" style="font-size: 14px; color: #334155; margin-top: 12px; line-height: 2;">
@@ -137,7 +137,7 @@ export async function POST(req: Request) {
           <h2 style="color: #b91c1c; border-bottom: 2px solid #b91c1c; padding-bottom: 10px; font-size: 20px;">Vaga Libertada - Cancelamento</h2>
           <p>Caro parceiro da entidade <strong>${nomeOrganizador}</strong>,</p>
           <p>Informamos que uma vaga para o seu programa foi cancelada e o respetivo valor foi integralmente estornado ao cliente através da nossa central de atendimento.</p>
-          
+
           <div style="background-color: #f8fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0; margin: 20px 0; line-height: 1.8;">
             <p style="margin: 0;"><strong>Programa de Férias:</strong> ${campoNome}</p>
             <p style="margin: 0;"><strong>Turno Afetado:</strong> ${turnoNome}</p>
@@ -157,9 +157,9 @@ export async function POST(req: Request) {
       subject: `[Reembolso Efetuado] ${valorReembolsado}€ - ${campoNome}`,
       html: `
         <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 13px; color: #1e293b; padding: 30px; background-color: #fdfdfd; border: 1px solid #cbd5e1; border-radius: 8px; max-width: 650px; margin: 0 auto;">
-          <h2 style="color: #0f172a; margin-top: 0; border-bottom: 2px solid #0f172a; padding-bottom: 10px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">🚨 RELATÓRIO DE MOVIMENTAÇÃO DE CAPITAL</h2>
+          <h2 style="color: #0f172a; margin-top: 0; border-bottom: 2px solid #0f172a; padding-bottom: 10px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;"> RELATÓRIO DE MOVIMENTAÇÃO DE CAPITAL</h2>
           <p style="font-size: 14px; font-weight: bold; color: #dc2626;">Reembolso efetuado com sucesso via Stripe API Connect.</p>
-          
+
           <table width="100%" style="margin-top: 20px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 2;">
             <tr style="background-color: #f1f5f9;"><td width="40%"><strong>ID da Reserva:</strong></td><td>${reservaId}</td></tr>
             <tr><td><strong>Programa:</strong></td><td>${campoNome}</td></tr>
@@ -171,7 +171,7 @@ export async function POST(req: Request) {
             <tr><td><strong>Valor Devolvido:</strong></td><td style="color: #b91c1c; font-weight: bold;">${valorReembolsado}€</td></tr>
             <tr style="background-color: #fef2f2;"><td><strong>Reverse Transfer Connect:</strong></td><td style="color: #991b1b; font-weight: bold;">${orgData?.stripe_account_id ? 'ATIVADO (Débito efetuado ao Parceiro)' : 'NÃO REQUERIDO'}</td></tr>
           </table>
-          
+
           <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 25px 0;" />
           <p style="font-size: 11px; color: #64748b; margin: 0;">Processado por: SuperAdmin HQ via API Router Secure Connection.<br/>Data da Transação: ${new Date().toLocaleString('pt-PT')}</p>
         </div>

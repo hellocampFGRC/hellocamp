@@ -42,7 +42,7 @@ export async function POST(req: Request) {
             <p>${isEn
               ? 'Please access your Partner Dashboard to verify your company details (Name, Tax ID, Attachments, or Digital Signature) and resubmit the corrected document for validation.'
               : 'Por favor, aceda ao seu Dashboard de Parceiro para verificar as informações da entidade (Nome, NIF, Anexos ou Assinatura Digital) e submeta novamente o documento corrigido para validação.'}</p>
-            
+
             <div style="text-align: center; margin: 30px 0;">
               <a href="https://www.hellocamp.pt/${safeLang}/login" style="display: inline-block; background-color: #0f172a; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: bold;">
                 ${isEn ? 'Access Partner Portal' : 'Aceder ao Portal do Organizador'}
@@ -67,8 +67,8 @@ export async function POST(req: Request) {
         from: remetenteOficial,
         to: parceiroEmail,
         subject: isEn
-          ? `[HelloCamp] Contract Approved - Your camp is now live! 🎉`
-          : `[HelloCamp] Contrato Aprovado - O seu campo está online! 🎉`,
+          ? `[HelloCamp] Contract Approved - Your camp is now live! `
+          : `[HelloCamp] Contrato Aprovado - O seu campo está online! `,
         html: `
           <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
             <div style="background-color: #0f172a; padding: 25px; border-radius: 8px 8px 0 0; text-align: center;">
@@ -83,13 +83,13 @@ export async function POST(req: Request) {
               <p>${isEn
                 ? `Your program <strong>is now active and publicly visible on the platform</strong>, and is fully eligible to receive bookings and payments from parents.`
                 : `O seu programa <strong>já se encontra ativo e visível publicamente na plataforma</strong>, ficando totalmente elegível para receber inscrições e pagamentos dos encarregados de educação.`}</p>
-              
+
               <div style="text-align: center; margin: 30px 0;">
                 <a href="https://www.hellocamp.pt/${safeLang}/login" style="display: inline-block; background-color: #059669; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
                   ${isEn ? 'Access Organizer Portal' : 'Aceder ao Portal do Organizador'}
                 </a>
               </div>
-              
+
               <p>${isEn
                 ? 'You can download the full copy of your signed contract at any time directly under the "My Camps" section inside your portal.'
                 : 'Poderá descarregar a cópia integral do seu contrato assinado a qualquer momento, diretamente na secção "Os Meus Campos" dentro do seu portal.'}</p>
@@ -107,7 +107,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Status de processamento inválido.' }, { status: 400 });
 
   } catch (error: any) {
-    console.error('🛑 [ERRO RESEND] Falha crítica no envio do e-mail:', error);
+    console.error(' [ERRO RESEND] Falha crítica no envio do e-mail:', error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }

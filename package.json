@@ -17,6 +17,7 @@
     "browser-image-compression": "^2.0.2",
     "jspdf": "^4.2.1",
     "leaflet": "^1.9.4",
+    "lucide-react": "^1.94.0",
     "maplibre-gl": "^6.14.0",
     "next": "16.2.6",
     "nodemailer": "^10.0.13",

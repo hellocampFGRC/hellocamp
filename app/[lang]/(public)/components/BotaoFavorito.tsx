@@ -11,7 +11,7 @@ interface BotaoFavoritoProps {
 export default function BotaoFavorito({ campoId }: BotaoFavoritoProps) {
   const [isFavorited, setIsFavorited] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
-  
+
   // Estados do Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [wishlists, setWishlists] = useState<any[]>([]);
@@ -40,7 +40,7 @@ export default function BotaoFavorito({ campoId }: BotaoFavoritoProps) {
         setListasAtivas([]);
       }
     };
-    
+
     verificarFavorito();
   }, [campoId]);
 
@@ -55,18 +55,18 @@ export default function BotaoFavorito({ campoId }: BotaoFavoritoProps) {
 
     setLoading(true);
     setIsModalOpen(true);
-    
+
     // Buscar as listas existentes do utilizador
     const { data, error } = await supabase
       .from("wishlists")
       .select("id, nome")
       .eq("user_id", userId)
       .order("created_at", { ascending: false });
-      
+
     if (error) {
       console.error("Erro ao buscar listas:", error);
     }
-      
+
     setWishlists(data || []);
     setLoading(false);
   };
@@ -92,14 +92,14 @@ export default function BotaoFavorito({ campoId }: BotaoFavoritoProps) {
         setIsFavorited(true);
       }
     }
-    
+
     setLoading(false);
   };
 
   const criarEGuardar = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!novaListaNome.trim() || !userId) return;
-    
+
     setLoading(true);
 
     const { data: novaWishlist, error: errorWishlist } = await supabase
@@ -116,7 +116,7 @@ export default function BotaoFavorito({ campoId }: BotaoFavoritoProps) {
 
     if (novaWishlist) {
       const { error: errorCampo } = await supabase.from("wishlist_campos").insert({ wishlist_id: novaWishlist.id, campo_id: campoId });
-        
+
       if (!errorCampo) {
         setWishlists([novaWishlist, ...wishlists]); // Atualiza as opções visuais
         setListasAtivas([...listasAtivas, novaWishlist.id]);
@@ -124,7 +124,7 @@ export default function BotaoFavorito({ campoId }: BotaoFavoritoProps) {
         setNovaListaNome("");
       }
     }
-    
+
     setLoading(false);
   };
 
@@ -147,7 +147,7 @@ export default function BotaoFavorito({ campoId }: BotaoFavoritoProps) {
               <h3 className="font-black text-slate-900 text-lg">Guardar na lista</h3>
               <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-900 text-2xl leading-none">&times;</button>
             </div>
-            
+
             <div className="p-6 max-h-60 overflow-y-auto flex flex-col gap-2">
               {loading && wishlists.length === 0 ? (
                 <div className="text-center text-sm font-bold text-slate-400 py-4">A processar...</div>
@@ -157,15 +157,15 @@ export default function BotaoFavorito({ campoId }: BotaoFavoritoProps) {
                 wishlists.map(w => {
                   const isInList = listasAtivas.includes(w.id);
                   return (
-                    <button 
-                      key={w.id} 
-                      onClick={() => toggleLista(w.id)} 
-                      disabled={loading} 
+                    <button
+                      key={w.id}
+                      onClick={() => toggleLista(w.id)}
+                      disabled={loading}
                       className={`w-full text-left p-4 rounded-xl border transition-colors font-bold text-sm flex justify-between items-center group disabled:opacity-50 ${isInList ? 'border-emerald-500 bg-emerald-50 text-emerald-800' : 'border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 text-slate-700'}`}
                     >
                       {w.nome}
                       {isInList ? (
-                        <span className="text-emerald-500 font-black">✓</span>
+                        <span className="text-emerald-500 font-black"></span>
                       ) : (
                         <span className="text-emerald-500 opacity-0 group-hover:opacity-100 transition-opacity">+</span>
                       )}
@@ -177,12 +177,12 @@ export default function BotaoFavorito({ campoId }: BotaoFavoritoProps) {
 
             <div className="p-6 bg-slate-50 border-t border-slate-100">
               <form onSubmit={criarEGuardar} className="flex gap-2">
-                <input 
-                  type="text" 
-                  placeholder="Nome da nova lista..." 
-                  value={novaListaNome} 
+                <input
+                  type="text"
+                  placeholder="Nome da nova lista..."
+                  value={novaListaNome}
                   onChange={e => setNovaListaNome(e.target.value)}
-                  className="flex-1 p-3 rounded-xl border border-slate-200 text-sm outline-none focus:border-emerald-500 bg-white" 
+                  className="flex-1 p-3 rounded-xl border border-slate-200 text-sm outline-none focus:border-emerald-500 bg-white"
                   required
                 />
                 <button type="submit" disabled={loading} className="bg-slate-900 text-white px-4 py-3 rounded-xl text-sm font-bold shadow-sm hover:bg-slate-800 disabled:opacity-50 transition-opacity">

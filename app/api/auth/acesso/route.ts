@@ -110,8 +110,8 @@ export async function POST(req: Request) {
           to: cleanEmail,
           subject:
             lang === "en"
-              ? "✨ Your Instant Login Link - HelloCamp"
-              : "✨ O Seu Link de Acesso Direto - HelloCamp",
+              ? "Your Instant Login Link - HelloCamp"
+              : "O Seu Link de Acesso Direto - HelloCamp",
           html: wrapEmail({
             lang: lang === "en" ? "en" : "pt",
             title: lang === "en" ? "Instant access to your account" : "Acesso direto à sua conta HelloCamp",

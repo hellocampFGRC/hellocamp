@@ -263,7 +263,7 @@ export default function FaturacaoGlobalHQ({
                     {r.campos?.nome || "Campo"}
                   </div>
                   <div className="text-xs text-slate-500">
-                    🏢 {r.organizador?.empresa_nome || "Parceiro"}
+                     {r.organizador?.empresa_nome || "Parceiro"}
                   </div>
                 </td>
 
@@ -272,7 +272,7 @@ export default function FaturacaoGlobalHQ({
                     {r.nome_encarregado || r.pai?.nome_completo || "Cliente"}
                   </div>
                   <div className="text-xs text-slate-500">
-                    👦 {r.crianca?.nome || "Participante"}
+                     {r.crianca?.nome || "Participante"}
                   </div>
                 </td>
 

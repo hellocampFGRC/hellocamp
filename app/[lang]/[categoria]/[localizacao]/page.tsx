@@ -8,6 +8,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import BotaoFavorito from "@/app/[lang]/(public)/components/BotaoFavorito";
 import { buildMetadata } from "@/lib/seo";
+import { Map, Tent } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -521,7 +522,7 @@ export default async function CategoriaLocalizacaoPage({
           </nav>
 
           <div className="inline-flex items-center gap-2 bg-[#2563EB] text-white text-[11px] font-black uppercase tracking-widest px-3.5 py-1.5 rounded-md mb-4">
-            <span>🏕️</span>
+            <span><Tent className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
             {isEn
               ? `Verified Programs ${anoAtual}`
               : `Programas Verificados ${anoAtual}`}
@@ -541,13 +542,13 @@ export default async function CategoriaLocalizacaoPage({
 
           <div className="flex flex-wrap items-center gap-2.5 pt-2">
             {[
-              { slug: "verao", labelPt: "☀️ Férias de Verão", labelEn: "☀️ Summer Camps" },
-              { slug: "natal", labelPt: "🎄 Férias de Natal", labelEn: "🎄 Christmas Camps" },
-              { slug: "pascoa", labelPt: "🐣 Férias da Páscoa", labelEn: "🐣 Easter Camps" },
-              { slug: "aventura", labelPt: "🧭 Aventura & Natureza", labelEn: "🧭 Adventure" },
-              { slug: "surf", labelPt: "🏄‍♂️ Surf Camps", labelEn: "🏄‍♂️ Surf Camps" },
-              { slug: "desporto", labelPt: "⚽ Desporto", labelEn: "⚽ Sports" },
-              { slug: "linguas", labelPt: "🇬🇧 Línguas", labelEn: "🇬🇧 Languages" },
+              { slug: "verao", labelPt: "Férias de Verão", labelEn: "Summer Camps" },
+              { slug: "natal", labelPt: "Férias de Natal", labelEn: "Christmas Camps" },
+              { slug: "pascoa", labelPt: "Férias da Páscoa", labelEn: "Easter Camps" },
+              { slug: "aventura", labelPt: "Aventura & Natureza", labelEn: "Adventure" },
+              { slug: "surf", labelPt: "Surf Camps", labelEn: "Surf Camps" },
+              { slug: "desporto", labelPt: "Desporto", labelEn: "Sports" },
+              { slug: "linguas", labelPt: "Línguas", labelEn: "Languages" },
             ].map((item) => {
               const ativo = cleanCat === item.slug;
               return (
@@ -613,7 +614,7 @@ export default async function CategoriaLocalizacaoPage({
             href={`/${lang}/mapa`}
             className="inline-flex items-center gap-2 bg-white border border-slate-200 hover:border-[#2563EB] text-[#0F172A] px-4 py-2.5 rounded-md text-xs font-black uppercase tracking-wider no-underline shadow-sm"
           >
-            <span>🗺️</span> {isEn ? "See on Interactive Map" : "Ver no Mapa Interativo"}
+            <span><Map className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span> {isEn ? "See on Interactive Map" : "Ver no Mapa Interativo"}
           </Link>
         </div>
 
@@ -671,8 +672,8 @@ export default async function CategoriaLocalizacaoPage({
 
                 <div className="flex flex-col p-6 flex-1 pointer-events-none">
                   <div className="flex items-center gap-2 text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">
-                    <span>📍 {localCampo}</span>
-                    {campo.idade && <span>• 👶 {campo.idade}</span>}
+                    <span> {localCampo}</span>
+                    {campo.idade && <span>•  {campo.idade}</span>}
                   </div>
 
                   <h3 className="text-xl font-black text-[#0F172A] leading-snug mb-4 line-clamp-2">

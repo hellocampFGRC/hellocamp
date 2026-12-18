@@ -224,9 +224,7 @@ export default function GaleriaAirbnb({
               onClick={() => setShowGridModal(false)}
               aria-label="Close"
               className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-sm border-0 cursor-pointer flex items-center justify-center"
-            >
-              ✕
-            </button>
+            ></button>
           </div>
 
           {/* Grelha Elegante Estilo Airbnb (alterna 1 larga + 2 lado a lado) */}

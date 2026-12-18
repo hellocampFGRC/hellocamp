@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Metadata } from "next";
 import BotaoFavorito from "../../(public)/components/BotaoFavorito";
 import { buildMetadata, TITLE_SUFFIX, TITLE_MAX } from "@/lib/seo";
+import { Building2, Tent } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -169,9 +170,7 @@ export default async function PaginaParceiroPublica({
   if (!parceiro) {
     return (
       <main className="min-h-screen bg-[#F8FAFC] font-sans flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-20 h-20 bg-white rounded-md flex items-center justify-center shadow-sm border border-slate-200 mb-6 text-3xl">
-          🏢
-        </div>
+        <div className="w-20 h-20 bg-white rounded-md flex items-center justify-center shadow-sm border border-slate-200 mb-6 text-3xl"><Building2 className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></div>
         <h1 className="text-2xl font-black text-[#0F172A] mb-2">
           {isEn ? "Partner not found" : "Organizador não encontrado"}
         </h1>
@@ -359,7 +358,7 @@ export default async function PaginaParceiroPublica({
                 href={`/${lang}/assinatura-contrato/${id}`}
                 className="bg-[#16A34A] hover:bg-green-700 text-white font-black text-[10px] uppercase tracking-widest px-4 py-2 rounded-md no-underline shrink-0"
               >
-                ✍️{" "}
+                {" "}
                 {isEn
                   ? "Review & Sign Contract to Publish"
                   : "Rever & Assinar Contrato para Ativar"}
@@ -410,7 +409,7 @@ export default async function PaginaParceiroPublica({
 
                 {parceiro.ano_fundacao && (
                   <span className="bg-[#0F172A]/40 text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md">
-                    🏛️{" "}
+                    {" "}
                     {isEn
                       ? `Since ${Math.trunc(Number(parceiro.ano_fundacao))}`
                       : `Desde ${Math.trunc(Number(parceiro.ano_fundacao))}`}
@@ -418,7 +417,7 @@ export default async function PaginaParceiroPublica({
                 )}
 
                 <span className="bg-white/15 text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md">
-                  🏕️ {camposParaMostrar.length}{" "}
+                   {camposParaMostrar.length}{" "}
                   {camposParaMostrar.length === 1
                     ? isEn
                       ? "Program"
@@ -441,7 +440,7 @@ export default async function PaginaParceiroPublica({
 
               {parceiro.morada_sede && (
                 <p className="text-blue-100 text-xs md:text-sm font-bold mt-2 mb-0">
-                  📍 {parceiro.morada_sede}
+                   {parceiro.morada_sede}
                 </p>
               )}
             </div>
@@ -475,7 +474,7 @@ export default async function PaginaParceiroPublica({
                       key={i}
                       className="bg-[#F8FAFC] border border-slate-200 text-[#0F172A] text-xs font-bold px-3 py-1.5 rounded-md"
                     >
-                      📍 {reg}
+                       {reg}
                     </span>
                   ))}
                 </div>
@@ -503,7 +502,7 @@ export default async function PaginaParceiroPublica({
                       href={`mailto:${parceiro.email_publico || parceiro.email}`}
                       className="font-black text-[#2563EB] hover:underline break-all no-underline"
                     >
-                      ✉️ {parceiro.email_publico || parceiro.email}
+                       {parceiro.email_publico || parceiro.email}
                     </a>
                   </div>
                 )}
@@ -519,7 +518,7 @@ export default async function PaginaParceiroPublica({
                       }`}
                       className="font-black text-[#0F172A] hover:text-[#2563EB] no-underline"
                     >
-                      📞 {parceiro.telefone_publico || parceiro.telefone}
+                       {parceiro.telefone_publico || parceiro.telefone}
                     </a>
                   </div>
                 )}
@@ -535,7 +534,7 @@ export default async function PaginaParceiroPublica({
                       rel="noopener noreferrer"
                       className="font-black text-[#2563EB] hover:underline break-all no-underline"
                     >
-                      🌐 {parceiro.website} ↗
+                       {parceiro.website} ↗
                     </a>
                   </div>
                 )}
@@ -545,7 +544,7 @@ export default async function PaginaParceiroPublica({
             <div className="mt-6 pt-5 border-t border-slate-100">
               <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-md">
                 <p className="text-[11px] font-bold text-emerald-900 m-0 leading-relaxed">
-                  🛡️{" "}
+                  {" "}
                   {isEn
                     ? "Bookings processed through HelloCamp benefit from direct support and verified terms."
                     : "As inscrições realizadas na HelloCamp contam com apoio direto à família e condições verificadas."}
@@ -572,7 +571,7 @@ export default async function PaginaParceiroPublica({
 
           {camposParaMostrar.length === 0 ? (
             <div className="bg-white border border-slate-200 rounded-md p-12 text-center shadow-sm">
-              <div className="text-4xl mb-3">🏕️</div>
+              <div className="text-4xl mb-3"><Tent className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></div>
               <h3 className="text-lg font-black text-[#0F172A] mb-1">
                 {isEn
                   ? "No programs registered yet"
@@ -644,7 +643,7 @@ export default async function PaginaParceiroPublica({
                           </span>
                           {campo.ativo !== true && (
                             <span className="bg-[#F59E0B] text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md shadow-sm">
-                              👁️ {isEn ? "Preview Mode" : "Em Validação"}
+                               {isEn ? "Preview Mode" : "Em Validação"}
                             </span>
                           )}
                         </div>
@@ -655,9 +654,9 @@ export default async function PaginaParceiroPublica({
 
                       <div className="p-5">
                         <div className="flex items-center gap-2 text-[11px] font-bold text-slate-500 mb-2">
-                          <span>📍 {localizacao}</span>
+                          <span> {localizacao}</span>
                           <span>•</span>
-                          <span>👦 {faixaEtaria}</span>
+                          <span> {faixaEtaria}</span>
                         </div>
 
                         <h3 className="text-base font-black text-[#0F172A] m-0 mb-2 line-clamp-2">

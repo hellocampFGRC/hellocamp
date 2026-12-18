@@ -8,6 +8,7 @@ import BotaoFavorito from "./components/BotaoFavorito";
 import { buildMetadata } from "@/lib/seo";
 import { precoDoCampo, isCampoSoAdultos, textoIdades, temAvaliacoes } from "@/lib/preco";
 import { ordenarCampos, rotuloCategoria, } from "@/lib/campos";
+import { Map, Search } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -417,13 +418,13 @@ export default async function HomePage({
                   href={`/${lang}/mapa`}
                   className="inline-flex items-center gap-2 bg-[#F8FAFC] text-[#2563EB] hover:bg-blue-50 px-4 py-2 rounded-md text-xs font-black no-underline transition-colors ml-auto shadow-sm border border-slate-200"
                 >
-                  <span>🗺️</span> {isEn ? "Interactive Map" : "Ver no Mapa"}
+                  <span><Map className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span> {isEn ? "Interactive Map" : "Ver no Mapa"}
                 </Link>
               </div>
 
               <div className="mb-5 relative">
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                  <span className="text-slate-400 text-lg" aria-hidden="true">🔍</span>
+                  <span className="text-slate-400 text-lg" aria-hidden="true"><Search className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
                 </div>
                 <input
                   type="text"
@@ -620,10 +621,10 @@ export default async function HomePage({
 
                     <div className="flex flex-col p-5 md:p-6 flex-1 pointer-events-none">
                       <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400 uppercase tracking-widest mb-2.5">
-                        <span className="truncate">📍 {localCampo}</span>
+                        <span className="truncate"> {localCampo}</span>
                         {idadesCampo && (
                           <span className="shrink-0 normal-case tracking-normal">
-                            • 👶 {idadesCampo}
+                            •  {idadesCampo}
                           </span>
                         )}
                         {temAvaliacoes(campo) && (

@@ -60,7 +60,7 @@ function isHeadingLine(line: string): boolean {
 function isPromoLine(line: string): boolean {
   const upper = line.trim().toUpperCase();
   return (
-    line.trim().startsWith("🔥") ||
+    line.trim().startsWith("") ||
     upper.startsWith("CAMPANHA EARLY BIRD") ||
     upper.startsWith("EARLY BIRD CAMPAIGN") ||
     upper.startsWith("PROMOÇÃO") ||

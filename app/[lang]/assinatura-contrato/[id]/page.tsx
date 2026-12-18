@@ -6,6 +6,7 @@ import { getCampoSlug } from "@/lib/campoSlug";
 import { useRouter } from "next/navigation";
 import jsPDF from "jspdf";
 import Link from "next/link";
+import { AlertTriangle, FileText, XCircle } from "lucide-react";
 
 const FORMAS_JURIDICAS_PT = [
   "Sociedade por Quotas (Lda)",
@@ -318,7 +319,9 @@ export default function AssinaturaContratoPage({
     );
     writeParagraph(
       `ANEXO 2 (Fluxo de Pagamento Stripe): "${
-        dadosFinais.tipoPagamento === "50_sinal"
+        dadosFinais.tipoPagamento === "sinal_30"
+          ? "Sinal de 30% no ato da reserva + 70% restantes antes do inicio"
+          : dadosFinais.tipoPagamento === "50_sinal"
           ? "Sinal de 50% no ato da reserva + 50% restantes antes do inicio"
           : "100% pago no ato da reserva"
       }".`
@@ -591,8 +594,8 @@ export default function AssinaturaContratoPage({
       setJaAssinado(true);
       alert(
         isPt
-          ? "🎉 Contrato Global assinado com sucesso! Enviámos uma cópia do contrato por e-mail e os seus programas estão agora ativos."
-          : "🎉 Global Agreement signed successfully! A copy has been sent to your email and your programs are now active."
+          ? "Contrato Global assinado com sucesso! Enviámos uma cópia do contrato por e-mail e os seus programas estão agora ativos."
+          : "Global Agreement signed successfully! A copy has been sent to your email and your programs are now active."
       );
       router.push(`/${lang}/admin/dashboard`);
     } catch (err: any) {
@@ -621,7 +624,7 @@ export default function AssinaturaContratoPage({
     return (
       <main className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-8 font-sans">
         <div className="bg-white p-8 rounded-md border border-slate-200 shadow-sm text-center">
-          <div className="text-3xl mb-3 animate-bounce">📄</div>
+          <div className="text-3xl mb-3 animate-bounce"><FileText className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></div>
           <p className="text-xs font-black uppercase tracking-widest text-slate-500 m-0">
             {isPt
               ? "A carregar Contrato Global de Parceria e Programas..."
@@ -646,7 +649,7 @@ export default function AssinaturaContratoPage({
               target="_blank"
               className="bg-white/10 hover:bg-white/20 text-white text-[10px] font-black uppercase tracking-widest px-3.5 py-2 rounded-md no-underline transition-colors"
             >
-              👁️ {isPt ? "Ver Montra Pública" : "Preview Public Profile"} ↗
+               {isPt ? "Ver Montra Pública" : "Preview Public Profile"} ↗
             </Link>
 
             <div className="flex bg-slate-800 p-1 rounded-md border border-slate-700">
@@ -659,7 +662,7 @@ export default function AssinaturaContratoPage({
                     : "bg-transparent text-slate-300 hover:text-white"
                 }`}
               >
-                🇵🇹 PT
+                 PT
               </button>
               <button
                 type="button"
@@ -670,7 +673,7 @@ export default function AssinaturaContratoPage({
                     : "bg-transparent text-slate-300 hover:text-white"
                 }`}
               >
-                🇬🇧 EN
+                 EN
               </button>
             </div>
           </div>
@@ -696,7 +699,7 @@ export default function AssinaturaContratoPage({
         {erroFormulario && (
           <div className="bg-[#F43F5E] text-white px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-b border-rose-700">
             <div className="flex items-center gap-3 text-xs md:text-sm font-black">
-              <span className="text-xl">⚠️</span>
+              <span className="text-xl"><AlertTriangle className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
               <span>{erroFormulario.mensagem}</span>
             </div>
             {erroFormulario.campoId !== "topo-contrato" && (
@@ -718,9 +721,7 @@ export default function AssinaturaContratoPage({
 
         {jaAssinado ? (
           <div className="p-10 md:p-16 text-center">
-            <div className="w-20 h-20 bg-[#16A34A] text-white rounded-md flex items-center justify-center text-4xl mx-auto mb-6 shadow-md">
-              ✓
-            </div>
+            <div className="w-20 h-20 bg-[#16A34A] text-white rounded-md flex items-center justify-center text-4xl mx-auto mb-6 shadow-md"></div>
             <h2 className="text-2xl font-black text-[#0F172A] mb-2">
               {isPt
                 ? "Contrato Global Assinado e Ativo!"
@@ -739,14 +740,14 @@ export default function AssinaturaContratoPage({
                   rel="noopener noreferrer"
                   className="bg-[#2563EB] hover:bg-blue-700 text-white font-black px-6 py-4 rounded-md text-xs uppercase tracking-widest no-underline shadow-sm"
                 >
-                  📥 {isPt ? "Descarregar Contrato PDF" : "Download Signed PDF"}
+                   {isPt ? "Descarregar Contrato PDF" : "Download Signed PDF"}
                 </a>
               )}
               <Link
                 href={`/${lang}/admin/dashboard`}
                 className="bg-[#16A34A] hover:bg-green-700 text-white font-black px-6 py-4 rounded-md text-xs uppercase tracking-widest no-underline shadow-sm"
               >
-                🚀{" "}
+                {" "}
                 {isPt
                   ? "Ir para o Painel de Gestão"
                   : "Go to Partner Dashboard"}
@@ -889,7 +890,7 @@ export default function AssinaturaContratoPage({
                           {idx + 1}. {!isPt && c.nome_en ? c.nome_en : c.nome}
                         </div>
                         <div className="text-[10px] font-bold text-slate-500 mt-0.5">
-                          📍 {c.local} • 💰 {isPt ? "Desde" : "From"} {c.preco}€
+                           {c.local} •  {isPt ? "Desde" : "From"} {c.preco}€
                           • {c.taxa_comissao ?? taxaComissao}%{" "}
                           {isPt ? "Comissão" : "Fee"}
                         </div>
@@ -902,7 +903,7 @@ export default function AssinaturaContratoPage({
                         target="_blank"
                         className="bg-[#2563EB] hover:bg-blue-700 text-white text-[10px] font-black uppercase tracking-widest px-3 py-2 rounded-md no-underline shrink-0"
                       >
-                        👁️ {isPt ? "Ver Página" : "Preview"} ↗
+                         {isPt ? "Ver Página" : "Preview"} ↗
                       </Link>
                     </div>
                   ))}
@@ -1645,6 +1646,34 @@ export default function AssinaturaContratoPage({
                           </span>
                         </div>
                       </label>
+<label
+                        className={`flex items-start gap-3.5 cursor-pointer p-5 rounded-md border-2 transition-colors ${
+                          tipoPagamento === "sinal_30"
+                            ? "bg-white border-[#16A34A] shadow-sm"
+                            : "bg-white/70 border-slate-200 hover:border-slate-300"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="anexo2"
+                          value="sinal_30"
+                          checked={tipoPagamento === "sinal_30"}
+                          onChange={() => setTipoPagamento("sinal_30")}
+                          className="mt-1 w-5 h-5 accent-[#16A34A]"
+                        />
+                        <div>
+                          <strong className="block text-[#0F172A] mb-1 text-sm">
+                            {isPt
+                              ? "Sinal de 30% na Reserva + 70% Antes do Início"
+                              : "30% Deposit Now + 70% Before Start"}
+                          </strong>
+                          <span className="text-slate-600 text-xs leading-relaxed block">
+                            {isPt
+                              ? "Permite aos pais reservar pagando 30% de sinal no ato da inscrição e liquidar os restantes 70% na Área de Cliente até 7 dias antes do início do turno."
+                              : "Allows parents to book by paying a 30% deposit upfront and settling the remaining 70% in their Customer Portal up to 7 days before the camp starts."}
+                          </span>
+                        </div>
+                      </label>
                     </div>
                   </div>
 
@@ -1777,7 +1806,7 @@ export default function AssinaturaContratoPage({
               <div className="bg-slate-800/80 p-6 rounded-md border border-slate-700">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                   <h3 className="text-xs font-black uppercase tracking-widest text-[#F59E0B] m-0">
-                    🔑{" "}
+                    {" "}
                     {isPt
                       ? "1. Definir Palavra-Passe Definitiva do Seu Painel de Parceiro"
                       : "1. Set Permanent Password for Your Partner Dashboard"}
@@ -1789,11 +1818,11 @@ export default function AssinaturaContratoPage({
                   >
                     {mostrarPass
                       ? isPt
-                        ? "🙈 Ocultar Passwords"
-                        : "🙈 Hide Passwords"
+                        ? "Ocultar Passwords"
+                        : "Hide Passwords"
                       : isPt
-                      ? "👁️ Mostrar Passwords"
-                      : "👁️ Show Passwords"}
+                      ? "Mostrar Passwords"
+                      : "Show Passwords"}
                   </button>
                 </div>
 
@@ -1858,7 +1887,7 @@ export default function AssinaturaContratoPage({
                   <div className="mt-3">
                     {passwordCurta ? (
                       <div className="bg-[#F43F5E] text-white text-xs font-black px-3.5 py-2 rounded-md inline-flex items-center gap-2">
-                        <span>⚠️</span>
+                        <span><AlertTriangle className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
                         <span>
                           {isPt
                             ? "A palavra-passe tem de ter pelo menos 6 caracteres."
@@ -1867,7 +1896,7 @@ export default function AssinaturaContratoPage({
                       </div>
                     ) : passwordsDiferentes ? (
                       <div className="bg-[#F43F5E] text-white text-xs font-black px-3.5 py-2 rounded-md inline-flex items-center gap-2">
-                        <span>❌</span>
+                        <span><XCircle className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
                         <span>
                           {isPt
                             ? "As duas palavras-passe não coincidem! Verifique o que escreveu."
@@ -1876,7 +1905,7 @@ export default function AssinaturaContratoPage({
                       </div>
                     ) : passwordsCertas ? (
                       <div className="bg-[#16A34A] text-white text-xs font-black px-3.5 py-2 rounded-md inline-flex items-center gap-2">
-                        <span>✓</span>
+                        <span></span>
                         <span>
                           {isPt
                             ? "Perfeito! As duas palavras-passe coincidem."
@@ -1891,7 +1920,7 @@ export default function AssinaturaContratoPage({
               {/* 2. ASSINATURA DIGITAL */}
               <div className="bg-slate-800/80 p-6 rounded-md border border-slate-700">
                 <h3 className="text-xs font-black uppercase tracking-widest text-[#16A34A] mt-0 mb-4">
-                  ✍️{" "}
+                  {" "}
                   {isPt
                     ? "2. Assinatura Digital do Representante Legal (Artigo 9.º)"
                     : "2. Legal Representative Digital Signature (Article 9)"}
@@ -1987,8 +2016,8 @@ export default function AssinaturaContratoPage({
                     ? "A Gerar Contrato PDF e Ativar Programas..."
                     : "Generating Signed PDF & Activating Programs..."
                   : isPt
-                  ? "✍️ Assinar Digitalmente, Ativar Campos e Entrar no Painel →"
-                  : "✍️ Digitally Sign, Activate Programs & Enter Dashboard →"}
+                  ? "Assinar Digitalmente, Ativar Campos e Entrar no Painel →"
+                  : "Digitally Sign, Activate Programs & Enter Dashboard →"}
               </button>
             </section>
           </form>

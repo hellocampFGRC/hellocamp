@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import { Phone } from "lucide-react";
 
 export interface FooterProps {
   dict?: any;
@@ -57,13 +58,13 @@ export default function Footer({ dict, lang }: FooterProps) {
                 href="tel:+351939013403"
                 className="text-sm font-bold text-slate-600 hover:text-[#2563EB] transition-colors no-underline flex items-center gap-1.5"
               >
-                <span>📞</span> +351 939 013 403
+                <span><Phone className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span> +351 939 013 403
               </a>
               <a
                 href="tel:+351910907432"
                 className="text-sm font-bold text-slate-600 hover:text-[#2563EB] transition-colors no-underline flex items-center gap-1.5"
               >
-                <span>📞</span> +351 910 907 432
+                <span><Phone className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span> +351 910 907 432
               </a>
             </div>
             <a

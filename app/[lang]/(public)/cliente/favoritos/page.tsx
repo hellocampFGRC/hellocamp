@@ -4,6 +4,7 @@ import React, { useEffect, useState, use } from "react";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import BotaoFavorito from "../../components/BotaoFavorito";
+import { Heart } from "lucide-react";
 
 export default function FavoritosCliente({
   params,
@@ -152,8 +153,8 @@ export default function FavoritosCliente({
                 ? "✓ Link Copied!"
                 : "✓ Link de Partilha Copiado!"
               : isEn
-              ? "🔗 Share This List"
-              : "🔗 Partilhar Esta Lista"}
+              ? "Share This List"
+              : "Partilhar Esta Lista"}
           </button>
         )}
       </div>
@@ -184,7 +185,7 @@ export default function FavoritosCliente({
                     : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
                 }`}
               >
-                ❤️ {w.nome}
+                 {w.nome}
               </button>
             </div>
           ))}
@@ -193,7 +194,7 @@ export default function FavoritosCliente({
 
       {camposExibidos.length === 0 ? (
         <div className="text-center p-16 md:p-24 bg-white border border-dashed border-slate-300 rounded-[2rem] shadow-sm">
-          <span className="text-5xl block mb-6 opacity-50">❤️</span>
+          <span className="text-5xl block mb-6 opacity-50"><Heart className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
           <p className="text-slate-500 text-base md:text-lg mb-8 font-medium">
             {isEn
               ? "Your wishlist is currently empty."
@@ -245,7 +246,7 @@ export default function FavoritosCliente({
                       {nomeVisivel}
                     </h3>
                     <p className="text-xs font-bold text-slate-500 m-0">
-                      📍 {localVisivel}
+                       {localVisivel}
                     </p>
 
                     <div className="mt-auto pt-5 border-t border-slate-100 flex justify-between items-center">

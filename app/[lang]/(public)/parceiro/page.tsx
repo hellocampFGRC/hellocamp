@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Metadata } from "next";
 import { buildMetadata } from "@/lib/seo";
+import { ShieldCheck, Tent } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -67,7 +68,7 @@ export default async function ParceiroLandingPage({
       <section className="bg-[#0F172A] text-white pt-24 pb-36 px-4 md:px-8 relative overflow-hidden border-b-4 border-[#F59E0B]">
         <div className="max-w-4xl mx-auto text-center relative z-10">
           <div className="inline-flex items-center gap-2 px-4 py-2 bg-[#16A34A] rounded-md text-xs font-black uppercase tracking-widest text-white mb-8 shadow-sm">
-            <span>🏕️</span>
+            <span><Tent className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
             {isEn ? "HelloCamp B2B Network" : "Rede de Parceiros B2B"}
           </div>
 
@@ -117,9 +118,7 @@ export default async function ParceiroLandingPage({
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div className="bg-white p-8 rounded-md border border-slate-200 shadow-sm flex flex-col">
-            <div className="w-14 h-14 bg-[#16A34A] text-white rounded-md flex items-center justify-center text-2xl font-black mb-6">
-              ✓
-            </div>
+            <div className="w-14 h-14 bg-[#16A34A] text-white rounded-md flex items-center justify-center text-2xl font-black mb-6"></div>
             <h3 className="text-xl font-black text-[#0F172A] mb-3">
               {isEn ? "Zero Fixed Costs" : "Sem Custos Fixos"}
             </h3>
@@ -131,9 +130,7 @@ export default async function ParceiroLandingPage({
           </div>
 
           <div className="bg-white p-8 rounded-md border border-slate-200 shadow-sm flex flex-col">
-            <div className="w-14 h-14 bg-[#2563EB] text-white rounded-md flex items-center justify-center text-2xl font-black mb-6">
-              🛡️
-            </div>
+            <div className="w-14 h-14 bg-[#2563EB] text-white rounded-md flex items-center justify-center text-2xl font-black mb-6"><ShieldCheck className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></div>
             <h3 className="text-xl font-black text-[#0F172A] mb-3">
               {isEn ? "Verified Brand Profile" : "Montra de Marca Exclusiva"}
             </h3>
@@ -145,9 +142,7 @@ export default async function ParceiroLandingPage({
           </div>
 
           <div className="bg-white p-8 rounded-md border border-slate-200 shadow-sm flex flex-col">
-            <div className="w-14 h-14 bg-[#F59E0B] text-white rounded-md flex items-center justify-center text-2xl font-black mb-6">
-              ⚡
-            </div>
+            <div className="w-14 h-14 bg-[#F59E0B] text-white rounded-md flex items-center justify-center text-2xl font-black mb-6"></div>
             <h3 className="text-xl font-black text-[#0F172A] mb-3">
               {isEn ? "Smart Dashboard" : "Gestão Automatizada"}
             </h3>

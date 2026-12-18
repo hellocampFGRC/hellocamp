@@ -4,6 +4,7 @@ import React, { useEffect, useState, use } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { Backpack, User } from "lucide-react";
 
 const CATEGORIAS_INTERESSE = [
   "Desporto",
@@ -254,9 +255,7 @@ export default function FichaCriancaPage({
         {/* BLOCO 1: IDENTIFICAÇÃO */}
         <div className="bg-white p-6 md:p-8 rounded-[2rem] border border-slate-200 shadow-sm">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4 mb-6">
-            <span className="text-2xl bg-slate-100 w-10 h-10 flex items-center justify-center rounded-full">
-              👦
-            </span>
+            <span className="text-2xl bg-slate-100 w-10 h-10 flex items-center justify-center rounded-full"><User className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
             <h2 className="text-base font-black text-slate-900 m-0 uppercase tracking-widest">
               1. {isEn ? "Basic Identification" : "Identificação Básica"}
             </h2>
@@ -334,9 +333,7 @@ export default function FichaCriancaPage({
         {/* BLOCO 2: CLÍNICO E SEGURANÇA */}
         <div className="bg-red-50 p-6 md:p-8 rounded-[2rem] border border-red-100 shadow-sm">
           <div className="flex items-center gap-3 border-b border-red-200/50 pb-4 mb-6">
-            <span className="text-2xl bg-white text-red-500 w-10 h-10 flex items-center justify-center rounded-full shadow-sm">
-              🏥
-            </span>
+            <span className="text-2xl bg-white text-red-500 w-10 h-10 flex items-center justify-center rounded-full shadow-sm"></span>
             <h2 className="text-base font-black text-red-900 m-0 uppercase tracking-widest">
               2. {isEn ? "Medical & Safety Profile" : "Perfil Clínico e Segurança"}
             </h2>
@@ -459,9 +456,7 @@ export default function FichaCriancaPage({
         {/* BLOCO 3: COMPETÊNCIAS, LOGÍSTICA E SUGESTÕES MÁGICAS */}
         <div className="bg-blue-50 p-6 md:p-8 rounded-[2rem] border border-blue-100 shadow-sm">
           <div className="flex items-center gap-3 border-b border-blue-200/50 pb-4 mb-6">
-            <span className="text-2xl bg-white text-blue-600 w-10 h-10 flex items-center justify-center rounded-full shadow-sm">
-              🎒
-            </span>
+            <span className="text-2xl bg-white text-blue-600 w-10 h-10 flex items-center justify-center rounded-full shadow-sm"><Backpack className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
             <h2 className="text-base font-black text-blue-900 m-0 uppercase tracking-widest">
               3.{" "}
               {isEn
@@ -563,7 +558,7 @@ export default function FichaCriancaPage({
             {/* INTERESSES E DISTRITO PARA ATIVAR AS SUGESTÕES MÁGICAS */}
             <div className="md:col-span-2 pt-4 border-t border-blue-200/50">
               <label className={`${labelClass} !text-blue-800`}>
-                ✨{" "}
+                {" "}
                 {isEn
                   ? "Favorite Themes (For Magic Recommendations)"
                   : "Temas Favoritos (Para Sugestões Mágicas)"}
@@ -592,7 +587,7 @@ export default function FichaCriancaPage({
 
             <div className="md:col-span-2">
               <label className={`${labelClass} !text-blue-800`}>
-                📍 {isEn ? "Preferred District" : "Distrito Preferencial"}
+                 {isEn ? "Preferred District" : "Distrito Preferencial"}
               </label>
               {renderCustomDropdown(
                 "distrito_pref",

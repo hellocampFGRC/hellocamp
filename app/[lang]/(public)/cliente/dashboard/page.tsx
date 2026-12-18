@@ -3,6 +3,7 @@
 import React, { useEffect, useState, use } from "react";
 import { supabase, authHeaders } from "@/lib/supabase";
 import Link from "next/link";
+import { ShieldCheck, Tent } from "lucide-react";
 
 export default function DashboardCliente({
   params,
@@ -332,7 +333,7 @@ export default function DashboardCliente({
       {dadosEmFalta.length > 0 && (
         <div className="bg-amber-50 border-2 border-amber-200 p-6 rounded-3xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
           <div className="flex items-start gap-4">
-            <span className="text-3xl">🛡️</span>
+            <span className="text-3xl"><ShieldCheck className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
             <div>
               <h3 className="m-0 text-base font-black text-amber-950">
                 {isEn
@@ -386,13 +387,13 @@ export default function DashboardCliente({
       {/* SECÇÃO 1: AS MINHAS RESERVAS */}
       <section>
         <h2 className="text-lg font-black text-slate-900 uppercase tracking-widest mb-5">
-          🎟️ {isEn ? "My Bookings & Enrollments" : "As Minhas Inscrições"} (
+           {isEn ? "My Bookings & Enrollments" : "As Minhas Inscrições"} (
           {reservas.length})
         </h2>
 
         {reservas.length === 0 ? (
           <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center shadow-sm">
-            <span className="text-5xl block mb-4">🏕️</span>
+            <span className="text-5xl block mb-4"><Tent className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
             <h3 className="text-xl font-black text-slate-900 m-0 mb-2">
               {isEn
                 ? "You have no active bookings yet"
@@ -474,7 +475,7 @@ export default function DashboardCliente({
 
                   <div className="p-6 flex-1 flex flex-col">
                     <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">
-                      📍 {res.campos?.local || res.campos?.Distrito || "Portugal"}
+                       {res.campos?.local || res.campos?.Distrito || "Portugal"}
                     </span>
                     <h3 className="text-xl font-black text-slate-900 m-0 mb-2">
                       {nomeCampo}
@@ -482,17 +483,17 @@ export default function DashboardCliente({
 
                     <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 mb-4 space-y-1 text-xs">
                       <p className="m-0 font-bold text-slate-800">
-                        👦 {isEn ? "Participant:" : "Participante:"}{" "}
+                         {isEn ? "Participant:" : "Participante:"}{" "}
                         <span className="text-[#0E3A68] font-black">
                           {nomeCrianca}
                         </span>
                       </p>
                       <p className="m-0 font-bold text-slate-600">
-                        🗓️ {isEn ? "Turn / Package:" : "Turno / Pacote:"}{" "}
+                         {isEn ? "Turn / Package:" : "Turno / Pacote:"}{" "}
                         {res.turno_nome}
                       </p>
                       <p className="m-0 font-bold text-slate-600">
-                        💶 {isEn ? "Total Value:" : "Valor Total:"}{" "}
+                         {isEn ? "Total Value:" : "Valor Total:"}{" "}
                         <span className="font-black text-slate-900">
                           {Number(res.valor_total || 0).toFixed(2)}€
                         </span>
@@ -550,7 +551,7 @@ export default function DashboardCliente({
                         onClick={() => setReservaModal(res)}
                         className="flex-1 bg-slate-900 hover:bg-[#0E3A68] text-white font-black uppercase tracking-widest text-[11px] py-3 px-4 rounded-xl cursor-pointer transition-colors"
                       >
-                        📋{" "}
+                        {" "}
                         {isEn
                           ? "Manage / Details"
                           : "Gerir Inscrição / Detalhes"}
@@ -577,7 +578,7 @@ export default function DashboardCliente({
       {wishlists.length > 0 && (
         <section className="pt-6 border-t border-slate-200">
           <h2 className="text-lg font-black text-slate-900 uppercase tracking-widest mb-4">
-            ❤️ {isEn ? "My Shared Wishlists" : "As Minhas Listas de Favoritos"}
+             {isEn ? "My Shared Wishlists" : "As Minhas Listas de Favoritos"}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {wishlists.map((w) => (
@@ -602,7 +603,7 @@ export default function DashboardCliente({
                   onClick={() => abrirModalPartilha(w.token_partilha, w.nome)}
                   className="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black px-3.5 py-2 rounded-xl cursor-pointer"
                 >
-                  🔗 {isEn ? "Share" : "Partilhar"}
+                   {isEn ? "Share" : "Partilhar"}
                 </button>
               </div>
             ))}
@@ -614,7 +615,7 @@ export default function DashboardCliente({
       {sugestoesAzuis.length > 0 && (
         <section className="pt-6 border-t border-slate-200">
           <h2 className="text-lg font-black text-slate-900 uppercase tracking-widest mb-5">
-            ✨ {isEn ? "Recommended Programs" : "Sugestões para as Próximas Férias"}
+             {isEn ? "Recommended Programs" : "Sugestões para as Próximas Férias"}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
             {sugestoesAzuis.map((c) => {
@@ -635,7 +636,7 @@ export default function DashboardCliente({
                   <div className="p-5 flex-1 flex flex-col justify-between">
                     <div>
                       <span className="text-[10px] font-black uppercase text-slate-400">
-                        📍 {c.local || "Portugal"}
+                         {c.local || "Portugal"}
                       </span>
                       <h4 className="m-0 mt-1 text-base font-black text-slate-900">
                         {nome}
@@ -680,7 +681,7 @@ export default function DashboardCliente({
                     : reservaModal.campos?.nome}
                 </h2>
                 <p className="text-xs font-bold text-slate-500 m-0 mt-1">
-                  👦 {reservaModal.criancas?.nome || "Participante"} • 🗓️{" "}
+                   {reservaModal.criancas?.nome || "Participante"} • {" "}
                   {reservaModal.turno_nome}
                 </p>
               </div>
@@ -688,9 +689,7 @@ export default function DashboardCliente({
                 type="button"
                 onClick={fecharReservaModal}
                 className="w-9 h-9 rounded-full bg-slate-100 text-slate-600 font-black cursor-pointer"
-              >
-                ✕
-              </button>
+              ></button>
             </div>
 
             <div className="py-6 space-y-6">
@@ -699,7 +698,7 @@ export default function DashboardCliente({
                 reservaModal.campos.programas_pdf.length > 0 && (
                   <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl">
                     <h4 className="text-xs font-black uppercase tracking-widest text-[#167524] m-0 mb-2">
-                      📄{" "}
+                      {" "}
                       {isEn
                         ? "Camp Documents & Schedule (PDF)"
                         : "Documentos e Horário do Campo (PDF)"}
@@ -714,7 +713,7 @@ export default function DashboardCliente({
                             rel="noopener noreferrer"
                             className="bg-white border border-emerald-300 text-[#167524] text-xs font-black px-4 py-2 rounded-xl no-underline shadow-sm"
                           >
-                            📥 {doc.nome || "Descarregar PDF"}
+                             {doc.nome || "Descarregar PDF"}
                           </a>
                         )
                       )}
@@ -725,7 +724,7 @@ export default function DashboardCliente({
               {/* POLÍTICA DE CANCELAMENTO ACORDADA */}
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs">
                 <strong className="block text-slate-900 uppercase tracking-wider mb-1">
-                  🛡️{" "}
+                  {" "}
                   {isEn
                     ? "Agreed Cancellation Policy:"
                     : "Política de Cancelamento deste Campo:"}
@@ -742,7 +741,7 @@ export default function DashboardCliente({
                   <div className="flex items-center justify-between">
                     <div>
                       <h4 className="m-0 text-sm font-black text-[#0E3A68]">
-                        📝{" "}
+                        {" "}
                         {isEn
                           ? "Need to add an extra or change dates?"
                           : "Precisa de pedir uma alteração ou adicionar um extra?"}
@@ -841,7 +840,7 @@ export default function DashboardCliente({
                   ) : (
                     <div className="bg-red-50 border border-red-200 p-4 rounded-2xl">
                       <p className="text-xs font-bold text-red-900 m-0 mb-3">
-                        ⚠️{" "}
+                        {" "}
                         {isEn
                           ? "Are you sure you want to cancel this booking? Any refund will be automatically calculated according to the camp's cancellation policy."
                           : "Tem a certeza que pretende cancelar esta inscrição? O estorno será processado automaticamente de acordo com a política de cancelamento do campo."}
@@ -889,7 +888,7 @@ export default function DashboardCliente({
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-xl font-black text-slate-900 m-0 mb-4">
-              🛡️{" "}
+              {" "}
               {isEn
                 ? "Family Security & Billing Details"
                 : "Dados de Segurança e Faturação"}
@@ -992,7 +991,7 @@ export default function DashboardCliente({
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-lg font-black text-slate-900 m-0 mb-2">
-              🔗 {shareTitle}
+               {shareTitle}
             </h3>
             <p className="text-xs text-slate-500 mb-4">
               {isEn
