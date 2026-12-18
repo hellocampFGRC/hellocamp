@@ -90,7 +90,7 @@ export default function Footer({ dict, lang }: FooterProps) {
             <ul className="flex flex-col gap-3.5 text-sm font-bold text-slate-500 list-none p-0 m-0">
               <li>
                 <Link
-                  href={`/${lang}/pesquisa?categoria=Desporto`}
+                  href={`/${lang}/pesquisa?categoria=desporto`}
                   className="hover:text-[#16A34A] transition-colors no-underline flex items-center gap-2"
                 >
                   <span className="w-2 h-2 rounded-full bg-[#16A34A]"></span>
@@ -99,7 +99,7 @@ export default function Footer({ dict, lang }: FooterProps) {
               </li>
               <li>
                 <Link
-                  href={`/${lang}/pesquisa?categoria=Surf`}
+                  href={`/${lang}/pesquisa?categoria=surf`}
                   className="hover:text-[#F59E0B] transition-colors no-underline flex items-center gap-2"
                 >
                   <span className="w-2 h-2 rounded-full bg-[#F59E0B]"></span>
@@ -108,7 +108,7 @@ export default function Footer({ dict, lang }: FooterProps) {
               </li>
               <li>
                 <Link
-                  href={`/${lang}/pesquisa?categoria=Aventura`}
+                  href={`/${lang}/pesquisa?categoria=aventura`}
                   className="hover:text-[#2563EB] transition-colors no-underline flex items-center gap-2"
                 >
                   <span className="w-2 h-2 rounded-full bg-[#2563EB]"></span>
@@ -117,7 +117,7 @@ export default function Footer({ dict, lang }: FooterProps) {
               </li>
               <li>
                 <Link
-                  href={`/${lang}/pesquisa?categoria=Línguas`}
+                  href={`/${lang}/pesquisa?categoria=linguas`}
                   className="hover:text-[#2563EB] transition-colors no-underline flex items-center gap-2"
                 >
                   <span className="w-2 h-2 rounded-full bg-[#2563EB]"></span>
@@ -126,7 +126,7 @@ export default function Footer({ dict, lang }: FooterProps) {
               </li>
               <li>
                 <Link
-                  href={`/${lang}/pesquisa?categoria=Artes`}
+                  href={`/${lang}/pesquisa?categoria=artes`}
                   className="hover:text-[#F43F5E] transition-colors no-underline flex items-center gap-2"
                 >
                   <span className="w-2 h-2 rounded-full bg-[#F43F5E]"></span>

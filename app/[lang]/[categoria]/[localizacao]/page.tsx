@@ -2,6 +2,8 @@ import React from "react";
 import { supabase } from "@/lib/supabase";
 import { getCampoUrl } from "@/lib/campoSlug";
 import Link from "next/link";
+import { ordenarCampos, rotuloCategoria } from "@/lib/campos";
+import { isCampoSoAdultos } from "@/lib/preco";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import BotaoFavorito from "@/app/[lang]/(public)/components/BotaoFavorito";
@@ -238,7 +240,8 @@ function obterDadosLocal(locSlug: string) {
   };
 }
 
-function filtrarCamposSEO(campos: any[], catSlug: string, locSlug: string) {
+function filtrarCamposSEO(camposBrutos: any[], catSlug: string, locSlug: string) {
+  const campos = camposBrutos.filter((c) => !isCampoSoAdultos(c));
   const infoCat = obterDadosCategoria(catSlug);
   const normLoc = normalizeStr(decodeURIComponent(locSlug).replace(/-/g, " "));
 
@@ -378,7 +381,7 @@ export default async function CategoriaLocalizacaoPage({
     notFound();
   }
   const { exatos, sugeridos } = filtrarCamposSEO(listaCompleta, categoria, localizacao);
-  const camposParaMostrar = exatos.length > 0 ? exatos : sugeridos;
+  const camposParaMostrar = ordenarCampos(exatos.length > 0 ? exatos : sugeridos);
 
   let precoMinimoGlobal = 0;
   camposParaMostrar.forEach((c) => {
@@ -618,8 +621,7 @@ export default async function CategoriaLocalizacaoPage({
           {camposParaMostrar.map((campo: any) => {
             const campoHref = getCampoUrl(campo, lang);
             const nomeCampo = isEn && campo.nome_en ? campo.nome_en : campo.nome;
-            const catCampo =
-              isEn && campo.categoria_en ? campo.categoria_en : campo.categoria || "Campo de Férias";
+            const catCampo = rotuloCategoria(campo, isEn);
             const localCampo =
               isEn && campo.local_en
                 ? campo.local_en

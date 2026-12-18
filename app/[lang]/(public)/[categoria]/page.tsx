@@ -6,6 +6,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import BotaoFavorito from "../components/BotaoFavorito";
 import { precoDoCampo, isCampoSoAdultos, textoIdades, temAvaliacoes } from "@/lib/preco";
+import { ordenarCampos, rotuloCategoria } from "@/lib/campos";
 
 export const dynamic = "force-dynamic";
 
@@ -161,10 +162,11 @@ export default async function TemporadaPage({
     return dadosTemp.termosBusca.some((termo) => texto.includes(termo));
   });
 
-  const camposParaMostrar =
+  const camposParaMostrar = ordenarCampos(
     camposDaTemporada.length > 0
       ? camposDaTemporada
-      : listaCampos.filter((c) => !isCampoSoAdultos(c)).slice(0, 6);
+      : listaCampos.filter((c) => !isCampoSoAdultos(c)).slice(0, 6)
+  );
 
   let precoMinimo = 0;
   let precoMinimoTexto = "";
@@ -338,10 +340,7 @@ export default async function TemporadaPage({
           {camposParaMostrar.map((campo: any) => {
             const campoHref = getCampoUrl(campo, lang);
             const nome = isEn && campo.nome_en ? campo.nome_en : campo.nome;
-            const cat =
-              isEn && campo.categoria_en
-                ? campo.categoria_en
-                : campo.categoria || "Campo de Férias";
+            const cat = rotuloCategoria(campo, isEn);
             const local =
               isEn && campo.local_en
                 ? campo.local_en

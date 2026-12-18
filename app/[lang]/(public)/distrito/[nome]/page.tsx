@@ -1,7 +1,10 @@
 import { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
+import { ordenarCampos, rotuloCategoria } from "@/lib/campos";
 import BotaoFavorito from "../../components/BotaoFavorito";
+import { precoDoCampo, textoIdades, isCampoSoAdultos } from "@/lib/preco";
+import { getCampoUrl } from "@/lib/campoSlug";
 import { unstable_cache } from "next/cache";
 import { buildMetadata } from "@/lib/seo";
 
@@ -36,7 +39,7 @@ const getCamposNoDistritoCache = unstable_cache(
     const { data } = await supabase
       .from('campos')
       .select('*')
-      .not('contrato_parceiro_url', 'is', null)
+      .eq('ativo', true)
       .or(`Distrito.ilike.%${nomeLimpo}%,local.ilike.%${nomeLimpo}%`)
       .order('id', { ascending: false });
     return data || [];
@@ -100,7 +103,7 @@ export default async function PaginaDoDistrito({
   const nomeLimpo = decodeURIComponent(nome).replace(/[%_]/g, '');
   
   const distrito = await getDistritoCache(nomeLimpo);
-  const camposNoDistrito = await getCamposNoDistritoCache(nomeLimpo);
+  const camposNoDistrito = (await getCamposNoDistritoCache(nomeLimpo)).filter((c: any) => !isCampoSoAdultos(c));
 
   if (!distrito) {
     return (
@@ -206,27 +209,23 @@ export default async function PaginaDoDistrito({
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
-            {camposNoDistrito.map((campo: any, index: number) => {
+            {ordenarCampos(camposNoDistrito).map((campo: any, index: number) => {
               const campoId = campo.id !== undefined && campo.id !== null ? campo.id : (index + 1);
               const nomeCampo = isEn && campo.nome_en ? campo.nome_en : campo.nome;
-              const catCampo = isEn && campo.categoria_en ? campo.categoria_en : campo.categoria;
+              const catCampo = rotuloCategoria(campo, isEn);
               const localCampo = isEn && campo.local_en ? campo.local_en : (campo.Distrito || campo.local);
               
-              let precoVisivel = campo.preco || 0;
-              if (!precoVisivel && campo.pacotes && campo.pacotes.length > 0) {
-                const todosPrecos = campo.pacotes.flatMap((p: any) =>
-                  p.variantes ? p.variantes.map((v: any) => v.preco) : []
-                );
-                if (todosPrecos.length > 0) precoVisivel = Math.min(...todosPrecos);
-              }
+              const precoInfo = precoDoCampo(campo, isEn);
+              const precoVisivel = precoInfo.preco;
+              const idadesCampo = textoIdades(campo, isEn);
 
               const imgUrl = campo.imagem?.startsWith('http') ? campo.imagem : '/og-image.jpg';
 
               return (
                 <div key={campoId} className="group flex flex-col bg-white rounded-[2rem] overflow-hidden border border-slate-200 relative shadow-sm hover:shadow-[0_20px_60px_rgb(0,0,0,0.08)] transition-all duration-300 hover:-translate-y-1">
                   
-                  <Link href={`/${lang}/campo/${campoId}`} className="absolute inset-0 z-10">
-                    <span className="sr-only">Explorar {nomeCampo}</span>
+                  <Link href={getCampoUrl(campo, lang)} className="absolute inset-0 z-10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#2563EB] rounded-[2rem]">
+                    <span className="sr-only">{isEn ? `View ${nomeCampo}` : `Ver ${nomeCampo}`}</span>
                   </Link>
 
                   <div className="absolute top-4 right-4 z-20">
@@ -234,10 +233,7 @@ export default async function PaginaDoDistrito({
                   </div>
 
                   <div className="relative h-60 w-full overflow-hidden bg-slate-100">
-                    <div 
-                      className="absolute inset-0 w-full h-full bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
-                      style={{ backgroundImage: `url('${imgUrl}')` }}
-                    />
+                    <img src={imgUrl} alt={nomeCampo} loading="lazy" className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
                     <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-sm px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-[#0E3A68] rounded-lg z-0 shadow-sm">
                       {catCampo}
                     </div>
@@ -250,13 +246,13 @@ export default async function PaginaDoDistrito({
                     </div>
                     <h3 className="text-xl font-black text-slate-900 leading-tight mb-2 line-clamp-2">{nomeCampo}</h3>
                     <p className="text-sm text-slate-500 font-medium mb-6">
-                      {isEn ? 'Ages:' : 'Idades:'} <span className="text-slate-900 font-bold">{campo.idade}</span>
+                      {idadesCampo && <>{isEn ? 'Ages:' : 'Idades:'} <span className="text-slate-900 font-bold">{idadesCampo}</span></>}
                     </p>
                     
                     <div className="mt-auto pt-6 flex items-center justify-between border-t border-slate-100">
                       <div>
                         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-0.5">{isEn ? 'From' : 'A partir de'}</p>
-                        <p className="text-2xl font-black text-[#0E3A68] m-0">{precoVisivel > 0 ? `${precoVisivel}€` : '--'}</p>
+                        <p className="text-2xl font-black text-[#0E3A68] m-0">{precoVisivel > 0 ? precoInfo.texto : (isEn ? 'On Request' : 'Sob Consulta')}</p>
                       </div>
                       <span className="bg-slate-100 text-slate-900 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-colors group-hover:bg-[#0E3A68] group-hover:text-white shadow-sm">
                         {isEn ? 'View Dates' : 'Ver Datas'}
@@ -277,15 +273,15 @@ export default async function PaginaDoDistrito({
               {isEn ? `Explore more in ${nomeDistrito}` : `Explore mais em ${nomeDistrito}`}
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <Link href={`/${lang}/pesquisa?distrito=${encodeURIComponent(distrito.nome)}&categoria=Desporto`} className="p-6 bg-slate-50 border border-slate-200 rounded-2xl hover:border-slate-900 transition-colors text-base font-black text-slate-800 no-underline flex items-center justify-between group shadow-sm hover:shadow-lg">
+              <Link href={`/${lang}/pesquisa?distrito=${encodeURIComponent(distrito.nome)}&categoria=desporto`} className="p-6 bg-slate-50 border border-slate-200 rounded-2xl hover:border-slate-900 transition-colors text-base font-black text-slate-800 no-underline flex items-center justify-between group shadow-sm hover:shadow-lg">
                 <span className="flex items-center gap-3">⚽ {isEn ? `Sports Camps` : `Campos de Desporto`}</span>
                 <span className="text-slate-400 group-hover:text-slate-900 transition-colors">&rarr;</span>
               </Link>
-              <Link href={`/${lang}/pesquisa?distrito=${encodeURIComponent(distrito.nome)}&categoria=Línguas`} className="p-6 bg-slate-50 border border-slate-200 rounded-2xl hover:border-slate-900 transition-colors text-base font-black text-slate-800 no-underline flex items-center justify-between group shadow-sm hover:shadow-lg">
+              <Link href={`/${lang}/pesquisa?distrito=${encodeURIComponent(distrito.nome)}&categoria=linguas`} className="p-6 bg-slate-50 border border-slate-200 rounded-2xl hover:border-slate-900 transition-colors text-base font-black text-slate-800 no-underline flex items-center justify-between group shadow-sm hover:shadow-lg">
                 <span className="flex items-center gap-3">🗣️ {isEn ? `Language Camps` : `Campos de Línguas`}</span>
                 <span className="text-slate-400 group-hover:text-slate-900 transition-colors">&rarr;</span>
               </Link>
-              <Link href={`/${lang}/pesquisa?distrito=${encodeURIComponent(distrito.nome)}&categoria=Aventura & Natureza`} className="p-6 bg-slate-50 border border-slate-200 rounded-2xl hover:border-slate-900 transition-colors text-base font-black text-slate-800 no-underline flex items-center justify-between group shadow-sm hover:shadow-lg">
+              <Link href={`/${lang}/pesquisa?distrito=${encodeURIComponent(distrito.nome)}&categoria=aventura`} className="p-6 bg-slate-50 border border-slate-200 rounded-2xl hover:border-slate-900 transition-colors text-base font-black text-slate-800 no-underline flex items-center justify-between group shadow-sm hover:shadow-lg">
                 <span className="flex items-center gap-3">🏕️ {isEn ? `Adventure Camps` : `Campos de Aventura`}</span>
                 <span className="text-slate-400 group-hover:text-slate-900 transition-colors">&rarr;</span>
               </Link>
