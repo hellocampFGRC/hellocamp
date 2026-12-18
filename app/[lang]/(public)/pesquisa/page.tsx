@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { getCampoUrl } from "@/lib/campoSlug";
 import BotaoFavorito from "../components/BotaoFavorito";
 import { precoDoCampo, isCampoSoAdultos, textoIdades, temAvaliacoes } from "@/lib/preco";
+import { ordenarCampos, rotuloCategoria, categoriaCorresponde, paisCorresponde, idadeCorresponde, campoTerminado } from "@/lib/campos";
 
 const normalize = (str: string) =>
   (str || "")
@@ -62,6 +63,9 @@ function CustomDropdown({
       </label>
       <button
         type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={label}
         onClick={() => setOpen((prev) => !prev)}
         className={`w-full bg-[#F8FAFC] border ${
           open ? "border-[#2563EB] bg-white" : "border-slate-200"
@@ -82,13 +86,15 @@ function CustomDropdown({
       </button>
 
       {open && (
-        <div className="absolute z-50 left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-md shadow-2xl max-h-64 overflow-y-auto py-1">
+        <div role="listbox" aria-label={label} className="absolute z-50 left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-md shadow-2xl max-h-64 overflow-y-auto py-1">
           {options.map((opt) => {
             const active = opt.value === value;
             return (
               <button
                 key={opt.value}
                 type="button"
+                role="option"
+                aria-selected={active}
                 onClick={() => {
                   onChange(opt.value);
                   setOpen(false);
@@ -110,6 +116,19 @@ function CustomDropdown({
   );
 }
 
+function normalizarCategoriaParam(v: string): string {
+  const n = normalize(v);
+  if (!n) return "";
+  if (["verao", "natal", "pascoa"].includes(n)) return n;
+  if (n.includes("lingua") || n.includes("ingles")) return "linguas";
+  if (n.includes("aventura")) return "aventura";
+  if (n.includes("tecnologia")) return "tecnologia";
+  if (n.includes("artes")) return "artes";
+  if (n.includes("surf")) return "surf";
+  if (n.includes("desporto") || n.includes("futebol")) return "desporto";
+  return v;
+}
+
 function PesquisaConteudo({ lang }: { lang: string }) {
   const isEn = lang === "en";
   const router = useRouter();
@@ -118,11 +137,12 @@ function PesquisaConteudo({ lang }: { lang: string }) {
   const [todosCampos, setTodosCampos] = useState<any[]>([]);
   const [todasAutarquias, setTodasAutarquias] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [erro, setErro] = useState(false);
 
   const [q, setQ] = useState(searchParams.get("q") || "");
   const [pais, setPais] = useState(searchParams.get("pais") || "");
   const [distrito, setDistrito] = useState(searchParams.get("distrito") || "");
-  const [categoria, setCategoria] = useState(searchParams.get("categoria") || "");
+  const [categoria, setCategoria] = useState(normalizarCategoriaParam(searchParams.get("categoria") || ""));
   const [idade, setIdade] = useState(searchParams.get("idade") || "");
   const [dataInicio, setDataInicio] = useState(searchParams.get("data") || "");
   const [ordem, setOrdem] = useState(searchParams.get("ordem") || "relevancia");
@@ -131,7 +151,7 @@ function PesquisaConteudo({ lang }: { lang: string }) {
     setQ(searchParams.get("q") || "");
     setPais(searchParams.get("pais") || "");
     setDistrito(searchParams.get("distrito") || "");
-    setCategoria(searchParams.get("categoria") || "");
+    setCategoria(normalizarCategoriaParam(searchParams.get("categoria") || ""));
     setIdade(searchParams.get("idade") || "");
     setDataInicio(searchParams.get("data") || "");
     setOrdem(searchParams.get("ordem") || "relevancia");
@@ -140,7 +160,7 @@ function PesquisaConteudo({ lang }: { lang: string }) {
   useEffect(() => {
     async function carregarDados() {
       setLoading(true);
-      const [{ data: camposData }, { data: autarquiasData }] = await Promise.all([
+      const [{ data: camposData, error: camposErro }, { data: autarquiasData }] = await Promise.all([
         supabase
           .from("campos")
           .select("*")
@@ -152,6 +172,7 @@ function PesquisaConteudo({ lang }: { lang: string }) {
           .eq("is_active", true),
       ]);
 
+      setErro(!!camposErro);
       setTodosCampos(camposData || []);
       setTodasAutarquias(autarquiasData || []);
       setLoading(false);
@@ -170,6 +191,7 @@ function PesquisaConteudo({ lang }: { lang: string }) {
     { value: "Marrocos", label: isEn ? "Morocco" : "Marrocos" },
     { value: "Suíça", label: isEn ? "Switzerland" : "Suíça" },
     { value: "África do Sul", label: isEn ? "South Africa" : "África do Sul" },
+    { value: "Online", label: "Online" },
   ];
 
   const distritosOpcoes: OptionItem[] = [
@@ -203,12 +225,12 @@ function PesquisaConteudo({ lang }: { lang: string }) {
     { value: "verao", label: isEn ? "Summer Camps" : "Férias de Verão" },
     { value: "natal", label: isEn ? "Christmas Camps" : "Férias de Natal" },
     { value: "pascoa", label: isEn ? "Easter Camps" : "Férias da Páscoa" },
-    { value: "Desporto", label: isEn ? "Sports & Football" : "Desporto & Futebol" },
-    { value: "Surf", label: "Surf & Náutica" },
-    { value: "Aventura & Natureza", label: isEn ? "Adventure & Nature" : "Aventura & Natureza" },
-    { value: "Tecnologia & Ciência", label: isEn ? "Tech & Science" : "Tecnologia & Ciência" },
-    { value: "Artes & Criatividade", label: isEn ? "Arts & Creativity" : "Artes & Criatividade" },
-    { value: "Línguas", label: isEn ? "Languages" : "Línguas" },
+    { value: "desporto", label: isEn ? "Sports & Football" : "Desporto & Futebol" },
+    { value: "surf", label: isEn ? "Surf & Water Sports" : "Surf & Náutica" },
+    { value: "aventura", label: isEn ? "Adventure & Nature" : "Aventura & Natureza" },
+    { value: "tecnologia", label: isEn ? "Tech & Science" : "Tecnologia & Ciência" },
+    { value: "artes", label: isEn ? "Arts & Creativity" : "Artes & Criatividade" },
+    { value: "linguas", label: isEn ? "Languages" : "Línguas" },
   ];
 
   const idadesOpcoes: OptionItem[] = [
@@ -245,14 +267,10 @@ function PesquisaConteudo({ lang }: { lang: string }) {
         if (!texto.includes(qNorm)) return false;
       }
 
-      if (pais) {
-        const paisNorm = normalize(pais);
-        const locPais = normalize(
-          `${c.pais || ""} ${c.pais_en || ""} ${c.Pais || ""} ${
-            c.Distrito || ""
-          } ${c.local || ""}`
-        );
-        if (!locPais.includes(paisNorm)) return false;
+      if (pais && !paisCorresponde(c, pais)) {
+        // fallback: país pode vir só no local/distrito em registos antigos
+        const locPais = normalize(`${c.Distrito || ""} ${c.local || ""}`);
+        if (!locPais.includes(normalize(pais))) return false;
       }
 
       if (distrito) {
@@ -273,34 +291,12 @@ function PesquisaConteudo({ lang }: { lang: string }) {
           }
           return true;
         }
-        if (
-          !catCampo.includes(catNorm) &&
-          !(catNorm.includes("desporto") && catCampo.includes("futebol")) &&
-          !(catNorm.includes("linguas") && catCampo.includes("ingles"))
-        ) {
+        if (!categoriaCorresponde(c, categoria) && !catCampo.includes(catNorm)) {
           return false;
         }
       }
 
-      if (idade) {
-        const matchRange = idade.match(/(\d+)\D+(\d+)/);
-        const minCampo = Number(c.idade_min) || 0;
-        const maxCampo = Number(c.idade_max) || 0;
-        if (matchRange && minCampo > 0 && maxCampo > 0) {
-          const minFiltro = parseInt(matchRange[1], 10);
-          const maxFiltro = parseInt(matchRange[2], 10);
-          if (maxCampo < minFiltro || minCampo > maxFiltro) return false;
-        } else {
-          const matchCampo = (c.idade || "").match(/(\d+)\D+(\d+)/);
-          if (matchRange && matchCampo) {
-            const minFiltro = parseInt(matchRange[1], 10);
-            const maxFiltro = parseInt(matchRange[2], 10);
-            const minC = parseInt(matchCampo[1], 10);
-            const maxC = parseInt(matchCampo[2], 10);
-            if (maxC < minFiltro || minC > maxFiltro) return false;
-          }
-        }
-      }
+      if (idade && !idadeCorresponde(c, idade)) return false;
 
       if (dataInicio) {
         const dataText =
@@ -315,10 +311,15 @@ function PesquisaConteudo({ lang }: { lang: string }) {
       return true;
     })
     .sort((a, b) => {
-      if (ordem === "preco_asc") return obterPrecoMinimo(a) - obterPrecoMinimo(b);
-      if (ordem === "preco_desc") return obterPrecoMinimo(b) - obterPrecoMinimo(a);
+      if (ordem === "preco_asc" || ordem === "preco_desc") {
+        const pa = obterPrecoMinimo(a) || Number.MAX_SAFE_INTEGER;
+        const pb = obterPrecoMinimo(b) || Number.MAX_SAFE_INTEGER;
+        return ordem === "preco_asc" ? pa - pb : pb - pa;
+      }
       return 0;
     });
+  const resultadosOrdenados =
+    ordem === "relevancia" ? ordenarCampos(resultados) : resultados;
 
   const autarquiasNaZona = distrito
     ? todasAutarquias.filter((a) =>
@@ -473,7 +474,7 @@ function PesquisaConteudo({ lang }: { lang: string }) {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-slate-100">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="bg-[#2563EB] text-white text-xs font-black px-3.5 py-1.5 rounded-md">
-                  {resultados.length}{" "}
+                  {resultadosOrdenados.length}{" "}
                   {isEn ? "programs found" : "programas encontrados"}
                 </span>
                 {temFiltros && (
@@ -538,7 +539,7 @@ function PesquisaConteudo({ lang }: { lang: string }) {
         {/* GRELHA DE RESULTADOS */}
         <section className="max-w-[1280px] mx-auto px-4 md:px-8">
           {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8" aria-busy="true" aria-label={isEn ? "Loading camps" : "A carregar campos"}>
               {[1, 2, 3, 4, 5, 6].map((n) => (
                 <div
                   key={n}
@@ -546,7 +547,13 @@ function PesquisaConteudo({ lang }: { lang: string }) {
                 />
               ))}
             </div>
-          ) : resultados.length === 0 ? (
+          ) : erro ? (
+            <div className="bg-white rounded-md border border-rose-200 p-10 md:p-12 text-center shadow-sm max-w-xl mx-auto" role="alert">
+              <h2 className="text-2xl font-black text-[#0F172A] mb-2">{isEn ? "We could not load the camps" : "Não foi possível carregar os campos"}</h2>
+              <p className="text-slate-500 text-sm font-medium mb-6">{isEn ? "Check your connection and try again." : "Verifique a ligação e tente novamente."}</p>
+              <button type="button" onClick={() => window.location.reload()} className="bg-[#2563EB] hover:bg-blue-700 text-white font-black uppercase tracking-widest text-xs px-8 py-4 rounded-md border-0 cursor-pointer shadow-sm">{isEn ? "Try again" : "Tentar novamente"}</button>
+            </div>
+          ) : resultadosOrdenados.length === 0 ? (
             <div className="bg-white rounded-md border border-slate-200 p-10 md:p-12 text-center shadow-sm max-w-xl mx-auto">
               <span className="text-5xl block mb-4">🏕️</span>
               <h2 className="text-2xl font-black text-[#0F172A] mb-2">
@@ -569,13 +576,10 @@ function PesquisaConteudo({ lang }: { lang: string }) {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-              {resultados.map((campo: any) => {
+              {resultadosOrdenados.map((campo: any) => {
                 const campoHref = getCampoUrl(campo, lang);
                 const nome = isEn && campo.nome_en ? campo.nome_en : campo.nome;
-                const cat =
-                  isEn && campo.categoria_en
-                    ? campo.categoria_en
-                    : campo.categoria;
+                const cat = rotuloCategoria(campo, isEn);
                 const local =
                   isEn && campo.local_en
                     ? campo.local_en
@@ -597,8 +601,8 @@ function PesquisaConteudo({ lang }: { lang: string }) {
                     key={campo.id}
                     className="group flex flex-col bg-white border border-slate-200 rounded-md shadow-sm hover:shadow-xl hover:border-[#2563EB] transition-all duration-300 hover:-translate-y-1 overflow-hidden relative"
                   >
-                    <Link href={campoHref} className="absolute inset-0 z-10">
-                      <span className="sr-only">Ver {nome}</span>
+                    <Link href={campoHref} className="absolute inset-0 z-10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#2563EB] rounded-md">
+                      <span className="sr-only">{isEn ? `View ${nome}` : `Ver ${nome}`}</span>
                     </Link>
 
                     <div className="absolute top-4 right-4 z-20">
@@ -615,6 +619,11 @@ function PesquisaConteudo({ lang }: { lang: string }) {
                       <div className="absolute top-4 left-4 bg-[#2563EB] text-white px-3.5 py-1.5 text-[10px] font-black uppercase tracking-widest rounded-md shadow-sm">
                         {cat}
                       </div>
+                      {campoTerminado(campo) && (
+                        <div className="absolute bottom-4 left-4 bg-[#0F172A]/90 text-white px-3 py-1.5 text-[10px] font-black uppercase tracking-widest rounded-md shadow-sm">
+                          {isEn ? "Edition ended" : "Edição terminada"}
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex flex-col p-5 md:p-6 flex-1 pointer-events-none">
@@ -674,7 +683,7 @@ export default function PesquisaPage({
     <Suspense
       fallback={
         <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center text-xs font-black uppercase tracking-widest text-slate-400">
-          A carregar campos...
+          {lang === "en" ? "Loading camps…" : "A carregar campos…"}
         </div>
       }
     >

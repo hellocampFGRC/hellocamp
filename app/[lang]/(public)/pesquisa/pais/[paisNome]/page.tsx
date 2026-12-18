@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
 import { getCampoUrl } from "@/lib/campoSlug";
 import Link from "next/link";
+import { ordenarCampos, rotuloCategoria, categoriaCorresponde, } from "@/lib/campos";
 import BotaoFavorito from "../../../../(public)/components/BotaoFavorito";
 import { unstable_cache } from "next/cache";
 import { buildMetadata } from "@/lib/seo";
@@ -41,6 +42,11 @@ const PAISES_SINONIMOS: Record<string, { pt: string; en: string; termos: string[
     en: "South Africa",
     termos: ["africa do sul", "áfrica do sul", "south africa"],
   },
+  marrocos: { pt: "Marrocos", en: "Morocco", termos: ["marrocos", "morocco"] },
+  morocco: { pt: "Marrocos", en: "Morocco", termos: ["marrocos", "morocco"] },
+  suica: { pt: "Suíça", en: "Switzerland", termos: ["suica", "suíça", "switzerland"] },
+  switzerland: { pt: "Suíça", en: "Switzerland", termos: ["suica", "suíça", "switzerland"] },
+  online: { pt: "Online", en: "Online", termos: ["online"] },
   "estados unidos": {
     pt: "Estados Unidos",
     en: "United States",
@@ -174,9 +180,7 @@ export default async function PesquisaPorPais({
 
   if (categoriaParam) {
     resultados = resultados.filter((c) =>
-      (c.categoria || "")
-        .toLowerCase()
-        .includes(categoriaParam.toLowerCase())
+      categoriaCorresponde(c, categoriaParam)
     );
   }
   if (distritoParam && mostrarDistritos) {
@@ -453,14 +457,11 @@ export default async function PesquisaPorPais({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
-              {resultados.map((campo) => {
+              {ordenarCampos(resultados).map((campo) => {
                 const campoHref = getCampoUrl(campo, lang);
                 const nomeVisivel =
                   isEn && campo.nome_en ? campo.nome_en : campo.nome;
-                const catVisivel =
-                  isEn && campo.categoria_en
-                    ? campo.categoria_en
-                    : campo.categoria;
+                const catVisivel = rotuloCategoria(campo, isEn);
                 const localVisivel =
                   isEn && campo.local_en
                     ? campo.local_en

@@ -7,6 +7,7 @@ import { getDictionary } from "@/lib/getDictionary";
 import BotaoFavorito from "./components/BotaoFavorito";
 import { buildMetadata } from "@/lib/seo";
 import { precoDoCampo, isCampoSoAdultos, textoIdades, temAvaliacoes } from "@/lib/preco";
+import { ordenarCampos, rotuloCategoria, } from "@/lib/campos";
 
 export const dynamic = "force-dynamic";
 
@@ -91,7 +92,7 @@ export default async function HomePage({
     ]);
 
   const listaAtivos = todosCamposAtivos || [];
-  const camposDeFerias = listaAtivos.filter((c) => !isCampoSoAdultos(c)).slice(0, 12);
+  const camposDeFerias = ordenarCampos(listaAtivos.filter((c) => !isCampoSoAdultos(c))).slice(0, 12);
   const qtdAutarquias = totalInstitucional || 0;
 
   const CATALOGO_DISTRITOS = [
@@ -218,6 +219,24 @@ export default async function HomePage({
       desc_en: "Swiss Alps Adventure, Climbing & MTB",
     },
     {
+      nome: "Chipre",
+      nome_en: "Cyprus",
+      termos: ["chipre", "cyprus"],
+      imagem:
+        "https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&q=80&w=800",
+      desc: "Inglês no Mediterrâneo",
+      desc_en: "English in the Mediterranean",
+    },
+    {
+      nome: "Online",
+      nome_en: "Online",
+      termos: ["online"],
+      imagem:
+        "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&q=80&w=800",
+      desc: "Programas à distância",
+      desc_en: "Remote Programs",
+    },
+    {
       nome: "África do Sul",
       nome_en: "South Africa",
       termos: ["africa do sul", "south africa", "cape town", "cidade do cabo"],
@@ -261,15 +280,16 @@ export default async function HomePage({
     { valor: "Setúbal", label: "Setúbal / Caparica" },
     { valor: "Faro", label: "Faro (Algarve)" },
     { valor: "Coimbra", label: "Coimbra" },
+    { valor: "Santarém", label: "Santarém" },
   ];
 
   const categoriasOpcoes = [
-    { valor: "Aventura", label: isEn ? "Adventure & Nature" : "Aventura & Natureza" },
-    { valor: "Desporto", label: isEn ? "Sports" : "Desporto" },
-    { valor: "Surf", label: isEn ? "Surf & Water Sports" : "Surf & Náutica" },
-    { valor: "Línguas", label: isEn ? "Languages (English/Spanish)" : "Línguas" },
-    { valor: "Tecnologia", label: isEn ? "Tech & Science" : "Tecnologia & Ciência" },
-    { valor: "Artes", label: isEn ? "Arts & Creativity" : "Artes & Criatividade" },
+    { valor: "aventura", label: isEn ? "Adventure & Nature" : "Aventura & Natureza" },
+    { valor: "desporto", label: isEn ? "Sports" : "Desporto" },
+    { valor: "surf", label: isEn ? "Surf & Water Sports" : "Surf & Náutica" },
+    { valor: "linguas", label: isEn ? "Languages (English/Spanish)" : "Línguas" },
+    { valor: "tecnologia", label: isEn ? "Tech & Science" : "Tecnologia & Ciência" },
+    { valor: "artes", label: isEn ? "Arts & Creativity" : "Artes & Criatividade" },
   ];
 
   const idadesOpcoes = [
@@ -399,27 +419,27 @@ export default async function HomePage({
 
               <div className="mb-5 relative">
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                  <span className="text-slate-400 text-lg">🔍</span>
+                  <span className="text-slate-400 text-lg" aria-hidden="true">🔍</span>
                 </div>
                 <input
                   type="text"
-                  name="q"
+                  name="q" id="home-q"
                   placeholder={
                     isEn
                       ? "What are you looking for? (e.g. Adventure in Anadia, Surf in Lisbon...)"
                       : "O que procura? (ex: Aventura na Anadia, Quinta da Escola, Surf, Inglês...)"
                   }
-                  className="w-full pl-12 pr-4 py-4 rounded-md bg-[#F8FAFC] border border-slate-200 text-[#0F172A] text-base font-bold outline-none focus:bg-white focus:border-[#2563EB] transition-all placeholder:text-slate-400 shadow-sm"
+                  className="w-full pl-12 pr-4 py-4 rounded-md bg-[#F8FAFC] border border-slate-200 text-[#0F172A] text-base font-bold outline-none focus:bg-white focus:border-[#2563EB] transition-all placeholder:text-slate-500 shadow-sm focus-visible:ring-2 focus-visible:ring-[#2563EB]"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 md:gap-4 w-full">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider ml-1">
+                  <label htmlFor="home-pais" className="text-[10px] font-black text-slate-500 uppercase tracking-wider ml-1">
                     {isEn ? "Country" : "País"}
                   </label>
                   <select
-                    name="pais"
+                    name="pais" id="home-pais"
                     className="w-full appearance-none rounded-md bg-[#F8FAFC] px-4 py-3.5 text-slate-700 text-base sm:text-sm font-bold outline-none border border-slate-200 focus:bg-white focus:border-[#2563EB] cursor-pointer transition-all shadow-sm"
                   >
                     <option value="">{isEn ? "All Countries" : "Todos"}</option>
@@ -432,11 +452,11 @@ export default async function HomePage({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider ml-1">
+                  <label htmlFor="home-distrito" className="text-[10px] font-black text-slate-500 uppercase tracking-wider ml-1">
                     {isEn ? "District / Region" : "Distrito / Região"}
                   </label>
                   <select
-                    name="distrito"
+                    name="distrito" id="home-distrito"
                     className="w-full appearance-none rounded-md bg-[#F8FAFC] px-4 py-3.5 text-slate-700 text-base sm:text-sm font-bold outline-none border border-slate-200 focus:bg-white focus:border-[#2563EB] cursor-pointer transition-all shadow-sm"
                   >
                     <option value="">{isEn ? "All Regions" : "Todos os Distritos"}</option>
@@ -449,11 +469,11 @@ export default async function HomePage({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider ml-1">
+                  <label htmlFor="home-categoria" className="text-[10px] font-black text-slate-500 uppercase tracking-wider ml-1">
                     {isEn ? "Category" : "Categoria"}
                   </label>
                   <select
-                    name="categoria"
+                    name="categoria" id="home-categoria"
                     className="w-full appearance-none rounded-md bg-[#F8FAFC] px-4 py-3.5 text-slate-700 text-base sm:text-sm font-bold outline-none border border-slate-200 focus:bg-white focus:border-[#2563EB] cursor-pointer transition-all shadow-sm"
                   >
                     <option value="">{isEn ? "All Categories" : "Todas as Categorias"}</option>
@@ -466,11 +486,11 @@ export default async function HomePage({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider ml-1">
+                  <label htmlFor="home-idade" className="text-[10px] font-black text-slate-500 uppercase tracking-wider ml-1">
                     {isEn ? "Ages" : "Faixa Etária"}
                   </label>
                   <select
-                    name="idade"
+                    name="idade" id="home-idade"
                     className="w-full appearance-none rounded-md bg-[#F8FAFC] px-4 py-3.5 text-slate-700 text-base sm:text-sm font-bold outline-none border border-slate-200 focus:bg-white focus:border-[#2563EB] cursor-pointer transition-all shadow-sm"
                   >
                     <option value="">{isEn ? "All Ages" : "Todas as Idades"}</option>
@@ -483,12 +503,12 @@ export default async function HomePage({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider ml-1">
+                  <label htmlFor="home-data" className="text-[10px] font-black text-slate-500 uppercase tracking-wider ml-1">
                     {isEn ? "Start Date" : "Data de Início"}
                   </label>
                   <input
                     type="date"
-                    name="data"
+                    name="data" id="home-data"
                     min={todayISO}
                     className="w-full appearance-none rounded-md bg-[#F8FAFC] px-4 py-3 text-slate-700 text-base sm:text-sm font-bold outline-none border border-slate-200 focus:bg-white focus:border-[#2563EB] cursor-pointer transition-all shadow-sm"
                   />
@@ -548,10 +568,7 @@ export default async function HomePage({
                 const campoId = campo.id ?? index + 1;
                 const campoHref = getCampoUrl(campo, lang);
                 const nomeCampo = isEn && campo.nome_en ? campo.nome_en : campo.nome;
-                const catCampo =
-                  isEn && campo.categoria_en
-                    ? campo.categoria_en
-                    : campo.categoria || (isEn ? "Holiday Camp" : "Campo de Férias");
+                const catCampo = rotuloCategoria(campo, isEn);
                 const localCampo =
                   isEn && campo.local_en
                     ? campo.local_en
@@ -575,7 +592,7 @@ export default async function HomePage({
                     key={campoId}
                     className="group flex flex-col bg-white border border-slate-200/80 rounded-md shadow-sm hover:shadow-xl hover:border-[#2563EB] transition-all duration-300 hover:-translate-y-1 overflow-hidden relative"
                   >
-                    <Link href={campoHref} className="absolute inset-0 z-10">
+                    <Link href={campoHref} className="absolute inset-0 z-10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#2563EB] rounded-md">
                       <span className="sr-only">
                         {isEn ? `View ${nomeCampo}` : `Ver ${nomeCampo}`}
                       </span>

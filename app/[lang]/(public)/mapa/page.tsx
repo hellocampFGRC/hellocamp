@@ -5,6 +5,8 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { getCampoUrl } from "@/lib/campoSlug";
 import MapaWrapper from "./MapaWrapper";
+import { isCampoSoAdultos } from "@/lib/preco";
+import { ordenarCampos, rotuloCategoria, categoriaCanonica } from "@/lib/campos";
 
 const PAISES_LABEL_EN: Record<string, string> = {
   portugal: "Portugal",
@@ -23,6 +25,10 @@ const PAISES_LABEL_EN: Record<string, string> = {
   "africa do sul": "South Africa",
   "áfrica do sul": "South Africa",
   "south africa": "South Africa",
+  suica: "Switzerland",
+  "suíça": "Switzerland",
+  switzerland: "Switzerland",
+  online: "Online",
 };
 
 function normalizarChavePais(raw?: string | null): string {
@@ -77,6 +83,7 @@ export default function PaginaMapa({
 
   const [campos, setCampos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [erro, setErro] = useState(false);
   const [categoriaFiltro, setCategoriaFiltro] = useState("Todas");
   const [paisFiltro, setPaisFiltro] = useState("Todos");
   const [dropCatOpen, setDropCatOpen] = useState(false);
@@ -101,12 +108,13 @@ export default function PaginaMapa({
   useEffect(() => {
     async function fetchCampos() {
       setLoading(true);
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("campos")
         .select("*")
         .eq("ativo", true)
         .order("created_at", { ascending: false });
-      setCampos(data || []);
+      setErro(!!error);
+      setCampos(ordenarCampos((data || []).filter((c: any) => !isCampoSoAdultos(c))));
       setLoading(false);
     }
     fetchCampos();
@@ -118,9 +126,7 @@ export default function PaginaMapa({
       ...Array.from(
         new Set(
           campos
-            .map((c) =>
-              isEn && c.categoria_en ? c.categoria_en : c.categoria
-            )
+            .map((c) => rotuloCategoria(c, isEn))
             .filter(Boolean)
         )
       ),
@@ -138,7 +144,7 @@ export default function PaginaMapa({
   const camposFiltrados = useMemo(
     () =>
       campos.filter((c) => {
-        const catReal = isEn && c.categoria_en ? c.categoria_en : c.categoria;
+        const catReal = rotuloCategoria(c, isEn);
         if (categoriaFiltro !== "Todas" && catReal !== categoriaFiltro) {
           return false;
         }
@@ -353,7 +359,12 @@ export default function PaginaMapa({
               )}
             </div>
 
-            {loading ? (
+            {erro && !loading ? (
+              <div className="bg-white p-6 rounded-md border border-rose-200 text-center" role="alert">
+                <p className="text-sm font-bold text-[#0F172A] mb-3">{isEn ? "We could not load the camps." : "Não foi possível carregar os campos."}</p>
+                <button type="button" onClick={() => window.location.reload()} className="bg-[#2563EB] text-white text-xs font-black uppercase tracking-widest px-5 py-3 rounded-md border-0 cursor-pointer">{isEn ? "Try again" : "Tentar novamente"}</button>
+              </div>
+            ) : loading ? (
               <div className="space-y-3">
                 {[1, 2, 3].map((i) => (
                   <div

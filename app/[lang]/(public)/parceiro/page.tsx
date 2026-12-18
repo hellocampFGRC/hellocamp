@@ -86,7 +86,7 @@ export default async function ParceiroLandingPage({
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
             <Link
               href={`/${lang}/registo`}
-              className="w-full sm:w-auto bg-[#F59E0B] hover:bg-amber-600 text-white font-black uppercase tracking-widest text-sm px-10 py-5 rounded-md shadow-xl transition-all no-underline"
+              className="w-full sm:w-auto bg-[#F59E0B] hover:bg-amber-500 text-[#0F172A] font-black uppercase tracking-widest text-sm px-10 py-5 rounded-md shadow-xl transition-all no-underline"
             >
               {isEn
                 ? "Join as Partner for Free"
@@ -157,6 +157,28 @@ export default async function ParceiroLandingPage({
                 : "Centralize inscrições, alertas de saúde e restrições alimentares num painel digital simples e seguro."}
             </p>
           </div>
+        </div>
+      </section>
+
+      {/* COMO FUNCIONA + LIGAÇÃO A MONITORES */}
+      <section className="max-w-6xl mx-auto px-4 md:px-8 pb-20">
+        <div className="bg-[#0F172A] text-white rounded-md p-8 md:p-10 flex flex-col md:flex-row md:items-center gap-6 justify-between">
+          <div>
+            <h2 className="text-2xl md:text-3xl font-black tracking-tight mb-2">
+              {isEn ? "Need staff for your camp?" : "Precisa de monitores para o seu campo?"}
+            </h2>
+            <p className="text-slate-300 text-sm md:text-base font-medium m-0 max-w-xl">
+              {isEn
+                ? "Search the National Monitor Pool and invite candidates directly from your organizer dashboard."
+                : "Pesquise na Bolsa Nacional de Monitores e convide candidatos diretamente a partir do seu painel de organizador."}
+            </p>
+          </div>
+          <Link
+            href={`/${lang}/monitores`}
+            className="shrink-0 bg-[#F59E0B] hover:bg-amber-500 text-[#0F172A] font-black uppercase tracking-widest text-xs px-8 py-4 rounded-md no-underline text-center"
+          >
+            {isEn ? "Explore Monitor Pool →" : "Explorar Bolsa de Monitores →"}
+          </Link>
         </div>
       </section>
     </main>

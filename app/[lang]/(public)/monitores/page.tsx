@@ -116,7 +116,7 @@ export default async function MonitoresLandingPage({
         <div className="bg-white rounded-md shadow-xl border border-slate-200 p-6 md:p-8 grid grid-cols-1 sm:grid-cols-3 gap-6 text-center divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
           <div className="pt-2 sm:pt-0">
             <div className="text-3xl md:text-4xl font-black text-[#2563EB] mb-1">
-              100% Direto
+              {isEn ? "100% Direct" : "100% Direto"}
             </div>
             <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
               {isEn
@@ -126,7 +126,7 @@ export default async function MonitoresLandingPage({
           </div>
           <div className="pt-4 sm:pt-0">
             <div className="text-3xl md:text-4xl font-black text-[#16A34A] mb-1">
-              Todo o Ano
+              {isEn ? "All Year Round" : "Todo o Ano"}
             </div>
             <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
               {isEn
@@ -136,7 +136,7 @@ export default async function MonitoresLandingPage({
           </div>
           <div className="pt-4 sm:pt-0">
             <div className="text-3xl md:text-4xl font-black text-[#F59E0B] mb-1">
-              0€ Custos
+              {isEn ? "€0 Fees" : "0€ Custos"}
             </div>
             <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
               {isEn
@@ -234,7 +234,7 @@ export default async function MonitoresLandingPage({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
             <div className="bg-[#F8FAFC] p-6 rounded-md border border-slate-200">
               <span className="inline-block bg-[#2563EB] text-white text-xs font-black px-3 py-1 rounded-md mb-4">
-                PASSO 1
+                {isEn ? "STEP 1" : "PASSO 1"}
               </span>
               <h3 className="text-lg font-black text-[#0F172A] m-0 mb-2">
                 {isEn
@@ -250,7 +250,7 @@ export default async function MonitoresLandingPage({
 
             <div className="bg-[#F8FAFC] p-6 rounded-md border border-slate-200">
               <span className="inline-block bg-[#F59E0B] text-[#0F172A] text-xs font-black px-3 py-1 rounded-md mb-4">
-                PASSO 2
+                {isEn ? "STEP 2" : "PASSO 2"}
               </span>
               <h3 className="text-lg font-black text-[#0F172A] m-0 mb-2">
                 {isEn
@@ -266,7 +266,7 @@ export default async function MonitoresLandingPage({
 
             <div className="bg-[#F8FAFC] p-6 rounded-md border border-slate-200">
               <span className="inline-block bg-[#16A34A] text-white text-xs font-black px-3 py-1 rounded-md mb-4">
-                PASSO 3
+                {isEn ? "STEP 3" : "PASSO 3"}
               </span>
               <h3 className="text-lg font-black text-[#0F172A] m-0 mb-2">
                 {isEn
