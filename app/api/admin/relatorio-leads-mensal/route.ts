@@ -66,7 +66,7 @@ async function processarEnvioRelatorio(
           ? "Pago & Confirmado"
           : l.status_lead_externo === "nao_concretizou"
           ? "Não Concretizou"
-          : "⏳ Por Confirmar";
+          : " Por Confirmar";
       const val = Number(
         l.valor_confirmado_parceiro || l.preco_total || 0
       ).toFixed(0);
