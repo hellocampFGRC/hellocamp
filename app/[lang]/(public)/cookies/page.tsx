@@ -1,4 +1,23 @@
+import type { Metadata } from "next";
+import { buildMetadata } from "@/lib/seo";
 import Link from "next/link";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ lang: string }>;
+}): Promise<Metadata> {
+  const { lang } = await params;
+  const isEn = lang === "en";
+  return buildMetadata({
+    lang,
+    path: "/cookies",
+    title: isEn ? "Cookie Policy" : "Política de Cookies",
+    description: isEn
+      ? "How HelloCamp uses essential and analytics cookies to ensure the best experience and secure bookings."
+      : "Como a HelloCamp utiliza cookies essenciais e analíticos para garantir a melhor experiência e o funcionamento das reservas.",
+  });
+}
 
 export default async function Cookies({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;

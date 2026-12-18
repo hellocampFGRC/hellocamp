@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import { getDictionary } from "@/lib/getDictionary";
 import { getCampoSlug, getCampoUrl, slugifyTexto } from "@/lib/campoSlug";
+import { buildMetadata, TITLE_SUFFIX, TITLE_MAX } from "@/lib/seo";
 import { unstable_noStore as noStore } from "next/cache";
 import { permanentRedirect } from "next/navigation";
 import Link from "next/link";
@@ -9,6 +10,7 @@ import BotaoFavorito from "../../components/BotaoFavorito";
 import BotaoPartilha from "../../components/BotaoPartilha";
 import DescricaoExpansivel from "../../components/DescricaoExpansivel";
 import FormContactoCampo from "../../components/FormContactoCampo";
+import { precoDoCampo, textoIdades } from "@/lib/preco";
 import GaleriaAirbnb from "./GaleriaAirbnb";
 import {
   ReservaProvider,
@@ -187,17 +189,17 @@ export async function generateMetadata({
   const campo = await getCampoLive(id);
 
   if (!campo) {
-    return {
-      title: isEn
-        ? "Camp Not Found | HelloCamp"
-        : "Campo não encontrado | HelloCamp",
-      robots: { index: false, follow: false },
-    };
+    return buildMetadata({
+      lang,
+      path: `/campo/${id}`,
+      title: isEn ? "Camp Not Found" : "Campo não encontrado",
+      indexable: false,
+      follow: false,
+    });
   }
 
   const slugPt = getCampoSlug(campo, "pt");
   const slugEn = getCampoSlug(campo, "en");
-  const slugAtual = isEn ? slugEn : slugPt;
 
   const nomeCampo = isEn && campo.nome_en ? campo.nome_en : campo.nome;
   const catCampo =
@@ -240,30 +242,41 @@ export async function generateMetadata({
     ? "Residencial e Externato"
     : "Campo de Férias";
 
+  // Título: nome + local, <= 60 já com o sufixo (buildMetadata trunca
+  // por palavra se o nome, só por si, já exceder o limite).
   const temLocalNoNome = nomeCampo.toLowerCase().includes(cidade.toLowerCase());
-  const title = isEn
-    ? `${nomeCampo}${!temLocalNoNome ? ` in ${cidade}` : ""} | ${catCampo} & ${regimeLabel} | HelloCamp`
-    : `${nomeCampo}${!temLocalNoNome ? ` em ${cidade}` : ""} | ${regimeLabel} de ${catCampo} | HelloCamp`;
+  const tituloComLocal = temLocalNoNome
+    ? nomeCampo
+    : isEn
+      ? `${nomeCampo} in ${cidade}`
+      : `${nomeCampo} em ${cidade}`;
+  const title =
+    tituloComLocal.length + TITLE_SUFFIX.length <= TITLE_MAX
+      ? tituloComLocal
+      : nomeCampo;
 
-  const precoTxt =
-    precoMin > 0
-      ? isEn
-        ? `From €${precoMin}.`
-        : `Desde ${precoMin}€.`
-      : "";
   const resumoLimpo = descRaw
     .replace(/🔥|•|\*\*/g, "")
     .replace(/\s+/g, " ")
     .trim();
 
-  const baseDesc = isEn
-    ? `${nomeCampo} in ${cidade}, ${pais} (${idades}) — ${regimeLabel}. ${precoTxt} ${resumoLimpo}`
-    : `${nomeCampo} em ${cidade}${
+  // Descrição: local + idades + preço primeiro (nunca cortados),
+  // depois o resumo do campo; buildMetadata garante <= 160.
+  const precoTxt =
+    precoMin > 0
+      ? isEn
+        ? ` · from €${precoMin}`
+        : ` · desde ${precoMin}€`
+      : "";
+  const description = isEn
+    ? `${cidade}, ${pais} · ages ${idades}${precoTxt}. ${
+        resumoLimpo || `${regimeLabel} — ${catCampo}. Book online on HelloCamp.`
+      }`
+    : `${cidade}${
         distrito && distrito !== cidade ? `, ${distrito}` : ""
-      } (${idades}) — ${regimeLabel}. ${precoTxt} ${resumoLimpo}`;
-
-  const description =
-    baseDesc.length > 158 ? baseDesc.slice(0, 155).trim() + "..." : baseDesc;
+      } · ${idades}${precoTxt}. ${
+        resumoLimpo || `${regimeLabel} de ${catCampo}. Reserve online na HelloCamp.`
+      }`;
 
   const keywords = isEn
     ? [
@@ -297,55 +310,18 @@ export async function generateMetadata({
         nomeCampo,
       ];
 
-  const canonicalUrl = `https://www.hellocamp.pt/${lang}/campo/${slugAtual}`;
-  const ogImage = obterImagemCapaValida(campo);
-
-  return {
+  return buildMetadata({
+    lang,
+    path: `/campo/${slugPt}`,
+    pathEn: `/campo/${slugEn}`,
     title,
     description,
     keywords,
-    alternates: {
-      canonical: canonicalUrl,
-      languages: {
-        "pt-PT": `https://www.hellocamp.pt/pt/campo/${slugPt}`,
-        "en-US": `https://www.hellocamp.pt/en/campo/${slugEn}`,
-        "x-default": `https://www.hellocamp.pt/pt/campo/${slugPt}`,
-      },
-    },
-    openGraph: {
-      title,
-      description,
-      url: canonicalUrl,
-      siteName: "HelloCamp",
-      type: "website",
-      locale: isEn ? "en_US" : "pt_PT",
-      alternateLocale: isEn ? ["pt_PT"] : ["en_US"],
-      images: [
-        {
-          url: ogImage,
-          width: 1200,
-          height: 630,
-          alt: `${nomeCampo} — ${cidade}, ${pais}`,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: [ogImage],
-    },
-    robots:
-      campo.ativo === true
-        ? {
-            index: true,
-            follow: true,
-            "max-image-preview": "large",
-            "max-snippet": -1,
-            "max-video-preview": -1,
-          }
-        : { index: false, follow: false },
-  };
+    ogImage: obterImagemCapaValida(campo),
+    ogImageAlt: `${nomeCampo} — ${cidade}, ${pais}`,
+    indexable: campo.ativo === true,
+    follow: campo.ativo === true,
+  });
 }
 
 export default async function DetalhesDoCampo({
@@ -497,6 +473,7 @@ export default async function DetalhesDoCampo({
   const todayISO = new Date().toISOString().split("T")[0];
   const dataMaisCedo = calendario.data_inicio || campo.data_inicio || todayISO;
   const precoMinimo = calcularPrecoMinimo(campo);
+  const precoInfo = precoDoCampo(campo, isEn);
 
   const heroImgUrl = obterImagemCapaValida(campo);
 
@@ -520,7 +497,7 @@ export default async function DetalhesDoCampo({
     : "";
 
   const idadesTexto =
-    (isEn && campo.idade_en ? campo.idade_en : campo.idade) ||
+    textoIdades(campo, isEn) ||
     `${campo.idade_min || 6} ${isEn ? "to" : "aos"} ${campo.idade_max || 17} ${
       isEn ? "years" : "anos"
     }`;
@@ -577,7 +554,7 @@ export default async function DetalhesDoCampo({
           q: `What is the starting price and what is included?`,
           a: `${
             precoMinimo > 0
-              ? `Prices start from €${precoMinimo}.`
+              ? `Prices start from ${precoInfo.texto}.`
               : "Check available packages and dates on this page."
           } Meals: ${alimentacaoCampo || "Check details"}. Insurance: ${
             seguroCampo || "Included"
@@ -608,7 +585,7 @@ export default async function DetalhesDoCampo({
           q: `Qual o preço e o que está incluído na inscrição?`,
           a: `${
             precoMinimo > 0
-              ? `Os valores começam desde ${precoMinimo}€.`
+              ? `Os valores começam desde ${precoInfo.texto}.`
               : "Consulte os pacotes e datas disponíveis nesta página."
           } Alimentação: ${alimentacaoCampo || "Sob consulta"}. Seguro: ${
             seguroCampo || "Incluído"
@@ -680,7 +657,10 @@ export default async function DetalhesDoCampo({
         ...(calendario.data_fim ? { endDate: calendario.data_fim } : {}),
         eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
         eventStatus: "https://schema.org/EventScheduled",
-        typicalAgeRange: `${campo.idade_min || 6}-${campo.idade_max || 17}`,
+        typicalAgeRange:
+          Number(campo.idade_max) >= 90
+            ? `${campo.idade_min || 6}+`
+            : `${campo.idade_min || 6}-${campo.idade_max || 17}`,
         inLanguage: isEn ? "en" : "pt",
         image: [heroImgUrl, ...galeriaValida.slice(0, 4)],
         location: {
@@ -855,15 +835,16 @@ export default async function DetalhesDoCampo({
               <span className="text-xs font-bold text-slate-600 flex items-center gap-1">
                 📍 {localCampo}
               </span>
-              <span className="text-slate-900 bg-amber-100 border border-amber-200 px-2.5 py-0.5 rounded-sm text-xs font-black">
-                ★{" "}
-                {scoreAvaliacoes > 0
-                  ? scoreAvaliacoes.toFixed(1)
-                  : isEn
-                  ? "New"
-                  : "Novo"}{" "}
-                ({totalAvaliacoes})
-              </span>
+              {totalAvaliacoes > 0 && scoreAvaliacoes > 0 && (
+                <span className="text-slate-900 bg-amber-100 border border-amber-200 px-2.5 py-0.5 rounded-sm text-xs font-black">
+                  ★ {scoreAvaliacoes.toFixed(1)} ({totalAvaliacoes})
+                </span>
+              )}
+              {precoInfo.preco > 0 && (
+                <span className="text-xs font-black bg-emerald-50 border border-emerald-200 text-emerald-800 px-2.5 py-0.5 rounded-sm">
+                  {isEn ? "From" : "Desde"} {precoInfo.texto}
+                </span>
+              )}
               <span className="text-xs font-black bg-slate-100 border border-slate-200 text-slate-700 px-2.5 py-0.5 rounded-sm">
                 👶 {idadesTexto}
               </span>
@@ -1138,14 +1119,11 @@ export default async function DetalhesDoCampo({
                   <h2 className="text-xl font-black text-slate-900 m-0">
                     {isEn ? "Reviews" : "Avaliações"}
                   </h2>
-                  <span className="text-slate-900 bg-amber-100 px-2.5 py-1 rounded-sm text-sm font-black">
-                    ★{" "}
-                    {scoreAvaliacoes > 0
-                      ? scoreAvaliacoes.toFixed(1)
-                      : isEn
-                      ? "New"
-                      : "Novo"}
-                  </span>
+                  {totalAvaliacoes > 0 && scoreAvaliacoes > 0 && (
+                    <span className="text-slate-900 bg-amber-100 px-2.5 py-1 rounded-sm text-sm font-black">
+                      ★ {scoreAvaliacoes.toFixed(1)} ({totalAvaliacoes})
+                    </span>
+                  )}
                 </div>
 
                 {!reviews || reviews.length === 0 ? (
