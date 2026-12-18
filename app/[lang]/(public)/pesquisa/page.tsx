@@ -352,29 +352,8 @@ function PesquisaConteudo({ lang }: { lang: string }) {
 
   const temFiltros = q || pais || distrito || categoria || idade || dataInicio;
 
-  const baseUrl = "https://www.hellocamp.pt";
-  const pageTitle = pais
-    ? isEn
-      ? `Holiday & Summer Camps in ${pais} | HelloCamp`
-      : `Campos de Férias em ${pais} — Preços e Inscrições | HelloCamp`
-    : isEn
-    ? "Search Holiday & Summer Camps in Portugal & Abroad | HelloCamp"
-    : "Pesquisar Campos de Férias em Portugal e no Estrangeiro | HelloCamp";
-
-  const pageDesc = isEn
-    ? "Filter and compare verified summer camps, surf camps, adventure programs, and language courses by country, age group, and dates on HelloCamp."
-    : "Filtre e compare campos de férias de verão, Natal, Páscoa, surf, desporto e cursos de línguas por país, distrito, idade e datas na HelloCamp.";
-
   return (
     <>
-      <head>
-        <title>{pageTitle}</title>
-        <meta name="description" content={pageDesc} />
-        <link rel="canonical" href={`${baseUrl}/${lang}/pesquisa`} />
-        <link rel="alternate" hrefLang="pt-PT" href={`${baseUrl}/pt/pesquisa`} />
-        <link rel="alternate" hrefLang="en-US" href={`${baseUrl}/en/pesquisa`} />
-        <link rel="alternate" hrefLang="x-default" href={`${baseUrl}/pt/pesquisa`} />
-      </head>
 
       <main className="min-h-screen bg-[#F8FAFC] font-sans text-[#0F172A] pb-24">
         {/* HEADER DA PESQUISA */}

@@ -16,6 +16,9 @@ export async function generateMetadata({
     description: isEn
       ? "Search and compare holiday camps by district, age, category and price in Portugal and abroad. Book online on HelloCamp."
       : "Pesquise e compare campos de férias por distrito, idade, categoria e preço em Portugal e no estrangeiro. Reserve online na HelloCamp.",
+    keywords: isEn
+      ? ["holiday camps", "summer camps Portugal", "surf camp", "language camp", "kids activities"]
+      : ["campos de férias", "colónias de férias", "campo de férias verão", "surf camp Portugal", "atividades crianças"],
   });
 }
 
