@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 // Importação normal (O Next.js já sabe que é um Client Component devido ao "use client" dentro dele)
 import BotaoPartilhaArtigo from "../components/BotaoPartilhaArtigo";
+import { buildMetadata } from "@/lib/seo";
 
 const FALLBACK_COVER = "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&q=80&w=1200";
 
@@ -12,40 +13,50 @@ const FALLBACK_COVER = "https://images.unsplash.com/photo-1544367567-0f2fcb009e0
 // ═══════════════════════════════════════════
 export async function generateMetadata({ params }: { params: Promise<{ lang: string; slug: string }> }): Promise<Metadata> {
   const { lang, slug } = await params;
-  const isEn = lang === 'en';
+  const isEn = lang === "en";
+  const slugLimpo = decodeURIComponent(slug);
 
   try {
     const { data: post } = await supabase
-      .from('blog_posts')
-      .select('titulo, titulo_en, resumo, resumo_en, imagem_url, created_at')
-      .eq('slug', decodeURIComponent(slug))
+      .from("blog_posts")
+      .select("titulo, titulo_en, resumo, resumo_en, imagem_url, created_at")
+      .eq("slug", slugLimpo)
       .limit(1)
       .maybeSingle();
 
-    if (!post) return { title: 'Blog | HelloCamp' };
+    if (!post) {
+      return buildMetadata({
+        lang,
+        path: `/blog/${slugLimpo}`,
+        title: isEn ? "Article Not Found" : "Artigo não encontrado",
+        indexable: false,
+        follow: false,
+      });
+    }
 
-    const title = (isEn && post.titulo_en ? post.titulo_en : (post.titulo || 'Blog')) + ' | HelloCamp';
-    const description = isEn && post.resumo_en ? post.resumo_en : (post.resumo || '');
-
-    return {
-      title,
-      description,
-      openGraph: {
-        title,
-        description,
-        type: 'article',
-        publishedTime: post.created_at || new Date().toISOString(),
-        images: [{ url: post.imagem_url || FALLBACK_COVER, width: 1200, height: 630 }]
-      }
-    };
-  } catch (error) {
-    return { title: 'Blog | HelloCamp' };
+    return buildMetadata({
+      lang,
+      path: `/blog/${slugLimpo}`,
+      title: (isEn && post.titulo_en ? post.titulo_en : post.titulo) || "Blog",
+      description: isEn && post.resumo_en ? post.resumo_en : post.resumo,
+      descriptionFallback: isEn
+        ? "Guides and articles about holiday camps for parents and organizers on the HelloCamp blog."
+        : "Guias e artigos sobre campos de férias para pais e organizadores no blog da HelloCamp.",
+      ogType: "article",
+      ogImage: post.imagem_url || FALLBACK_COVER,
+      publishedTime: post.created_at || undefined,
+    });
+  } catch {
+    return buildMetadata({
+      lang,
+      path: `/blog/${slugLimpo}`,
+      title: "Blog",
+      indexable: false,
+      follow: false,
+    });
   }
 }
 
-// ═══════════════════════════════════════════
-// PÁGINA PRINCIPAL DO ARTIGO
-// ═══════════════════════════════════════════
 export default async function BlogPostPage({ params }: { params: Promise<{ lang: string; slug: string }> }) {
   const { lang, slug } = await params;
   const isEn = lang === 'en';
