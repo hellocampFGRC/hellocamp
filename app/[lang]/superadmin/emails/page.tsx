@@ -156,7 +156,7 @@ export default function SuperAdminBroadcast({ params }: { params: Promise<{ lang
     <div className="p-4 md:p-8 max-w-7xl mx-auto font-sans">
       <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black text-slate-900 mb-2">Email Marketing & Broadcast</h1>
+          <h1 className="text-2xl font-bold text-slate-900 mb-2">Email Marketing & Broadcast</h1>
           <p className="text-slate-500 font-medium">Crie campanhas dinâmicas, insira imagens e comunique com a base de dados.</p>
         </div>
 

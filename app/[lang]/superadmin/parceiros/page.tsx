@@ -300,7 +300,7 @@ export default function GestaoParceirosHQ({
       } e os respetivos programas já se encontram configurados na secção de Autarquias da HelloCamp!
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-1️⃣ PROGRAMAS CONFIGURADOS EM AUTARQUIAS (${campos.length})
+1. PROGRAMAS CONFIGURADOS EM AUTARQUIAS (${campos.length})
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ${linhasProgramas}
 
@@ -308,7 +308,7 @@ ${linhasProgramas}
 https://www.hellocamp.pt/pt/institucional
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-2️⃣ ACESSO AO PAINEL PARA EDITAR DATAS, VALORES E LINKS
+2. ACESSO AO PAINEL PARA EDITAR DATAS, VALORES E LINKS
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Sempre que precisarem de atualizar datas, valores (incluindo programas gratuitos), descrições ou links externos de inscrição, podem fazê-lo diretamente no vosso painel:
 
@@ -361,7 +361,7 @@ We are delighted to inform you that the official organizer profile for ${empresa
 To publish and activate everything for families and schools, simply complete two quick steps:
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-1️⃣ PREVIEW YOUR PROFILE & CAMPS (PRIVATE ADMIN VIEW)
+1. PREVIEW YOUR PROFILE & CAMPS (PRIVATE ADMIN VIEW)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Before your camps go live to the general public, you can review how they are structured using these exclusive preview links:
 
@@ -374,7 +374,7 @@ ${linhasCampos}
 *(Note: If you wish to adjust any details, photos, dates, prices, or text, you can do so at any time in your Organizer Dashboard).*
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-2️⃣ SIGN THE DIGITAL AGREEMENT & SET YOUR PASSWORD
+2. SIGN THE DIGITAL AGREEMENT & SET YOUR PASSWORD
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 To activate your camps on the platform, click the link below to review and digitally sign the Global Partnership Agreement and set your final password at the end:
 
@@ -423,7 +423,7 @@ The HelloCamp Team
 Para que todo quede publicado y activo para las familias y colegios, solo tiene que completar dos pasos rápidos:
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-1️⃣ VISTA PREVIA DE SU PERFIL Y CAMPAMENTOS (VISIÓN PRIVADA ADMIN)
+1. VISTA PREVIA DE SU PERFIL Y CAMPAMENTOS (VISIÓN PRIVADA ADMIN)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Antes de que los campamentos sean visibles para el público general, puede revisar cómo han quedado estructurados a través de estos enlaces exclusivos:
 
@@ -436,7 +436,7 @@ ${linhasCampos}
 *(Nota: Si desea ajustar algún detalle, fotografía, precio o texto, podrá hacerlo en cualquier momento desde su Panel de Control).*
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-2️⃣ FIRMAR EL CONTRATO DIGITAL Y DEFINIR SU CONTRASEÑA
+2. FIRMAR EL CONTRATO DIGITAL Y DEFINIR SU CONTRASEÑA
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Para activar sus campamentos en la plataforma, acceda al siguiente enlace para revisar y firmar digitalmente el Acuerdo Global de Colaboración y definir su contraseña definitiva:
 
@@ -486,7 +486,7 @@ Nous avons le plaisir de vous informer que le profil officiel d'organisateur de 
 Pour publier et activer vos offres auprès des familles et des écoles, il vous suffit de compléter deux étapes rapides :
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-1️⃣ PRÉVISUALISER VOTRE PROFIL ET VOS SÉJOURS (VUE ADMIN PRIVÉE)
+1. PRÉVISUALISER VOTRE PROFIL ET VOS SÉJOURS (VUE ADMIN PRIVÉE)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Avant même que vos séjours ne soient visibles par le grand public, vous pouvez vérifier leur présentation via ces liens exclusifs :
 
@@ -499,7 +499,7 @@ ${linhasCampos}
 *(Note : Si vous souhaitez modifier un détail, une photo, un tarif ou un texte, vous pourrez le faire à tout moment depuis votre Tableau de Bord).*
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-2️⃣ SIGNER LE CONTRAT NUMÉRIQUE ET DÉFINIR VOTRE MOT DE PASSE
+2. SIGNER LE CONTRAT NUMÉRIQUE ET DÉFINIR VOTRE MOT DE PASSE
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Pour activer vos séjours sur la plateforme, cliquez sur le lien ci-dessous pour consulter et signer numériquement l'Accord Global de Partenariat et définir votre mot de passe définitif :
 
@@ -548,7 +548,7 @@ L'Équipe HelloCamp
 Para que tudo fique publicado e ativo para as famílias e escolas, basta concluir dois passos rápidos:
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-1️⃣ PRÉ-VISUALIZAR O SEU PERFIL E CAMPOS (VISÃO PRIVADA DE ADMIN)
+1. PRÉ-VISUALIZAR O SEU PERFIL E CAMPOS (VISÃO PRIVADA DE ADMIN)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Antes mesmo de os campos ficarem visíveis ao público geral, pode rever como ficaram estruturados através destes links exclusivos de pré-visualização:
 
@@ -561,7 +561,7 @@ ${linhasCampos}
 *(Nota: Caso pretenda ajustar algum detalhe, fotografia, preço ou texto, poderá fazê-lo a qualquer momento no seu Painel de Controlo).*
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-2️⃣ ASSINAR O CONTRATO DIGITAL E DEFINIR A SUA PASSWORD
+2. ASSINAR O CONTRATO DIGITAL E DEFINIR A SUA PASSWORD
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Para ativar os seus campos na plataforma, aceda ao link abaixo para rever e assinar digitalmente o Contrato Global de Parceria e definir no final a sua própria password definitiva:
 
@@ -949,7 +949,7 @@ Equipa HelloCamp
           <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#0E3A68] bg-blue-50 px-3 py-1 rounded-full mb-2">
             SuperAdmin HQ
           </span>
-          <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight m-0">
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight m-0">
             Parceiros & Autarquias
           </h1>
           <p className="text-sm text-slate-500 mt-1 mb-0">

@@ -24,3 +24,22 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Superadmin: consistência com o portal do parceiro (limpo, profissional) */
+.superadmin-shell :where(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.superadmin-shell :where(input, select, textarea) {
+  min-height: 40px;
+}
+.superadmin-shell table {
+  width: 100%;
+}
+@media (max-width: 767px) {
+  .superadmin-shell table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}

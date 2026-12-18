@@ -21,7 +21,6 @@ export default function FaturacaoGlobalHQ({
       { data: reservasData },
       { data: camposData },
       { data: perfisData },
-      { data: criancasData },
     ] = await Promise.all([
       supabase
         .from("reservas")
@@ -37,11 +36,6 @@ export default function FaturacaoGlobalHQ({
         .select(
           "id, nome_completo, email, telefone, nif, empresa_nome, taxa_comissao, base_comissao"
         ),
-      supabase
-        .from("criancas")
-        .select(
-          "id, nome, data_nascimento, sexo, restricoes_alimentares, doencas_cronicas"
-        ),
     ]);
 
     if (reservasData) {
@@ -50,13 +44,10 @@ export default function FaturacaoGlobalHQ({
         const organizador =
           perfisData?.find((p) => p.id === res.organizador_id) || {};
         const pai = perfisData?.find((p) => p.id === res.cliente_id) || {};
-        const crianca =
-          criancasData?.find((c) => c.id === res.crianca_id) || {};
 
         return {
           ...res,
           campos: campo,
-          crianca: crianca,
           pai: pai,
           organizador: organizador,
         };
@@ -171,7 +162,7 @@ export default function FaturacaoGlobalHQ({
     <div className="max-w-7xl mx-auto font-sans pb-20">
       <div className="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-black text-slate-900 m-0">
+          <h1 className="text-2xl font-bold text-slate-900 m-0">
             Tesouraria Global & Reembolsos Stripe
           </h1>
           <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mt-1 mb-0">
@@ -210,7 +201,7 @@ export default function FaturacaoGlobalHQ({
           <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 block mb-1">
             Volume Bruto (GMV Pago)
           </span>
-          <span className="text-3xl font-black text-slate-900">
+          <span className="text-2xl font-bold text-slate-900">
             {volumeTotal.toFixed(2)}€
           </span>
         </div>

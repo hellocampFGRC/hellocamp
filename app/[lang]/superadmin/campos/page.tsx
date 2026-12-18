@@ -185,7 +185,7 @@ export default function GestaoCamposHQ({
           <span className="inline-block text-[10px] font-black uppercase tracking-widest text-[#0E3A68] bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-sm mb-2">
             SuperAdmin Master HQ
           </span>
-          <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight m-0">
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight m-0">
             Gestão Global de Campos & Comissões
           </h1>
           <p className="text-xs font-bold text-slate-500 mt-1 mb-0">
@@ -341,7 +341,7 @@ export default function GestaoCamposHQ({
                     >
                       {isAprovado && c.ativo
                         ? "✓ Online (Ativo)"
-                        : "⏳ Oculto (Clicar p/ Ativar)"}
+                        : " Oculto (Clicar p/ Ativar)"}
                     </button>
                   </td>
 
