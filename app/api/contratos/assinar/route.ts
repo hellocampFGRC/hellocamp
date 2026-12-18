@@ -239,8 +239,8 @@ export async function POST(req: Request) {
     await supabaseAdmin
       .from("campos")
       .update({
-        status_aprovacao: "Aprovado",
-        ativo: true,
+        status_aprovacao: isSuper ? "Aprovado" : "Pendente de Revisão",
+        ativo: isSuper,
         contrato_dados: contratoDadosFinal,
         contrato_parceiro_url: contratoUrl,
         taxa_comissao: taxaFinal,
