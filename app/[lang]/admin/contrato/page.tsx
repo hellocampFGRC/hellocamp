@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, use } from "react";
-import { supabase } from "@/lib/supabase";
+import { supabase, authHeaders } from "@/lib/supabase";
 import Link from "next/link";
 import jsPDF from "jspdf";
 
@@ -285,6 +285,7 @@ export default function GestaoContratoGlobalPage({
 
       const res = await fetch("/api/contratos/assinar", {
         method: "POST",
+        headers: await authHeaders(),
         body: formData,
       });
 
@@ -1115,6 +1116,7 @@ export default function GestaoContratoGlobalPage({
 
       const res = await fetch("/api/contratos/assinar", {
         method: "POST",
+        headers: await authHeaders(),
         body: formData,
       });
 

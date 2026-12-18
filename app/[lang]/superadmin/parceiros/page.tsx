@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, use } from "react";
-import { supabase } from "@/lib/supabase";
+import { supabase, authHeaders } from "@/lib/supabase";
 import { getCampoSlug } from "@/lib/campoSlug";
 import Link from "next/link";
 
@@ -736,7 +736,7 @@ Equipa HelloCamp
       } else {
         const res = await fetch("/api/notificar-reserva/admin/criar-parceiro", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...(await authHeaders()) },
           body: JSON.stringify({
             action: "create",
             role: form.role,
@@ -798,7 +798,7 @@ Equipa HelloCamp
     try {
       const res = await fetch("/api/notificar-reserva/admin/criar-parceiro", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await authHeaders()) },
         body: JSON.stringify({
           action: "reset_password",
           id: resetModalParceiro.id,
@@ -863,7 +863,7 @@ Equipa HelloCamp
     try {
       const res = await fetch("/api/notificar-reserva/admin/criar-parceiro", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await authHeaders()) },
         body: JSON.stringify({
           action: "send_onboarding_email",
           email: welcomeData.email,

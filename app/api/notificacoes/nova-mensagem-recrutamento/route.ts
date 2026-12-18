@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
+import { requireUser } from '@/lib/apiAuth';
 import { Resend } from 'resend';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireUser(request);
+    if (!auth.ok) return auth.response;
     const body = await request.json();
     const { destinatarioEmail, nomeRemetente, textoMensagem, tipoDestinatario, lang = 'pt' } = body;
 

@@ -416,14 +416,11 @@ export async function GET(request: Request) {
   try {
     const authHeader = request.headers.get('authorization');
     const { searchParams } = new URL(request.url);
-    const urlSecret = searchParams.get('secret');
     const cronSecret = process.env.CRON_SECRET?.replace(/['"]+/g, '').trim();
 
     // Aceita TANTO o Header (Bearer) COMO o link direto (?secret=...)
-    const isAuthorized =
-      !cronSecret ||
-      authHeader === `Bearer ${cronSecret}` ||
-      urlSecret === cronSecret;
+    // Fail-closed: exige CRON_SECRET e header Bearer (sem ?secret=, que fica em logs).
+    const isAuthorized = !!cronSecret && authHeader === `Bearer ${cronSecret}`;
 
     if (!isAuthorized) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });

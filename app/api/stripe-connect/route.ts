@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireRole } from '@/lib/apiAuth';
 import Stripe from 'stripe';
 import { createClient } from '@supabase/supabase-js';
 
@@ -9,6 +10,8 @@ const supabaseAdmin = createClient(
 );
 
 export async function POST(req: Request) {
+  const auth = await requireRole(req, ['organizador', 'autarquia', 'parceiro', 'admin']);
+  if (!auth.ok) return auth.response;
   const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
   
   if (!stripeSecretKey) {
@@ -20,6 +23,9 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const { userId, email, lang } = body;
+    if (!auth.ctx.isSuperadmin && userId !== auth.ctx.user.id) {
+      return NextResponse.json({ error: 'Sem permissão.' }, { status: 403 });
+    }
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.hellocamp.pt';
 
     // 1. Procurar se o perfil já tem uma conta Stripe Connect associada

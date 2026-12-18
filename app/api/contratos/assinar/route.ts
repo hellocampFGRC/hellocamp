@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { requireUser } from "@/lib/apiAuth";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +51,7 @@ export async function POST(req: Request) {
     // 2. Carregar o perfil na base de dados
     const { data: perfil, error: fetchError } = await supabaseAdmin
       .from("perfis")
-      .select("email, email_publico, contrato_dados, taxa_comissao, base_comissao")
+      .select("email, email_publico, contrato_dados, taxa_comissao, base_comissao, status_contrato")
       .eq("id", id)
       .maybeSingle();
 
@@ -58,6 +59,23 @@ export async function POST(req: Request) {
       return NextResponse.json(
         { error: "Perfil de parceiro não encontrado na base de dados." },
         { status: 404 }
+      );
+    }
+
+    // Fase 0: sessão opcional (link de assinatura), mas com limites:
+    // - com sessão, só o próprio parceiro ou superadmin;
+    // - sem sessão, só onboarding ainda não aprovado (nunca reset de conta aprovada);
+    // - aprovação final é do superadmin (sem auto-aprovação).
+    const auth = await requireUser(req);
+    const isSelf = auth.ok && auth.ctx.user.id === id;
+    const isSuper = auth.ok && auth.ctx.isSuperadmin;
+    if (auth.ok && !isSelf && !isSuper) {
+      return NextResponse.json({ error: "Sem permissão." }, { status: 403 });
+    }
+    if (!auth.ok && perfil.status_contrato === "Aprovado") {
+      return NextResponse.json(
+        { error: "Este contrato já foi aprovado. Inicie sessão para continuar." },
+        { status: 403 }
       );
     }
 
@@ -194,9 +212,9 @@ export async function POST(req: Request) {
         telefone_publico: contratoDados.telefone || null,
         morada_sede: contratoDados.morada || null,
         website: contratoDados.website || null,
-        status_contrato: "Aprovado",
-        parceiro_verificado: true,
-        verificado: true,
+        status_contrato: isSuper ? "Aprovado" : "Pendente de Revisão",
+        parceiro_verificado: isSuper,
+        verificado: isSuper,
         contrato_dados: contratoDadosFinal,
         taxa_comissao: taxaFinal,
         base_comissao: baseFinal,

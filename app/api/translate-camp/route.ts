@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireRole } from '@/lib/apiAuth';
 import { createClient } from "@supabase/supabase-js";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -19,12 +20,17 @@ async function traduzir(texto: string): Promise<string> {
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireRole(request, ['organizador', 'autarquia', 'parceiro', 'admin']);
+    if (!auth.ok) return auth.response;
     const { id } = await request.json();
     if (!id) return NextResponse.json({ error: "ID do campo em falta" }, { status: 400 });
 
     // 1. Procura os dados originais em Português
     const { data: campo, error: fetchError } = await supabase.from("campos").select("*").eq("id", id).single();
     if (fetchError || !campo) return NextResponse.json({ error: "Campo não encontrado" }, { status: 404 });
+    if (!auth.ctx.isSuperadmin && campo.organizador_id !== auth.ctx.user.id) {
+      return NextResponse.json({ error: "Sem permissão." }, { status: 403 });
+    }
 
     // 2. Executa as traduções em segundo plano no servidor
     const [

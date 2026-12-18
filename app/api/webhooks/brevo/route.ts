@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { secretMatches } from '@/lib/apiAuth';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +15,8 @@ export async function POST(req: Request) {
     const tokenHeader = req.headers.get("auth-token");
     const secret = process.env.BREVO_WEBHOOK_SECRET;
 
-    if (secret && tokenHeader !== secret) {
+    // Fail-closed: sem segredo configurado ou sem correspondência, rejeita.
+    if (!secretMatches(tokenHeader, secret)) {
       return NextResponse.json({ error: "Acesso não autorizado." }, { status: 401 });
     }
 

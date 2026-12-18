@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireSuperadmin } from '@/lib/apiAuth';
 import { createClient } from "@supabase/supabase-js";
 
 function slugifyFallback(text: string): string {
@@ -14,6 +15,8 @@ function slugifyFallback(text: string): string {
 
 export async function POST(req: Request) {
   try {
+    const auth = await requireSuperadmin(req);
+    if (!auth.ok) return auth.response;
     const body = await req.json();
     const { action } = body;
 

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireRole, secretMatches } from '@/lib/apiAuth';
 import { createClient } from "@supabase/supabase-js";
 
 export const dynamic = "force-dynamic";
@@ -162,7 +163,12 @@ async function processarEnvioRelatorio(
 // Disparo manual a partir do Portal Parceiro ou SuperAdmin
 export async function POST(req: Request) {
   try {
+    const auth = await requireRole(req, ['organizador', 'autarquia', 'parceiro', 'admin']);
+    if (!auth.ok) return auth.response;
     const { organizadorId, mes } = await req.json();
+    if (!auth.ctx.isSuperadmin && organizadorId !== auth.ctx.user.id) {
+      return NextResponse.json({ error: 'Sem permissão.' }, { status: 403 });
+    }
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
     const resendKey = process.env.RESEND_API_KEY!;
@@ -198,11 +204,9 @@ export async function POST(req: Request) {
 
 // Disparo automático mensal (Vercel Cron) para todos os parceiros com link_externo
 export async function GET(req: Request) {
-  const authHeader = req.headers.get("authorization");
-  if (
-    process.env.CRON_SECRET &&
-    authHeader !== `Bearer ${process.env.CRON_SECRET}`
-  ) {
+  const authHeader = req.headers.get("authorization") || "";
+  const token = authHeader.toLowerCase().startsWith("bearer ") ? authHeader.slice(7) : null;
+  if (!secretMatches(token, process.env.CRON_SECRET)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

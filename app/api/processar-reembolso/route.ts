@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireSuperadmin } from '@/lib/apiAuth';
 import Stripe from 'stripe';
 import { Resend } from 'resend';
 import { createClient } from '@supabase/supabase-js';
@@ -6,6 +7,8 @@ import { createClient } from '@supabase/supabase-js';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
+  const auth = await requireSuperadmin(req);
+  if (!auth.ok) return auth.response;
   const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
   const resendApiKey = process.env.RESEND_API_KEY;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;

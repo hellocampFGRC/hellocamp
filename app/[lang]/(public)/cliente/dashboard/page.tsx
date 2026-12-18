@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, use } from "react";
-import { supabase } from "@/lib/supabase";
+import { supabase, authHeaders } from "@/lib/supabase";
 import Link from "next/link";
 
 export default function DashboardCliente({
@@ -236,7 +236,7 @@ export default function DashboardCliente({
     try {
       const res = await fetch("/api/inbox/send-change-request", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await authHeaders()) },
         body: JSON.stringify({
           reservaId: reserva.id,
           organizadorId:
@@ -275,7 +275,7 @@ export default function DashboardCliente({
     try {
       const res = await fetch("/api/cancelar-reserva", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await authHeaders()) },
         body: JSON.stringify({ reservaId: reserva.id }),
       });
 
