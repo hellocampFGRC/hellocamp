@@ -248,7 +248,7 @@ export default function MeusCamposAdminPage({
                         </span>
                       ) : (
                         <span className="bg-[#F59E0B] text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md">
-                          ⏸️ {isEn ? "Draft / Hidden" : "Rascunho / Oculto"}
+                           {isEn ? "Draft / Hidden" : "Rascunho / Oculto"}
                         </span>
                       )}
 
@@ -399,7 +399,7 @@ export default function MeusCamposAdminPage({
                       </span>
                     ) : (
                       <span className="bg-[#F59E0B] text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md">
-                        ⏳{" "}
+                        {" "}
                         {campo.status_aprovacao ||
                           (isEn ? "Under Review" : "Pendente de Revisão")}
                       </span>

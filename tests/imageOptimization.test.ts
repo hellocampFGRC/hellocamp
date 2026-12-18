@@ -4,7 +4,8 @@ import {
   scaledDimensions,
   isOptimizableImage,
   outputName,
-  inputTooLargeMessage,
+  invalidImageMessage,
+  optimizeImages,
   DEFAULT_MAX_SIDE,
   AVATAR_MAX_SIDE,
   DEFAULT_QUALITY,
@@ -35,7 +36,16 @@ test("nome de saída segue o mime real", () => {
   assert.equal(outputName("logo.png", "image/jpeg"), "logo.jpg");
 });
 
-test("mensagem de limite PT/EN", () => {
-  assert.match(inputTooLargeMessage(false), /25 MB/);
-  assert.match(inputTooLargeMessage(true), /too large/);
+test("sem limite de tamanho: erro só para imagem inválida/corrompida", () => {
+  assert.match(invalidImageMessage(false, "foto.jpg"), /não é uma imagem válida/);
+  assert.match(invalidImageMessage(true, "foto.jpg"), /not a valid image/);
+  assert.doesNotMatch(invalidImageMessage(false), /25 MB|demasiado grande/);
+});
+
+test("lote: documentos passam intactos, sem bloqueio por tamanho", async () => {
+  const pdf = new File(["%PDF-1.7"], "brochura.pdf", { type: "application/pdf" });
+  const svg = new File(["<svg/>"], "logo.svg", { type: "image/svg+xml" });
+  const { files, errors } = await optimizeImages([pdf, svg]);
+  assert.equal(files.length, 2);
+  assert.equal(errors.length, 0);
 });

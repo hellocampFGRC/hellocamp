@@ -17,7 +17,8 @@ import {
   SeletorOpcoes,
   CaixaResumo,
 } from "./CaixaReserva";
-import { ShieldCheck, Tent, Users } from "lucide-react";
+import { FileDown, ShieldCheck, Tent, Users } from "lucide-react";
+import { normalizarBrochuras } from "@/lib/brochura";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -889,32 +890,42 @@ export default async function DetalhesDoCampo({
                 </h2>
                 <DescricaoExpansivel texto={descCampo} isEn={isEn} />
 
-                {Array.isArray(campo.programas_pdf) &&
-                  campo.programas_pdf.length > 0 && (
-                    <div className="mt-6 pt-6 border-t border-slate-100">
-                      <h3 className="text-xs font-black uppercase tracking-widest text-slate-400 mb-3">
-                        {" "}
-                        {isEn
-                          ? "Download Official Brochure / Schedule (PDF)"
-                          : "Descarregar Programa Detalhado / Horário (PDF)"}
-                      </h3>
-                      <div className="flex flex-wrap gap-3">
-                        {campo.programas_pdf.map((doc: any, i: number) => (
+                {normalizarBrochuras(campo.programas_pdf).length > 0 && (
+                  <div className="mt-7 pt-6 border-t border-slate-100">
+                    <h3 className="text-base font-bold text-slate-900 mb-1">
+                      {isEn
+                        ? "Camp brochure / presentation"
+                        : "Brochura / apresentação do campo"}
+                    </h3>
+                    <p className="text-sm text-slate-500 mt-0 mb-4">
+                      {isEn
+                        ? "Detailed programme provided by the organiser (PDF)."
+                        : "Programa detalhado disponibilizado pelo organizador (PDF)."}
+                    </p>
+                    <div className="flex flex-wrap gap-3">
+                      {normalizarBrochuras(campo.programas_pdf).map(
+                        (doc, i) => (
                           <a
-                            key={i}
+                            key={`${doc.url}-${i}`}
                             href={doc.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-[#167524] border border-emerald-200 px-4 py-3 rounded-md text-xs font-black no-underline transition-colors shadow-sm"
+                            className="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 px-4 py-2.5 rounded-md text-sm font-semibold no-underline transition-colors"
                           >
-                            {" "}
+                            <FileDown
+                              className="h-4 w-4 shrink-0 text-blue-700"
+                              aria-hidden="true"
+                            />
                             {doc.nome ||
-                              (isEn ? "Brochure PDF" : "Programa PDF")}
+                              (isEn
+                                ? "Download brochure (PDF)"
+                                : "Descarregar brochura (PDF)")}
                           </a>
-                        ))}
-                      </div>
+                        )
+                      )}
                     </div>
-                  )}
+                  </div>
+                )}
               </div>
 
               {/* INFORMAÇÕES LOGÍSTICAS */}
