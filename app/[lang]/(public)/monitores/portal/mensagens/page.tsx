@@ -4,6 +4,7 @@ import React, { useEffect, useState, use } from "react";
 import { supabase, authHeaders } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { Tent } from "lucide-react";
 
 export default function MonitorMensagensRecrutamentoPage({
   params,
@@ -197,7 +198,7 @@ export default function MonitorMensagensRecrutamentoPage({
         <div className="bg-[#0F172A] text-white p-6 md:p-8 rounded-md border-b-4 border-[#F59E0B] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <span className="bg-[#F59E0B] text-white text-[9px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-md inline-block mb-1.5">
-              💬 {isEn ? "Recruitment Inbox" : "Caixa de Convites de Trabalho"}
+               {isEn ? "Recruitment Inbox" : "Caixa de Convites de Trabalho"}
             </span>
             <h1 className="text-2xl font-black m-0">
               {isEn
@@ -239,7 +240,7 @@ export default function MonitorMensagensRecrutamentoPage({
                   >
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <strong className="text-xs font-black truncate">
-                        🏢 {conv.parceiro_nome}
+                         {conv.parceiro_nome}
                       </strong>
                       {!conv.lida && (
                         <span className="bg-[#F43F5E] text-white text-[9px] font-black px-2 py-0.5 rounded-md">
@@ -263,7 +264,7 @@ export default function MonitorMensagensRecrutamentoPage({
           <div className="lg:col-span-8 flex flex-col justify-between bg-white">
             {!conversaAtiva ? (
               <div className="flex-1 flex flex-col items-center justify-center p-12 text-center">
-                <span className="text-4xl mb-3">🏕️</span>
+                <span className="text-4xl mb-3"><Tent className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
                 <h3 className="text-base font-black text-[#0F172A] m-0 mb-1">
                   Seleciona uma proposta à esquerda
                 </h3>
@@ -279,7 +280,7 @@ export default function MonitorMensagensRecrutamentoPage({
                       Organizador Verificado HelloCamp
                     </span>
                     <h3 className="text-base font-black m-0">
-                      🏢 {conversaAtiva.parceiro_nome}
+                       {conversaAtiva.parceiro_nome}
                     </h3>
                   </div>
                   <Link

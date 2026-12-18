@@ -64,32 +64,32 @@ export default function ClienteLayout({
     {
       href: `/${lang}/cliente/dashboard`,
       active: pathname.includes("/dashboard"),
-      icon: "🏕️",
+      icon: "",
       label: isEn ? "My Bookings" : "As Minhas Reservas",
     },
     {
       href: `/${lang}/cliente/criancas`,
       active: pathname.includes("/criancas"),
-      icon: "👦",
+      icon: "",
       label: isEn ? "My Children" : "Os Meus Filhos",
     },
     {
       href: `/${lang}/cliente/mensagens`,
       active: pathname.includes("/mensagens"),
-      icon: "💬",
+      icon: "",
       label: isEn ? "Messages" : "Mensagens",
       badge: unreadMsgs,
     },
     {
       href: `/${lang}/cliente/favoritos`,
       active: pathname.includes("/favoritos"),
-      icon: "❤️",
+      icon: "",
       label: isEn ? "Wishlists" : "Favoritos",
     },
     {
       href: `/${lang}/cliente/perfil`,
       active: pathname.includes("/perfil"),
-      icon: "🛡️",
+      icon: "",
       label: isEn ? "Profile & Security" : "Perfil e Segurança",
     },
   ];

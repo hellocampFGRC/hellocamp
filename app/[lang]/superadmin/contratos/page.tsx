@@ -325,7 +325,7 @@ export default function GestaoContratosHQ({
                     {assinado ? (
                       <div>
                         <span className="text-xs font-black text-[#167524]">
-                          ✍️ {c.contrato_dados.assinaturaNome}
+                           {c.contrato_dados.assinaturaNome}
                         </span>
                         <div className="text-[10px] text-slate-400">
                           IP: {c.contrato_dados.ipAssinatura || "Registado"}
@@ -401,9 +401,7 @@ export default function GestaoContratosHQ({
                 type="button"
                 onClick={() => setModalPerfil(null)}
                 className="w-8 h-8 rounded-full bg-slate-100 font-black cursor-pointer"
-              >
-                ✕
-              </button>
+              ></button>
             </div>
 
             {/* BARRA DE ACÕES RÁPIDAS */}
@@ -413,7 +411,7 @@ export default function GestaoContratosHQ({
                 onClick={gerarLinkAssinatura}
                 className="bg-[#0E3A68] hover:bg-[#0b2b4d] text-white font-black uppercase tracking-widest text-xs px-5 py-3 rounded-xl cursor-pointer shadow-sm"
               >
-                🔗 Gerar Link de Assinatura & Password
+                 Gerar Link de Assinatura & Password
               </button>
 
               <button
@@ -423,7 +421,7 @@ export default function GestaoContratosHQ({
               >
                 {isEditing
                   ? "Cancelar Edição"
-                  : "✏️ Pré-Configurar Comissão e Termos"}
+                  : "Pré-Configurar Comissão e Termos"}
               </button>
 
               {pdfGlobalUrl && (
@@ -433,7 +431,7 @@ export default function GestaoContratosHQ({
                   rel="noopener noreferrer"
                   className="bg-emerald-50 border border-emerald-200 text-[#167524] font-black uppercase tracking-widest text-xs px-4 py-3 rounded-xl no-underline flex items-center"
                 >
-                  📥 Abrir PDF Assinado
+                   Abrir PDF Assinado
                 </a>
               )}
             </div>
@@ -576,7 +574,7 @@ export default function GestaoContratosHQ({
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-xl font-black text-slate-900 m-0 mb-2">
-              🔗 Link de Onboarding & Assinatura
+               Link de Onboarding & Assinatura
             </h3>
             <p className="text-xs text-slate-600 leading-relaxed mb-4">
               Ao abrir este link, o parceiro introduz o seu e-mail (

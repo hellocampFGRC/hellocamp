@@ -1158,7 +1158,7 @@ export function SeletorOpcoes() {
         {/* QUANTIDADE DE PARTICIPANTES */}
         <div className="flex items-center gap-3 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
           <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">
-            👦 {ctx.isEn ? "Children:" : "Participantes:"}
+             {ctx.isEn ? "Children:" : "Participantes:"}
           </span>
           <button
             type="button"
@@ -1351,7 +1351,7 @@ export function SeletorOpcoes() {
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <label className="text-[11px] font-black uppercase tracking-widest text-slate-400">
-              📅{" "}
+              {" "}
               {ctx.isEn
                 ? "Select Your Dates on the Calendar"
                 : "Selecione os Dias / Semanas no Calendário"}
@@ -1461,7 +1461,7 @@ export function SeletorOpcoes() {
       {ctx.opcoesAlojamento && ctx.opcoesAlojamento.length > 0 && (
         <div className="pt-4 border-t border-slate-100">
           <label className="block text-[11px] font-black uppercase tracking-widest text-slate-400 mb-3">
-            🛏️{" "}
+            {" "}
             {ctx.isEn
               ? "Accommodation Option (Optional)"
               : "Opção de Alojamento (Opcional)"}
@@ -1521,7 +1521,7 @@ export function SeletorOpcoes() {
       {ctx.perguntasParsed && ctx.perguntasParsed.length > 0 && (
         <div className="pt-4 border-t border-slate-100 space-y-5">
           <label className="block text-[11px] font-black uppercase tracking-widest text-slate-400">
-            📋{" "}
+            {" "}
             {ctx.isEn ? "Participant Preferences" : "Opções por Participante"}
           </label>
           {Array.from({ length: ctx.quantidade }).map((_, idx) => {
@@ -1532,7 +1532,7 @@ export function SeletorOpcoes() {
                 className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3"
               >
                 <span className="block text-xs font-black text-[#0E3A68]">
-                  👦 {ctx.isEn ? `Participant ${pNum}` : `Participante ${pNum}`}
+                   {ctx.isEn ? `Participant ${pNum}` : `Participante ${pNum}`}
                 </span>
                 {ctx.perguntasParsed.map((perg: any, pIdx: number) => {
                   const valorAtual =
@@ -1584,7 +1584,7 @@ export function SeletorOpcoes() {
       {(ctx.valSeguro > 0 || ctx.valTransporte > 0) && (
         <div className="pt-4 border-t border-slate-100 space-y-3">
           <label className="block text-[11px] font-black uppercase tracking-widest text-slate-400">
-            ➕ {ctx.isEn ? "Optional Supplements" : "Suplementos Opcionais"}
+             {ctx.isEn ? "Optional Supplements" : "Suplementos Opcionais"}
           </label>
           {ctx.valSeguro > 0 && (
             <label className="flex items-center justify-between p-4 rounded-2xl border border-slate-200 bg-slate-50 cursor-pointer">
@@ -1596,7 +1596,7 @@ export function SeletorOpcoes() {
                   className="w-4 h-4 accent-[#0E3A68]"
                 />
                 <span className="text-xs font-black text-slate-800">
-                  🛡️ {ctx.isEn ? "Extra Insurance" : "Seguro Opcional"}
+                   {ctx.isEn ? "Extra Insurance" : "Seguro Opcional"}
                 </span>
               </div>
               <span className="text-xs font-black text-[#0E3A68]">
@@ -1614,7 +1614,7 @@ export function SeletorOpcoes() {
                   className="w-4 h-4 accent-[#0E3A68]"
                 />
                 <span className="text-xs font-black text-slate-800">
-                  🚌 {ctx.isEn ? "Transport / Transfer" : "Transporte / Transfer"}
+                   {ctx.isEn ? "Transport / Transfer" : "Transporte / Transfer"}
                 </span>
               </div>
               <span className="text-xs font-black text-[#0E3A68]">
@@ -1725,7 +1725,7 @@ export function CaixaResumo() {
                     )
                     .join(" + ")}
                   {ctx.quantidade > 1
-                    ? ` × ${ctx.quantidade} ${
+                    ? `× ${ctx.quantidade} ${
                         ctx.isEn ? "children" : "participantes"
                       }`
                     : ""}
@@ -1740,7 +1740,7 @@ export function CaixaResumo() {
                         ctx.isEn ? "participant" : "participante"
                       }`}
                   {ctx.quantidade > 1
-                    ? ` × ${ctx.quantidade} ${
+                    ? `× ${ctx.quantidade} ${
                         ctx.isEn ? "children" : "participantes"
                       }`
                     : ""}
@@ -1753,7 +1753,7 @@ export function CaixaResumo() {
           {ctx.resumoDatasSelecionadas.length > 0 && (
             <div className="bg-blue-50/50 border border-blue-100 rounded-xl p-3 space-y-1.5">
               <span className="block text-[10px] font-black uppercase tracking-widest text-[#0E3A68]">
-                📅{" "}
+                {" "}
                 {ctx.isModoSemana
                   ? ctx.isEn
                     ? "Selected Week(s)"
@@ -1778,7 +1778,7 @@ export function CaixaResumo() {
           {ctx.perguntasParsed && ctx.perguntasParsed.length > 0 && (
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
               <span className="block text-[10px] font-black uppercase tracking-widest text-slate-400">
-                📋 {ctx.isEn ? "Selected Options" : "Opções Selecionadas"}
+                 {ctx.isEn ? "Selected Options" : "Opções Selecionadas"}
               </span>
               {Array.from({ length: ctx.quantidade }).map((_, idx) => {
                 const pNum = idx + 1;
@@ -1787,7 +1787,7 @@ export function CaixaResumo() {
                   <div key={pNum} className="space-y-1 text-[11px]">
                     {ctx.quantidade > 1 && (
                       <span className="block font-black text-[#0E3A68]">
-                        👦{" "}
+                        {" "}
                         {ctx.isEn
                           ? `Participant ${pNum}`
                           : `Participante ${pNum}`}
@@ -1817,7 +1817,7 @@ export function CaixaResumo() {
 
           {ctx.alojamentoSelecionado && (
             <div className="flex justify-between font-bold text-slate-600">
-              <span>🛏️ {ctx.alojamentoSelecionado.nome}</span>
+              <span> {ctx.alojamentoSelecionado.nome}</span>
               <span>
                 +{(ctx.custoAlojamentoUnit * ctx.quantidade).toFixed(2)}€
               </span>
@@ -1826,35 +1826,35 @@ export function CaixaResumo() {
 
           {ctx.extraSeguro && (
             <div className="flex justify-between font-bold text-slate-600">
-              <span>🛡️ Seguro</span>
+              <span> Seguro</span>
               <span>+{ctx.custoSeguro.toFixed(2)}€</span>
             </div>
           )}
 
           {ctx.extraTransporte && (
             <div className="flex justify-between font-bold text-slate-600">
-              <span>🚌 Transporte</span>
+              <span> Transporte</span>
               <span>+{ctx.custoTransporte.toFixed(2)}€</span>
             </div>
           )}
 
           {ctx.taxaMatriculaTotal > 0 && (
             <div className="flex justify-between font-bold text-slate-600">
-              <span>📝 Taxa de Matrícula</span>
+              <span> Taxa de Matrícula</span>
               <span>+{ctx.taxaMatriculaTotal.toFixed(2)}€</span>
             </div>
           )}
 
           {ctx.taxaMaterialTotal > 0 && (
             <div className="flex justify-between font-bold text-slate-600">
-              <span>🎒 Taxa de Material</span>
+              <span> Taxa de Material</span>
               <span>+{ctx.taxaMaterialTotal.toFixed(2)}€</span>
             </div>
           )}
 
           {ctx.valorDesconto > 0 && (
             <div className="flex justify-between gap-2 font-black text-[#167524] bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
-              <span>✨ {ctx.nomeDescontoAplicado || "Desconto"}</span>
+              <span> {ctx.nomeDescontoAplicado || "Desconto"}</span>
               <span className="shrink-0">-{ctx.valorDesconto.toFixed(2)}€</span>
             </div>
           )}

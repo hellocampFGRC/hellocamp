@@ -49,6 +49,20 @@ export async function POST(req: Request) {
     return new NextResponse(`Webhook Error: ${error.message}`, { status: 400 });
   }
 
+  if (event.type === 'customer.subscription.deleted') {
+    try {
+      const sub = event.data.object as Stripe.Subscription;
+      const { data: perfil } = await supabase.from('perfis')
+        .select('id').eq('plano_destaque_stripe_subscription', sub.id).maybeSingle();
+      if (perfil) {
+        await supabase.from('perfis').update({ plano_destaque_estado: 'cancelado' }).eq('id', perfil.id);
+        await supabase.from('campos').update({ destaque_ativo: false })
+          .eq('organizador_id', perfil.id).eq('destaque_ativo', true);
+      }
+    } catch {}
+    return new NextResponse('Subscrição Destaque cancelada.', { status: 200 });
+  }
+
   if (
     event.type === 'checkout.session.completed' ||
     event.type === 'checkout.session.async_payment_succeeded'
@@ -61,10 +75,35 @@ export async function POST(req: Request) {
       });
     }
 
+    if (session.metadata?.tipo === 'plano_destaque') {
+      // Plano Destaque: ativa período de 1 mês nos campos escolhidos.
+      // Sem a migration executada, as colunas não existem e isto degrada
+      // sem erro (o pagamento fica registado na Stripe para reconciliação).
+      try {
+        const parceiroId = session.metadata.parceiro_id;
+        const campoIds = JSON.parse(session.metadata.campo_ids || '[]');
+        const ate = new Date(Date.now() + 31 * 24 * 3600 * 1000).toISOString();
+        await supabase.from('perfis').update({
+          plano_destaque_estado: 'ativo',
+          plano_destaque_ate: ate,
+          plano_destaque_stripe_customer: typeof session.customer === 'string' ? session.customer : null,
+          plano_destaque_stripe_subscription: typeof session.subscription === 'string' ? session.subscription : null,
+        }).eq('id', parceiroId);
+        if (Array.isArray(campoIds) && campoIds.length) {
+          await supabase.from('campos').update({
+            destaque_ativo: true, destaque_desde: new Date().toISOString(), destaque_ate: ate,
+          }).in('id', campoIds).eq('organizador_id', parceiroId);
+        }
+      } catch {}
+      return new NextResponse('Plano Destaque registado.', { status: 200 });
+    }
+
     if (session.metadata?.reservasIds) {
       const reservasIds = JSON.parse(session.metadata.reservasIds);
 
-      const isSinal = session.metadata.pagamento_tipo === '50_sinal';
+      const sinalPct = Number(session.metadata.sinal_percentagem) ||
+        (session.metadata.pagamento_tipo === '50_sinal' ? 50 : 100);
+      const isSinal = sinalPct < 100;
       const isPagamentoFinal =
         session.metadata.pagamento_tipo === 'pagamento_final';
       const isGuest = session.metadata.is_guest === 'true';
@@ -306,7 +345,7 @@ export async function POST(req: Request) {
             : '';
 
         const financeiroOrg = isSinal
-          ? `<tr><td style="padding: 4px 0; color: #64748b;">Sinal Recebido (50%):</td><td style="font-weight: bold; color: #059669;">${valorCobradoAgora.toFixed(
+          ? `<tr><td style="padding: 4px 0; color: #64748b;">Sinal Recebido (${sinalPct}%):</td><td style="font-weight: bold; color: #059669;">${valorCobradoAgora.toFixed(
               2
             )}€</td></tr><tr><td style="padding: 4px 0; color: #64748b;">Valor Pendente:</td><td style="font-weight: bold; color: #eab308;">${valorEmFalta.toFixed(
               2

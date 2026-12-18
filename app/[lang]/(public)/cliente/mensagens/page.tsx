@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, use, useRef } from "react";
 import { supabase } from "@/lib/supabase";
+import { MessageCircle, Tent } from "lucide-react";
 
 export default function MensagensClientePage({
   params,
@@ -215,7 +216,7 @@ export default function MensagensClientePage({
         <div className="overflow-y-auto flex-1">
           {threads.length === 0 ? (
             <div className="p-8 text-center text-slate-400 font-bold text-sm h-full flex flex-col items-center justify-center">
-              <span className="text-5xl mb-4">📭</span>
+              <span className="text-5xl mb-4"></span>
               {isEn
                 ? "No conversations started yet."
                 : "Ainda não iniciou nenhuma conversa com organizadores."}
@@ -239,9 +240,7 @@ export default function MensagensClientePage({
                     className={`w-12 h-12 rounded-full flex items-center justify-center text-xl flex-shrink-0 shadow-sm ${
                       isActive ? "bg-white/20" : "bg-slate-100"
                     }`}
-                  >
-                    ⛺
-                  </div>
+                  ><Tent className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></div>
                   <div className="flex-1 min-w-0 flex flex-col justify-center">
                     <h4
                       className={`m-0 text-sm font-bold truncate mb-1 pr-4 ${
@@ -278,9 +277,7 @@ export default function MensagensClientePage({
       >
         {!threadAtiva ? (
           <div className="flex-1 flex flex-col items-center justify-center text-slate-400 font-bold text-sm">
-            <div className="w-20 h-20 bg-slate-200 rounded-full flex items-center justify-center text-3xl mb-4">
-              💬
-            </div>
+            <div className="w-20 h-20 bg-slate-200 rounded-full flex items-center justify-center text-3xl mb-4"><MessageCircle className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></div>
             {isEn
               ? "Select a conversation"
               : "Selecione uma conversa ao lado para responder."}

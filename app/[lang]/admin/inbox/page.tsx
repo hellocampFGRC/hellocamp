@@ -3,6 +3,7 @@
 import React, { useEffect, useState, use } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
+import { MessageCircle } from "lucide-react";
 
 export default function PartnerInboxPage({
   params,
@@ -215,7 +216,7 @@ export default function PartnerInboxPage({
       <div className="bg-white p-6 rounded-md border border-slate-200 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <div>
           <span className="inline-block bg-[#2563EB] text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md mb-2">
-            💬 {isEn ? "Direct Communication" : "Comunicação Direta com Pais"}
+             {isEn ? "Direct Communication" : "Comunicação Direta com Pais"}
           </span>
           <h1 className="text-2xl md:text-3xl font-black text-[#0F172A] m-0 tracking-tight">
             {isEn ? "Partner Inbox & Inquiries" : "Caixa de Mensagens e Dúvidas"}
@@ -290,7 +291,7 @@ export default function PartnerInboxPage({
                       isSelected ? "text-amber-300" : "text-[#2563EB]"
                     }`}
                   >
-                    🏕️ {conv.campo_nome}
+                     {conv.campo_nome}
                   </div>
                   <p
                     className={`text-xs m-0 truncate ${
@@ -309,7 +310,7 @@ export default function PartnerInboxPage({
         <div className="lg:col-span-8 flex flex-col justify-between bg-white">
           {!conversaAtiva ? (
             <div className="flex-1 flex flex-col items-center justify-center p-12 text-center">
-              <div className="text-4xl mb-3">💬</div>
+              <div className="text-4xl mb-3"><MessageCircle className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></div>
               <h3 className="text-base font-black text-[#0F172A] mb-1">
                 {isEn
                   ? "Select a conversation"
@@ -327,7 +328,7 @@ export default function PartnerInboxPage({
               <div className="p-5 bg-[#0F172A] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800">
                 <div>
                   <span className="bg-[#F59E0B] text-white text-[9px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-md inline-block mb-1">
-                    🏕️ {conversaAtiva.campo_nome}
+                     {conversaAtiva.campo_nome}
                   </span>
                   <h3 className="text-base font-black m-0">
                     {conversaAtiva.cliente_nome}
@@ -335,10 +336,10 @@ export default function PartnerInboxPage({
                 </div>
                 <div className="text-xs font-bold text-slate-300">
                   {conversaAtiva.cliente_email && (
-                    <span className="mr-3">✉️ {conversaAtiva.cliente_email}</span>
+                    <span className="mr-3"> {conversaAtiva.cliente_email}</span>
                   )}
                   {conversaAtiva.cliente_telefone && (
-                    <span>📞 {conversaAtiva.cliente_telefone}</span>
+                    <span> {conversaAtiva.cliente_telefone}</span>
                   )}
                 </div>
               </div>

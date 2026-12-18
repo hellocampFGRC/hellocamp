@@ -5,6 +5,14 @@ import { optimizeImage } from "@/lib/imageOptimization";
 import { supabase } from "@/lib/supabase";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import FlexibilidadeCampo from "../../../../admin/_components/FlexibilidadeCampo";
+import {
+  FlexibilidadeCampo as Flex,
+  calendarioComFlexibilidade,
+  flexibilidadeDoCampo,
+  tipoPagamentoDeSinal,
+} from "@/lib/campoFlexivel";
+import { Pencil } from "lucide-react";
 
 interface Variante {
   nome: string;
@@ -107,6 +115,10 @@ export default function SuperAdminEditarOuCriarCampo({
 
   const [loading, setLoading] = useState(!isNovo);
   const [saving, setSaving] = useState(false);
+  const [flex, setFlex] = useState<Flex>({
+    turnos: [], opcoes_transporte: [],
+    logistica: { residencial: {}, externato: {} }, sinal_percentagem: 100,
+  });
   const [statusText, setStatusText] = useState("");
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
 
@@ -366,6 +378,7 @@ export default function SuperAdminEditarOuCriarCampo({
         perguntasUI: pergReconstruidas,
       });
 
+      setFlex(flexibilidadeDoCampo(data));
       setLoading(false);
     };
 
@@ -810,7 +823,7 @@ export default function SuperAdminEditarOuCriarCampo({
         linguas_faladas_en: linguasFinais,
         latitude: mapPreview ? mapPreview.lat : null,
         longitude: mapPreview ? mapPreview.lon : null,
-        calendario_funcionamento: formData.calendario_funcionamento,
+        calendario_funcionamento: calendarioComFlexibilidade(formData.calendario_funcionamento, flex),
         pacotes: pacotesFormatados,
         opcoes_alojamento: formData.opcoes_alojamento,
         descontos: descontosFormatados,
@@ -823,7 +836,7 @@ export default function SuperAdminEditarOuCriarCampo({
         status_aprovacao: formData.status_aprovacao,
         modalidade_reserva: formData.modalidade_reserva,
         link_externo_reserva: formData.link_externo_reserva,
-        tipo_pagamento: formData.tipo_pagamento,
+        tipo_pagamento: tipoPagamentoDeSinal(flex.sinal_percentagem),
         politica_cancelamento: formData.politica_cancelamento,
         politica_cancelamento_en,
         ativo: formData.status_aprovacao === "Aprovado",
@@ -941,10 +954,11 @@ export default function SuperAdminEditarOuCriarCampo({
       </h1>
 
       <form onSubmit={handleSave} className="space-y-8">
+        <FlexibilidadeCampo value={flex} onChange={setFlex} isEn={lang === "en"} />
         {/* 1. CONTROLO DE PARCEIRO, OPERAÇÃO E CONTRATO (HQ ONLY) */}
         <div className="bg-amber-50/60 p-6 border-2 border-amber-300 rounded-md shadow-sm space-y-6">
           <h2 className="text-base font-black text-amber-950 uppercase tracking-widest border-b border-amber-200 pb-3 m-0">
-            ⚡ 1. Controlo Operacional, Parceiro e Comissões (HQ)
+             1. Controlo Operacional, Parceiro e Comissões (HQ)
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -1244,7 +1258,7 @@ export default function SuperAdminEditarOuCriarCampo({
                       }}
                       className="p-2.5 text-xs font-bold hover:bg-slate-100 cursor-pointer border-b border-slate-100"
                     >
-                      📍 {s.display_name}
+                       {s.display_name}
                     </div>
                   ))}
                 </div>
@@ -1361,9 +1375,7 @@ export default function SuperAdminEditarOuCriarCampo({
                         setIsPacoteModalOpen(true);
                       }}
                       className="px-2.5 py-1 bg-white border border-slate-300 rounded-sm text-xs font-bold cursor-pointer"
-                    >
-                      ✏️
-                    </button>
+                    ><Pencil className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></button>
                     <button
                       type="button"
                       onClick={() => eliminarPacote(pac.id)}
@@ -1517,7 +1529,7 @@ export default function SuperAdminEditarOuCriarCampo({
                   key={idx}
                   className="flex justify-between items-center p-3 bg-slate-50 border border-slate-200 rounded-md text-xs font-bold"
                 >
-                  <span>📄 {doc.nome}</span>
+                  <span> {doc.nome}</span>
                   <button
                     type="button"
                     onClick={() => removeDocExistente(idx)}
@@ -1532,7 +1544,7 @@ export default function SuperAdminEditarOuCriarCampo({
                   key={idx}
                   className="flex justify-between items-center p-3 bg-emerald-50 border border-emerald-200 rounded-md text-xs font-bold"
                 >
-                  <span>📄 {doc.name} (Novo)</span>
+                  <span> {doc.name} (Novo)</span>
                   <button
                     type="button"
                     onClick={() => removeNovoDoc(idx)}

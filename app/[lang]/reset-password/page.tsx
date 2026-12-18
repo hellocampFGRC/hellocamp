@@ -52,7 +52,7 @@ export default function ResetPasswordPage({ params }: { params: Promise<{ lang: 
   return (
     <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4 font-sans text-slate-900 selection:bg-emerald-200">
       <div className="max-w-md w-full bg-white rounded-3xl shadow-xl p-8 border border-slate-100">
-        
+
         {/* LOGOTIPO */}
         <div className="text-center mb-8">
           <Link href={`/${lang}`} className="text-3xl font-black tracking-tighter hover:opacity-80 transition-opacity no-underline inline-block">
@@ -62,15 +62,13 @@ export default function ResetPasswordPage({ params }: { params: Promise<{ lang: 
 
         {success ? (
           <div className="text-center">
-            <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-4">
-              ✓
-            </div>
+            <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-4"></div>
             <h2 className="text-2xl font-black text-slate-900 mb-2">
               {isEn ? 'Password Updated!' : 'Password Definida!'}
             </h2>
             <p className="text-slate-500 font-medium leading-relaxed">
-              {isEn 
-                ? 'Your account is now fully secured. Redirecting you to your dashboard...' 
+              {isEn
+                ? 'Your account is now fully secured. Redirecting you to your dashboard...'
                 : 'A sua conta está agora totalmente segura e pronta a usar. A redirecionar para o painel...'}
             </p>
           </div>
@@ -81,8 +79,8 @@ export default function ResetPasswordPage({ params }: { params: Promise<{ lang: 
                 {isEn ? 'Secure your Account' : 'Proteja a sua Conta'}
               </h2>
               <p className="text-sm font-medium text-slate-500">
-                {isEn 
-                  ? 'Define a secure password to manage your bookings and participants in the future.' 
+                {isEn
+                  ? 'Define a secure password to manage your bookings and participants in the future.'
                   : 'Defina uma password segura para poder gerir as suas inscrições e aceder aos dados dos participantes no futuro.'}
               </p>
             </div>
@@ -127,8 +125,8 @@ export default function ResetPasswordPage({ params }: { params: Promise<{ lang: 
                 disabled={loading}
                 className="w-full bg-slate-900 hover:bg-slate-800 text-white font-black px-6 py-4 rounded-xl transition-all shadow-md mt-4 disabled:opacity-50"
               >
-                {loading 
-                  ? (isEn ? 'Saving...' : 'A guardar...') 
+                {loading
+                  ? (isEn ? 'Saving...' : 'A guardar...')
                   : (isEn ? 'Save Password' : 'Guardar Password')}
               </button>
             </form>

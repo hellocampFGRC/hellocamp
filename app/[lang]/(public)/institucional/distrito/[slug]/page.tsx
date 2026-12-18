@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
 import { buildMetadata } from "@/lib/seo";
+import { Landmark } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -141,7 +142,7 @@ export default async function InstitucionalDistritoPage({
 
       <div className="bg-[#0F172A] pt-14 pb-14 px-6 text-center border-b-4 border-[#16A34A]">
         <span className="inline-block bg-[#F59E0B] text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md mb-3">
-          🏛️ {isEn ? "Municipal Directory" : "Diretório Autárquico"}
+           {isEn ? "Municipal Directory" : "Diretório Autárquico"}
         </span>
         <h1 className="text-3xl md:text-5xl font-black text-white mb-3">
           {isEn
@@ -171,13 +172,13 @@ export default async function InstitucionalDistritoPage({
             href={`/${lang}/distrito/${encodeURIComponent(nomeDistrito)}`}
             className="text-xs font-black uppercase tracking-widest text-white bg-[#2563EB] hover:bg-blue-700 px-4 py-2.5 rounded-md inline-flex items-center gap-2 no-underline"
           >
-            🏕️ Ver Campos Privados em {nomeDistrito} &rarr;
+             Ver Campos Privados em {nomeDistrito} &rarr;
           </Link>
         </div>
 
         {iniciativas.length === 0 ? (
           <div className="text-center py-16 bg-white rounded-md border border-slate-200">
-            <span className="text-4xl block mb-3">🏛️</span>
+            <span className="text-4xl block mb-3"><Landmark className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
             <p className="text-slate-600 font-bold text-sm">
               {isEn
                 ? `No municipal programs found for ${nomeDistrito}.`
@@ -205,12 +206,12 @@ export default async function InstitucionalDistritoPage({
                     className="w-full h-full object-cover"
                   />
                   <span className="absolute top-2.5 left-2.5 bg-[#0F172A]/90 text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md">
-                    📍 {item.concelho || item.distrito}
+                     {item.concelho || item.distrito}
                   </span>
                 </div>
                 <div className="flex flex-col p-5 flex-1">
                   <p className="text-[11px] font-black uppercase text-[#2563EB] m-0 mb-1">
-                    🏛️ {item.entidade_organizadora}
+                     {item.entidade_organizadora}
                   </p>
                   <h2 className="text-base font-black text-[#0F172A] leading-snug mb-4 line-clamp-2">
                     {item.titulo}

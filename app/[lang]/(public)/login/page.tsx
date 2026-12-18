@@ -4,6 +4,7 @@ import React, { useState, use, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { Mailbox } from "lucide-react";
 
 function LoginForm({ lang }: { lang: string }) {
   const isEn = lang === "en";
@@ -183,7 +184,7 @@ function LoginForm({ lang }: { lang: string }) {
                   SuperAdmin HQ
                 </span>
                 <div className="text-sm font-black text-white">
-                  🛡️ Gestão Global da Plataforma (SuperAdmin)
+                   Gestão Global da Plataforma (SuperAdmin)
                 </div>
               </div>
               <span className="text-xl font-black text-white">&rarr;</span>
@@ -198,7 +199,7 @@ function LoginForm({ lang }: { lang: string }) {
                   Portal B2B
                 </span>
                 <div className="text-sm font-black text-white">
-                  🏕️ Painel de Parceiro Organizador (Meus Campos)
+                   Painel de Parceiro Organizador (Meus Campos)
                 </div>
               </div>
               <span className="text-xl font-black text-white">&rarr;</span>
@@ -219,7 +220,7 @@ function LoginForm({ lang }: { lang: string }) {
                     : "bg-transparent text-slate-600 hover:text-[#0F172A]"
                 }`}
               >
-                🔑 {isEn ? "With Password" : "Com Password"}
+                 {isEn ? "With Password" : "Com Password"}
               </button>
               <button
                 type="button"
@@ -233,13 +234,13 @@ function LoginForm({ lang }: { lang: string }) {
                     : "bg-transparent text-slate-600 hover:text-[#0F172A]"
                 }`}
               >
-                ✨ {isEn ? "Magic Link" : "Link por E-mail"}
+                 {isEn ? "Magic Link" : "Link por E-mail"}
               </button>
             </div>
 
             {erro && (
               <div className="mb-6 p-4 bg-rose-50 border-2 border-[#F43F5E] text-[#F43F5E] rounded-md text-xs font-black leading-relaxed">
-                ⚠️ {erro}
+                 {erro}
               </div>
             )}
 
@@ -312,7 +313,7 @@ function LoginForm({ lang }: { lang: string }) {
               </form>
             ) : magicEnviado ? (
               <div className="bg-emerald-50 border-2 border-[#16A34A] p-6 rounded-md text-center">
-                <span className="text-3xl block mb-2">📬</span>
+                <span className="text-3xl block mb-2"><Mailbox className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
                 <h3 className="text-base font-black text-[#0F172A] mb-1">
                   {isEn ? "Check your inbox!" : "Verifique o seu e-mail!"}
                 </h3>

@@ -392,7 +392,7 @@ export default function RegistoMonitorPage({
         <div className="bg-[#0F172A] text-white p-8 md:p-10 rounded-md border-b-4 border-[#F59E0B] mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md">
           <div>
             <span className="bg-[#16A34A] text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md inline-block mb-2">
-              🎓 {isEn ? "Free Monitor Registration" : "Inscrição Gratuita • Bolsa Nacional"}
+               {isEn ? "Free Monitor Registration" : "Inscrição Gratuita • Bolsa Nacional"}
             </span>
             <h1 className="text-2xl md:text-3xl font-black m-0">
               {isEn
@@ -556,7 +556,7 @@ export default function RegistoMonitorPage({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <span className="bg-[#F59E0B] text-white text-[9px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-md inline-block mb-1">
-                      ⚠️ Candidato Menor de 18 Anos ({idadeCalculada} anos)
+                       Candidato Menor de 18 Anos ({idadeCalculada} anos)
                     </span>
                     <h4 className="text-sm font-black text-[#0F172A] m-0">
                       Autorização do Encarregado de Educação Obrigatória
@@ -570,7 +570,7 @@ export default function RegistoMonitorPage({
                     onClick={gerarMinutaParentalPDF}
                     className="bg-[#2563EB] hover:bg-blue-700 text-white font-black text-[10px] uppercase tracking-widest px-4 py-2.5 rounded-md cursor-pointer border-0 shrink-0"
                   >
-                    📥 Descarregar Minuta PDF
+                     Descarregar Minuta PDF
                   </button>
                 </div>
 
@@ -580,7 +580,7 @@ export default function RegistoMonitorPage({
                       ? "A carregar..."
                       : autorizacaoParentalUrl
                       ? "✓ Autorização Carregada (Substituir)"
-                      : "📤 Anexar Autorização Parental Assinada (PDF/Foto)"}
+                      : "Anexar Autorização Parental Assinada (PDF/Foto)"}
                     <input
                       type="file"
                       accept=".pdf,image/*"
@@ -736,7 +736,7 @@ export default function RegistoMonitorPage({
             {/* LÍNGUAS FALADAS */}
             <div>
               <label className={labelClass}>
-                🗣️ {isEn ? "Languages Spoken" : "Línguas Faladas"}
+                 {isEn ? "Languages Spoken" : "Línguas Faladas"}
               </label>
               <div className="flex flex-wrap gap-2">
                 {LINGUAS_OPCOES.map((lng) => {
@@ -765,7 +765,7 @@ export default function RegistoMonitorPage({
             {/* CERTIFICAÇÕES E CURSOS */}
             <div>
               <label className={labelClass}>
-                🏅 {isEn ? "Certifications & Qualifications" : "Certificações, Diplomas e Requisitos Legais"}
+                 {isEn ? "Certifications & Qualifications" : "Certificações, Diplomas e Requisitos Legais"}
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {LISTA_CERTIFICADOS.map((cert) => {
@@ -838,7 +838,7 @@ export default function RegistoMonitorPage({
               <div className="bg-[#F8FAFC] p-4 rounded-md border border-slate-200 flex items-center justify-between gap-3">
                 <div>
                   <span className="block text-[10px] font-black uppercase text-slate-500">
-                    📸 Fotografia de Perfil
+                     Fotografia de Perfil
                   </span>
                   <span className="text-xs font-bold text-[#0F172A]">
                     {fotoUrl ? "✓ Foto Carregada" : "Recomendado para destaque"}
@@ -858,7 +858,7 @@ export default function RegistoMonitorPage({
               <div className="bg-[#F8FAFC] p-4 rounded-md border border-slate-200 flex items-center justify-between gap-3">
                 <div>
                   <span className="block text-[10px] font-black uppercase text-slate-500">
-                    📄 Currículo Vitae (PDF)
+                     Currículo Vitae (PDF)
                   </span>
                   <span className="text-xs font-bold text-[#0F172A]">
                     {cvUrl ? "✓ CV Anexado" : "PDF até 10MB"}
@@ -886,7 +886,7 @@ export default function RegistoMonitorPage({
             {/* ÉPOCAS DO ANO */}
             <div>
               <label className={labelClass}>
-                ☀️ {isEn ? "Available School Breaks" : "Épocas de Férias Disponíveis"}
+                 {isEn ? "Available School Breaks" : "Épocas de Férias Disponíveis"}
               </label>
               <div className="flex flex-wrap gap-2">
                 {EPOCAS_OPCOES.map((ep) => {
@@ -919,7 +919,7 @@ export default function RegistoMonitorPage({
             {/* ZONAS DE ATUAÇÃO */}
             <div>
               <label className={labelClass}>
-                📍 {isEn ? "Where can you work? *" : "Em que distritos podes trabalhar? *"}
+                 {isEn ? "Where can you work? *" : "Em que distritos podes trabalhar? *"}
               </label>
               <div className="flex flex-wrap gap-2">
                 {opcoesAtuacao.map((reg) => {
@@ -950,7 +950,7 @@ export default function RegistoMonitorPage({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                 <div>
                   <span className="text-xs font-black uppercase text-[#0F172A] block">
-                    📅 Calendário de Dias Disponíveis ({calendario.length} dias selecionados)
+                     Calendário de Dias Disponíveis ({calendario.length} dias selecionados)
                   </span>
                   <span className="text-[11px] font-bold text-slate-500">
                     Clica nos dias em que estás livre para trabalhar ou seleciona o mês inteiro.
@@ -1043,7 +1043,7 @@ export default function RegistoMonitorPage({
             >
               {submitting
                 ? "A Criar Perfil Profissional..."
-                : "🚀 Concluir Registo e Entrar no Portal de Monitor →"}
+                : "Concluir Registo e Entrar no Portal de Monitor →"}
             </button>
           </section>
         </form>

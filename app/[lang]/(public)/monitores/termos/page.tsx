@@ -37,10 +37,10 @@ export default function TermosMonitoresPage({
         <div className="max-w-3xl mx-auto relative z-10">
           <div className="flex flex-wrap items-center justify-center gap-2 mb-5">
             <span className="text-[10px] font-black uppercase tracking-widest text-white bg-[#2563EB] px-3.5 py-1.5 rounded-md shadow-sm">
-              ⚖️ {isEn ? "Legal & Privacy" : "Enquadramento Legal & Privacidade RGPD"}
+               {isEn ? "Legal & Privacy" : "Enquadramento Legal & Privacidade RGPD"}
             </span>
             <span className="text-[10px] font-black uppercase tracking-widest text-white bg-[#16A34A] px-3.5 py-1.5 rounded-md shadow-sm">
-              🎓 {isEn ? "Monitor Talent Pool" : "Bolsa Nacional de Monitores"}
+               {isEn ? "Monitor Talent Pool" : "Bolsa Nacional de Monitores"}
             </span>
           </div>
 
@@ -145,7 +145,7 @@ export default function TermosMonitoresPage({
             </p>
 
             <div className="bg-rose-50 text-rose-950 p-5 rounded-md border-2 border-[#F43F5E] text-sm font-black">
-              ⚠️{" "}
+              {" "}
               {isEn
                 ? "Any insertion of false data, as well as the falsification or alteration of documents and certifications (such as IPDJ Monitor/Coordinator diplomas, First Aid, or Lifeguard certificates), will result in immediate account termination and HelloCamp's right to report the incident to the competent criminal authorities."
                 : "A inserção de dados falsos, bem como a falsificação ou adulteração de documentos e certificações (tais como certificados do IPDJ de Monitor ou Coordenador, Socorrismo ou Nadador Salvador), resultará na eliminação imediata da conta do monitor e no direito da HelloCamp em reportar o incidente às autoridades criminais competentes."}

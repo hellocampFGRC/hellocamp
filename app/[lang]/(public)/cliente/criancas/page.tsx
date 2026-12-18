@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SugestoesMagicas from "../../components/SugestoesMagicas";
+import { AlertTriangle, CheckCircle2, User } from "lucide-react";
 
 export default function ListaCriancasPage({
   params,
@@ -81,7 +82,7 @@ export default function ListaCriancasPage({
         </div>
       ) : criancas.length === 0 ? (
         <div className="text-center py-16 md:py-24 px-6 bg-white border-2 border-dashed border-slate-300 rounded-[2rem] shadow-sm">
-          <span className="text-5xl block mb-6 opacity-50">👦</span>
+          <span className="text-5xl block mb-6 opacity-50"><User className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
           <p className="text-slate-500 mb-6 text-base md:text-lg font-medium">
             {isEn
               ? "No children profiles found yet."
@@ -111,24 +112,22 @@ export default function ListaCriancasPage({
                     <h3 className="m-0 text-2xl font-black text-slate-900 leading-tight truncate pr-2 group-hover:text-[#0E3A68] transition-colors">
                       {c.nome}
                     </h3>
-                    <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-400 group-hover:bg-[#0E3A68] group-hover:text-white transition-all shadow-sm">
-                      ✎
-                    </div>
+                    <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-400 group-hover:bg-[#0E3A68] group-hover:text-white transition-all shadow-sm"></div>
                   </div>
 
                   <div className="flex gap-2 flex-wrap mb-6">
                     {idade !== null ? (
                       <span className="bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200">
-                        🎂 {idade} {isEn ? "years" : "anos"}
+                         {idade} {isEn ? "years" : "anos"}
                       </span>
                     ) : (
                       <span className="bg-amber-50 text-amber-700 border border-amber-200 px-3 py-1.5 rounded-lg text-[10px] uppercase tracking-widest font-black">
-                        ⚠️ Idade em falta
+                         Idade em falta
                       </span>
                     )}
                     {c.tamanho_tshirt && (
                       <span className="bg-blue-50 text-[#0E3A68] px-3 py-1.5 rounded-lg text-xs font-bold border border-blue-100">
-                        👕 {c.tamanho_tshirt}
+                         {c.tamanho_tshirt}
                       </span>
                     )}
                   </div>
@@ -138,14 +137,14 @@ export default function ListaCriancasPage({
                       c.restricoes_alimentares !== "Nenhuma") ||
                     (c.doencas_cronicas && c.doencas_cronicas !== "Nenhuma") ? (
                       <div className="p-3.5 bg-red-50 border border-red-200 text-red-800 rounded-xl text-xs font-bold flex items-center gap-3">
-                        <span className="text-lg">⚠️</span>
+                        <span className="text-lg"><AlertTriangle className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
                         <span className="font-bold uppercase tracking-wider text-[10px] truncate">
                           {c.restricoes_alimentares || c.doencas_cronicas}
                         </span>
                       </div>
                     ) : (
                       <div className="p-3.5 bg-emerald-50 border border-emerald-100 text-emerald-700 rounded-xl text-xs font-bold flex items-center gap-3">
-                        <span className="text-lg text-emerald-500">✅</span>
+                        <span className="text-lg text-emerald-500"><CheckCircle2 className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
                         <span className="font-bold uppercase tracking-wider text-[10px]">
                           {isEn
                             ? "No health restrictions"

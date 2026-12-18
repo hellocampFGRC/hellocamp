@@ -2,11 +2,13 @@ import { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import { ordenarCampos, rotuloCategoria } from "@/lib/campos";
+import { ordenarComDestaque } from "@/lib/campoFlexivel";
 import BotaoFavorito from "../../components/BotaoFavorito";
 import { precoDoCampo, textoIdades, isCampoSoAdultos } from "@/lib/preco";
 import { getCampoUrl } from "@/lib/campoSlug";
 import { unstable_cache } from "next/cache";
 import { buildMetadata } from "@/lib/seo";
+import { Tent } from "lucide-react";
 
 export const dynamic = 'force-dynamic';
 
@@ -92,23 +94,23 @@ export async function generateMetadata({
   });
 }
 
-export default async function PaginaDoDistrito({ 
-  params 
-}: { 
-  params: Promise<{ lang: string; nome: string }> 
+export default async function PaginaDoDistrito({
+  params
+}: {
+  params: Promise<{ lang: string; nome: string }>
 }) {
   const { lang, nome } = await params;
   const isEn = lang === 'en';
-  
+
   const nomeLimpo = decodeURIComponent(nome).replace(/[%_]/g, '');
-  
+
   const distrito = await getDistritoCache(nomeLimpo);
   const camposNoDistrito = (await getCamposNoDistritoCache(nomeLimpo)).filter((c: any) => !isCampoSoAdultos(c));
 
   if (!distrito) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-slate-50 text-center font-sans px-4">
-        <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center text-4xl shadow-sm border border-slate-200 mb-6">🕵️‍♂️</div>
+        <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center text-4xl shadow-sm border border-slate-200 mb-6"></div>
         <h1 className="text-3xl font-black text-slate-900 tracking-tight">
           {isEn ? 'District not found' : 'Não foi possível encontrar este distrito'}
         </h1>
@@ -120,13 +122,13 @@ export default async function PaginaDoDistrito({
   }
 
   const nomeDistrito = isEn && distrito.nome_en ? distrito.nome_en : distrito.nome;
-  
-  const descDistritoLonga = isEn 
-    ? (distrito.seo_descricao_en || distrito.descricao_curta_en || `Explore the best summer camps and holiday programs in ${nomeDistrito}.`) 
+
+  const descDistritoLonga = isEn
+    ? (distrito.seo_descricao_en || distrito.descricao_curta_en || `Explore the best summer camps and holiday programs in ${nomeDistrito}.`)
     : (distrito.seo_descricao || distrito.descricao_curta || `Explore os melhores campos de férias e programas extracurriculares em ${nomeDistrito}.`);
 
-  const imagemCapaFinal = distrito.imagem_capa && distrito.imagem_capa.trim() !== "" 
-    ? distrito.imagem_capa 
+  const imagemCapaFinal = distrito.imagem_capa && distrito.imagem_capa.trim() !== ""
+    ? distrito.imagem_capa
     : (IMAGENS_DISTRITOS[distrito.nome] || IMAGEM_GENERICA);
 
   const baseUrl = "https://www.hellocamp.pt";
@@ -142,13 +144,13 @@ export default async function PaginaDoDistrito({
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-20">
-      
+
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
 
       {/* HEADER HERO DO DISTRITO */}
       <section className="bg-white border-b border-slate-200 pt-10 pb-12 px-4 md:px-6 shadow-sm relative z-20">
         <div className="max-w-[1100px] mx-auto">
-          
+
           <nav className="flex items-center gap-2 text-[10px] font-black text-slate-400 mb-6 tracking-widest uppercase">
             <Link href={`/${lang}`} className="hover:text-[#0E3A68] transition-colors">{isEn ? 'Home' : 'Início'}</Link>
             <span>/</span>
@@ -169,9 +171,9 @@ export default async function PaginaDoDistrito({
                 {descDistritoLonga}
               </p>
             </div>
-            
+
             <div className="w-full md:w-72 h-48 md:h-72 rounded-[2rem] overflow-hidden flex-shrink-0 shadow-lg relative hidden sm:block bg-slate-200">
-              <div 
+              <div
                 className="w-full h-full bg-cover bg-center"
                 style={{ backgroundImage: `url('${imagemCapaFinal}')` }}
               />
@@ -196,10 +198,10 @@ export default async function PaginaDoDistrito({
             {camposNoDistrito.length} {isEn ? 'found' : 'encontrados'}
           </span>
         </div>
-        
+
         {!camposNoDistrito || camposNoDistrito.length === 0 ? (
           <div className="text-center p-12 bg-white rounded-[2rem] border border-slate-200 shadow-sm max-w-2xl mx-auto flex flex-col items-center gap-4">
-             <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center text-4xl border border-slate-100 mb-2">🏕️</div>
+             <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center text-4xl border border-slate-100 mb-2"><Tent className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></div>
             <p className="text-lg text-slate-500 font-bold">
               {isEn ? 'There are no camps available for this district yet.' : 'Ainda não existem campos disponíveis para este distrito.'}
             </p>
@@ -209,12 +211,12 @@ export default async function PaginaDoDistrito({
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
-            {ordenarCampos(camposNoDistrito).map((campo: any, index: number) => {
+            {ordenarComDestaque(ordenarCampos(camposNoDistrito)).map((campo: any, index: number) => {
               const campoId = campo.id !== undefined && campo.id !== null ? campo.id : (index + 1);
               const nomeCampo = isEn && campo.nome_en ? campo.nome_en : campo.nome;
               const catCampo = rotuloCategoria(campo, isEn);
               const localCampo = isEn && campo.local_en ? campo.local_en : (campo.Distrito || campo.local);
-              
+
               const precoInfo = precoDoCampo(campo, isEn);
               const precoVisivel = precoInfo.preco;
               const idadesCampo = textoIdades(campo, isEn);
@@ -223,7 +225,7 @@ export default async function PaginaDoDistrito({
 
               return (
                 <div key={campoId} className="group flex flex-col bg-white rounded-[2rem] overflow-hidden border border-slate-200 relative shadow-sm hover:shadow-[0_20px_60px_rgb(0,0,0,0.08)] transition-all duration-300 hover:-translate-y-1">
-                  
+
                   <Link href={getCampoUrl(campo, lang)} className="absolute inset-0 z-10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#2563EB] rounded-[2rem]">
                     <span className="sr-only">{isEn ? `View ${nomeCampo}` : `Ver ${nomeCampo}`}</span>
                   </Link>
@@ -238,7 +240,7 @@ export default async function PaginaDoDistrito({
                       {catCampo}
                     </div>
                   </div>
-                  
+
                   <div className="flex flex-col p-6 flex-1 pointer-events-none">
                     <div className="flex items-center gap-1.5 text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
                       <svg className="w-3 h-3 text-[#e2a41d]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
@@ -248,7 +250,7 @@ export default async function PaginaDoDistrito({
                     <p className="text-sm text-slate-500 font-medium mb-6">
                       {idadesCampo && <>{isEn ? 'Ages:' : 'Idades:'} <span className="text-slate-900 font-bold">{idadesCampo}</span></>}
                     </p>
-                    
+
                     <div className="mt-auto pt-6 flex items-center justify-between border-t border-slate-100">
                       <div>
                         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-0.5">{isEn ? 'From' : 'A partir de'}</p>
@@ -274,15 +276,15 @@ export default async function PaginaDoDistrito({
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <Link href={`/${lang}/pesquisa?distrito=${encodeURIComponent(distrito.nome)}&categoria=desporto`} className="p-6 bg-slate-50 border border-slate-200 rounded-2xl hover:border-slate-900 transition-colors text-base font-black text-slate-800 no-underline flex items-center justify-between group shadow-sm hover:shadow-lg">
-                <span className="flex items-center gap-3">⚽ {isEn ? `Sports Camps` : `Campos de Desporto`}</span>
+                <span className="flex items-center gap-3"> {isEn ? `Sports Camps` : `Campos de Desporto`}</span>
                 <span className="text-slate-400 group-hover:text-slate-900 transition-colors">&rarr;</span>
               </Link>
               <Link href={`/${lang}/pesquisa?distrito=${encodeURIComponent(distrito.nome)}&categoria=linguas`} className="p-6 bg-slate-50 border border-slate-200 rounded-2xl hover:border-slate-900 transition-colors text-base font-black text-slate-800 no-underline flex items-center justify-between group shadow-sm hover:shadow-lg">
-                <span className="flex items-center gap-3">🗣️ {isEn ? `Language Camps` : `Campos de Línguas`}</span>
+                <span className="flex items-center gap-3"> {isEn ? `Language Camps` : `Campos de Línguas`}</span>
                 <span className="text-slate-400 group-hover:text-slate-900 transition-colors">&rarr;</span>
               </Link>
               <Link href={`/${lang}/pesquisa?distrito=${encodeURIComponent(distrito.nome)}&categoria=aventura`} className="p-6 bg-slate-50 border border-slate-200 rounded-2xl hover:border-slate-900 transition-colors text-base font-black text-slate-800 no-underline flex items-center justify-between group shadow-sm hover:shadow-lg">
-                <span className="flex items-center gap-3">🏕️ {isEn ? `Adventure Camps` : `Campos de Aventura`}</span>
+                <span className="flex items-center gap-3"> {isEn ? `Adventure Camps` : `Campos de Aventura`}</span>
                 <span className="text-slate-400 group-hover:text-slate-900 transition-colors">&rarr;</span>
               </Link>
             </div>

@@ -6,7 +6,7 @@ import Link from "next/link";
 
 export default function AuthButton({ lang }: { lang: string; dict: any }) {
   const isEn = lang === 'en';
-  
+
   const [user, setUser] = useState<any>(null);
   const [role, setRole] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);

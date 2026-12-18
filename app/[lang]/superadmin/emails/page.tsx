@@ -75,14 +75,14 @@ export default function SuperAdminBroadcast({ params }: { params: Promise<{ lang
       const fileUp = await optimizeImage(file);
       const fileName = `email-${Date.now()}-${fileUp.name.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
       const { error } = await supabase.storage.from('campos-imagens').upload(fileName, fileUp, { upsert: true, contentType: fileUp.type || undefined });
-      
+
       if (error) throw error;
 
       const { data: publicUrlData } = supabase.storage.from('campos-imagens').getPublicUrl(fileName);
-      
+
       // Insere a imagem no editor onde o cursor estava
       formatText('insertImage', publicUrlData.publicUrl);
-      
+
     } catch (err: any) {
       alert("Erro ao carregar a imagem. Verifique as permissões de storage.");
       console.error(err);
@@ -132,10 +132,10 @@ export default function SuperAdminBroadcast({ params }: { params: Promise<{ lang
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Erro no envio.");
 
-      alert(`✅ Sucesso! E-mail enviado a ${data.totalEnviados} destinatários e guardado no histórico.`);
+      alert(`Sucesso! E-mail enviado a ${data.totalEnviados} destinatários e guardado no histórico.`);
       setForm({ ...form, assunto: "", tituloDaMensagem: "", mensagem: "", textoBotao: "", linkBotao: "", emailsManuais: [] });
       if (editorRef.current) editorRef.current.innerHTML = "";
-    } catch (err: any) { alert("Erro: " + err.message); } 
+    } catch (err: any) { alert("Erro: " + err.message); }
     finally { setLoading(false); }
   };
 
@@ -159,7 +159,7 @@ export default function SuperAdminBroadcast({ params }: { params: Promise<{ lang
           <h1 className="text-3xl font-black text-slate-900 mb-2">Email Marketing & Broadcast</h1>
           <p className="text-slate-500 font-medium">Crie campanhas dinâmicas, insira imagens e comunique com a base de dados.</p>
         </div>
-        
+
         <div className="flex bg-slate-200 p-1 rounded-xl">
           <button onClick={() => setActiveTab('nova')} className={`px-6 py-2.5 rounded-lg font-bold text-sm transition-all ${activeTab === 'nova' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-700'}`}>Nova Campanha</button>
           <button onClick={() => setActiveTab('historico')} className={`px-6 py-2.5 rounded-lg font-bold text-sm transition-all ${activeTab === 'historico' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-700'}`}>Histórico & Tracking</button>
@@ -168,9 +168,9 @@ export default function SuperAdminBroadcast({ params }: { params: Promise<{ lang
 
       {activeTab === 'nova' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          
+
           <form onSubmit={handleEnviar} className="bg-white border border-slate-200 p-6 md:p-8 rounded-3xl shadow-sm flex flex-col gap-6">
-            
+
             <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200">
               <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Público-Alvo</label>
               <select required value={form.publico} onChange={e => setForm({...form, publico: e.target.value, emailsManuais: []})} className="w-full p-4 bg-white border border-slate-300 rounded-xl outline-none focus:border-slate-500 font-bold text-slate-700 cursor-pointer">
@@ -184,14 +184,14 @@ export default function SuperAdminBroadcast({ params }: { params: Promise<{ lang
                 <div className="mt-4 pt-4 border-t border-slate-200">
                   <label className="block text-xs font-bold text-emerald-700 uppercase tracking-widest mb-2">Anexe a sua folha (.CSV)</label>
                   <input type="file" accept=".csv, .txt" onChange={handleFileUpload} className="block w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-bold file:bg-emerald-50 file:text-emerald-700 cursor-pointer" />
-                  {form.emailsManuais.length > 0 && <p className="text-xs font-bold text-emerald-600 mt-3">✅ Detetados {form.emailsManuais.length} e-mails únicos.</p>}
+                  {form.emailsManuais.length > 0 && <p className="text-xs font-bold text-emerald-600 mt-3"> Detetados {form.emailsManuais.length} e-mails únicos.</p>}
                 </div>
               )}
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Assunto do E-mail</label>
-              <input required type="text" value={form.assunto} onChange={e => setForm({...form, assunto: e.target.value})} placeholder="Ex: Prepare o Verão! ☀️" className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-slate-500" />
+              <input required type="text" value={form.assunto} onChange={e => setForm({...form, assunto: e.target.value})} placeholder="Ex: Prepare o Verão! " className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-slate-500" />
             </div>
 
             <div>
@@ -203,7 +203,7 @@ export default function SuperAdminBroadcast({ params }: { params: Promise<{ lang
             <div>
               <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Mensagem (Corpo do E-mail)</label>
               <div className="border border-slate-300 rounded-xl overflow-hidden bg-white shadow-sm focus-within:border-slate-500 transition-colors">
-                
+
                 {/* TOOLBAR */}
                 <div className="bg-slate-50 border-b border-slate-300 p-2 flex flex-wrap gap-1 items-center">
                   <button type="button" onClick={() => formatText('bold')} className="w-8 h-8 flex items-center justify-center font-bold hover:bg-slate-200 rounded text-slate-700" title="Negrito">B</button>
@@ -218,11 +218,11 @@ export default function SuperAdminBroadcast({ params }: { params: Promise<{ lang
                   <button type="button" onClick={() => formatText('insertUnorderedList')} className="w-8 h-8 flex items-center justify-center hover:bg-slate-200 rounded text-slate-700" title="Lista">•</button>
                   <button type="button" onClick={() => formatText('insertOrderedList')} className="w-8 h-8 flex items-center justify-center hover:bg-slate-200 rounded text-slate-700" title="Lista Numerada">1.</button>
                   <div className="w-px h-5 bg-slate-300 mx-1"></div>
-                  <button type="button" onClick={addLink} className="px-2 h-8 flex items-center justify-center font-bold text-xs hover:bg-slate-200 rounded text-blue-600" title="Inserir Link">🔗 Link</button>
-                  <button type="button" onClick={() => imageInputRef.current?.click()} className="px-2 h-8 flex items-center justify-center font-bold text-xs hover:bg-slate-200 rounded text-emerald-600" title="Inserir Imagem">📸 Foto</button>
+                  <button type="button" onClick={addLink} className="px-2 h-8 flex items-center justify-center font-bold text-xs hover:bg-slate-200 rounded text-blue-600" title="Inserir Link"> Link</button>
+                  <button type="button" onClick={() => imageInputRef.current?.click()} className="px-2 h-8 flex items-center justify-center font-bold text-xs hover:bg-slate-200 rounded text-emerald-600" title="Inserir Imagem"> Foto</button>
                   <input type="file" accept="image/*" ref={imageInputRef} onChange={handleImageUpload} className="hidden" />
                 </div>
-                
+
                 {/* ÁREA EDITÁVEL */}
                 <div
                   ref={editorRef}
@@ -247,7 +247,7 @@ export default function SuperAdminBroadcast({ params }: { params: Promise<{ lang
             </div>
 
             <button type="submit" disabled={loading} className="w-full bg-slate-900 hover:bg-emerald-600 text-white font-black py-4 rounded-xl transition-colors mt-2 disabled:opacity-50">
-              {loading ? 'A Criptografar e Enviar...' : '🚀 Disparar E-mail Marketing'}
+              {loading ? 'A Criptografar e Enviar...' : 'Disparar E-mail Marketing'}
             </button>
           </form>
 
@@ -260,22 +260,22 @@ export default function SuperAdminBroadcast({ params }: { params: Promise<{ lang
                 <button onClick={() => setPreviewMode('mobile')} className={`px-4 py-1.5 text-xs font-bold rounded-md ${previewMode === 'mobile' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500'}`}>Telemóvel</button>
               </div>
             </div>
-            
+
             <div className={`bg-slate-100 border border-slate-200 rounded-3xl p-4 sm:p-8 flex-1 flex justify-center items-start transition-all overflow-y-auto min-h-[600px] max-h-[800px]`}>
               <div className={`bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col p-8 md:p-12 text-center border border-slate-200 w-full transition-all duration-300 ${previewMode === 'mobile' ? 'max-w-[375px]' : 'max-w-[600px]'}`}>
-                
+
                 {/* Logo */}
                 <div className="text-2xl font-black tracking-tighter mb-8 font-sans border-b border-slate-100 pb-6">
                   <span className="text-slate-900">Hello</span><span className="text-[#EBA914]">Camp</span>
                 </div>
-                
+
                 {/* Cabeçalho */}
                 <h2 className="text-xl md:text-2xl font-bold text-slate-900 mb-6 leading-snug">
                   {form.tituloDaMensagem || 'O Título do seu E-mail aparece aqui'}
                 </h2>
-                
+
                 {/* Corpo do E-mail com HTML Renderizado */}
-                <div 
+                <div
                   className="text-sm md:text-base text-slate-700 mb-8 leading-relaxed text-left min-h-[100px] [&_img]:max-w-full [&_img]:rounded-lg [&_img]:my-4 [&_img]:mx-auto [&_img]:block [&_a]:text-blue-600 [&_a]:font-bold [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:mb-4"
                   dangerouslySetInnerHTML={{ __html: form.mensagem || '<p style="color: #94a3b8; font-style: italic;">A sua mensagem será estruturada e renderizada aqui. Formate texto ou adicione fotos!</p>' }}
                 />
@@ -306,7 +306,7 @@ export default function SuperAdminBroadcast({ params }: { params: Promise<{ lang
               <p className="text-xs text-slate-400 font-medium">As métricas atualizam-se automaticamente à medida que os utilizadores interagem.</p>
             </div>
           </div>
-          
+
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm text-slate-600">
               <thead className="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
@@ -327,8 +327,8 @@ export default function SuperAdminBroadcast({ params }: { params: Promise<{ lang
                   <tr><td colSpan={9} className="px-6 py-12 text-center text-slate-400 font-bold">Nenhum envio registado ainda.</td></tr>
                 ) : (
                   historico.map((campanha) => {
-                    const taxaAbertura = campanha.total_enviados > 0 
-                      ? ((campanha.total_abertos / campanha.total_enviados) * 100).toFixed(0) 
+                    const taxaAbertura = campanha.total_enviados > 0
+                      ? ((campanha.total_abertos / campanha.total_enviados) * 100).toFixed(0)
                       : 0;
 
                     return (

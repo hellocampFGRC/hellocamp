@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
+import { sinalPercentagem, dividirPagamento, tipoPagamentoDeSinal } from '@/lib/campoFlexivel';
 import { createClient } from '@supabase/supabase-js';
 
 export const dynamic = 'force-dynamic';
@@ -102,18 +103,20 @@ export async function POST(req: Request) {
     }
 
     let horaLimiteVespera: string | null = null;
+    let sinalPctServidor = 100;
 
     if (idCampoParaConsulta) {
       const { data: campoData } = await supabaseAdmin
         .from('campos')
         .select(
-          'taxa_comissao, organizador_id, slug, slug_en, calendario_funcionamento'
+          'taxa_comissao, organizador_id, slug, slug_en, calendario_funcionamento, tipo_pagamento, contrato_dados'
         )
         .eq('id', idCampoParaConsulta)
         .single();
 
       if (campoData) {
         organizadorId = campoData.organizador_id;
+        sinalPctServidor = sinalPercentagem(campoData);
         horaLimiteVespera =
           campoData.calendario_funcionamento?.hora_limite_vespera || null;
         if (
@@ -211,7 +214,7 @@ export async function POST(req: Request) {
     }
 
     // =========================================================================
-    // CASO B: NOVA RESERVA NO CHECKOUT (100% OU 50% SINAL)
+    // CASO B: NOVA RESERVA NO CHECKOUT (sinal configurável 30/50/100, do campo)
     // =========================================================================
     let clienteId = '';
     let criancasProcessadas: any[] = [];
@@ -353,10 +356,7 @@ export async function POST(req: Request) {
         idCampoParaConsulta &&
         organizadorId
       ) {
-        const isSinal = tipoPagamento === '50_sinal';
-        const msgTexto = isSinal
-          ? `📢 Nova intenção de inscrição iniciada! O cliente escolheu pagar sinal de 50%. A aguardar conclusão na Stripe. (Ref Reservas: ${idsCriados.join(', ')})`
-          : `📢 Nova intenção de inscrição iniciada! O cliente escolheu pagar 100% da totalidade. A aguardar conclusão na Stripe. (Ref Reservas: ${idsCriados.join(', ')})`;
+        const msgTexto = `Nova intenção de inscrição iniciada. O cliente paga ${sinalPctServidor}% agora. A aguardar conclusão na Stripe. (Ref Reservas: ${idsCriados.join(', ')})`;
         await supabaseAdmin.from('mensagens').insert([
           {
             campo_id: idCampoParaConsulta,
@@ -369,10 +369,10 @@ export async function POST(req: Request) {
       }
     } catch {}
 
-    const isSinal = tipoPagamento === '50_sinal';
-    const valorCobrarAgora = isSinal ? totalAmount / 2 : totalAmount;
+    const isSinal = sinalPctServidor < 100;
+    const { agora: valorCobrarAgora } = dividirPagamento(totalAmount, sinalPctServidor);
     const nomeProdutoStripe = isSinal
-      ? `Sinal (50%) - ${campoNome}`
+      ? `Sinal (${sinalPctServidor}%) - ${campoNome}`
       : `Inscrição - ${campoNome}`;
 
     const slugOuIdCancel = campoSlug || idCampoParaConsulta;
@@ -396,7 +396,8 @@ export async function POST(req: Request) {
       metadata: {
         reservasIds: JSON.stringify(idsCriados),
         valor_total_original: totalAmount.toString(),
-        pagamento_tipo: isSinal ? '50_sinal' : '100_total',
+        pagamento_tipo: tipoPagamentoDeSinal(sinalPctServidor),
+        sinal_percentagem: String(sinalPctServidor),
         is_guest: isGuest ? 'true' : 'false',
         guest_reset_link: resetLink,
       },

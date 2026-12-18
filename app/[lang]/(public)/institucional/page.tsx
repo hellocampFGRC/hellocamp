@@ -98,7 +98,7 @@ export default async function InstitucionalIndexPage({
           <div className="max-w-3xl">
             <div className="flex flex-wrap items-center gap-2 mb-4">
               <span className="inline-block bg-[#0F172A] text-white text-[10px] font-black uppercase tracking-widest px-3.5 py-1.5 rounded-md">
-                🏛️{" "}
+                {" "}
                 {isEn
                   ? "Municipalities, Parishes & Non-Profits"
                   : "Autarquias, Juntas & Entidades Sociais"}
@@ -124,7 +124,7 @@ export default async function InstitucionalIndexPage({
               href="mailto:info@hellocamp.pt?subject=Submeter%20Programa%20Gratuito%20-%20Autarquia%20ou%20Associa%C3%A7%C3%A3o"
               className="inline-flex items-center justify-center gap-2 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-black uppercase tracking-widest px-6 py-4 rounded-md no-underline shadow-lg transition-colors text-center"
             >
-              <span>➕</span>{" "}
+              <span></span>{" "}
               {isEn
                 ? "Submit Free Public Program"
                 : "Submeter Programa Gratuitamente"}

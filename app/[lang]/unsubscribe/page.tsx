@@ -72,9 +72,7 @@ function UnsubscribeContent({ lang }: { lang: string }) {
 
       {concluido ? (
         <>
-          <div className="w-12 h-12 bg-emerald-50 border border-emerald-200 text-[#167524] rounded-md flex items-center justify-center text-xl mx-auto mb-4 font-black">
-            ✓
-          </div>
+          <div className="w-12 h-12 bg-emerald-50 border border-emerald-200 text-[#167524] rounded-md flex items-center justify-center text-xl mx-auto mb-4 font-black"></div>
           <h1 className="text-xl font-black text-slate-900 m-0 mb-2">
             {isEn ? "Successfully Unsubscribed" : "Subscrição Cancelada"}
           </h1>

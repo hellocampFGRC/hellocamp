@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
+import { CheckCircle2 } from "lucide-react";
 
 export default function FormContactoCampo({
   campoId,
@@ -100,7 +101,7 @@ export default function FormContactoCampo({
   if (sucesso) {
     return (
       <div className="bg-emerald-50 border border-emerald-200 p-6 rounded-2xl text-center">
-        <span className="text-4xl block mb-3">✅</span>
+        <span className="text-4xl block mb-3"><CheckCircle2 className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
         <h4 className="text-base font-black text-[#167524] m-0 mb-1">
           {isEn
             ? "Message Sent to Organizer!"

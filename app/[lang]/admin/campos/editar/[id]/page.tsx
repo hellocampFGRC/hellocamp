@@ -5,6 +5,14 @@ import { optimizeImage } from "@/lib/imageOptimization";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import FlexibilidadeCampo from "../../../_components/FlexibilidadeCampo";
+import {
+  FlexibilidadeCampo as Flex,
+  calendarioComFlexibilidade,
+  flexibilidadeDoCampo,
+  tipoPagamentoDeSinal,
+} from "@/lib/campoFlexivel";
+import { BedDouble, CalendarDays, Camera, Euro, Landmark, Pencil, Target, Trash2 } from "lucide-react";
 
 interface Variante {
   nome: string;
@@ -58,11 +66,11 @@ interface GaleriaItem {
 // ============================================================================
 
 const CATEGORIAS = [
-  { id: "Desporto", pt: "Desporto", en: "Sports", icon: "⚽" },
-  { id: "Aventura & Natureza", pt: "Aventura & Natureza", en: "Adventure & Nature", icon: "🏕️" },
-  { id: "Tecnologia & Ciência", pt: "Tecnologia & Ciência", en: "Tech & Science", icon: "🤖" },
-  { id: "Artes & Criatividade", pt: "Artes & Criatividade", en: "Arts & Creativity", icon: "🎨" },
-  { id: "Línguas", pt: "Línguas", en: "Languages", icon: "🗣️" },
+  { id: "Desporto", pt: "Desporto", en: "Sports", icon: "" },
+  { id: "Aventura & Natureza", pt: "Aventura & Natureza", en: "Adventure & Nature", icon: "" },
+  { id: "Tecnologia & Ciência", pt: "Tecnologia & Ciência", en: "Tech & Science", icon: "" },
+  { id: "Artes & Criatividade", pt: "Artes & Criatividade", en: "Arts & Creativity", icon: "" },
+  { id: "Línguas", pt: "Línguas", en: "Languages", icon: "" },
 ];
 
 const POLITICAS_CANCELAMENTO = [
@@ -89,8 +97,8 @@ const DISTRITOS_PT = [
 
 const PAISES_POR_CONTINENTE = [
   {
-    continente_pt: "🌍 Europa",
-    continente_en: "🌍 Europe",
+    continente_pt: "Europa",
+    continente_en: "Europe",
     paises: [
       { pt: "Portugal", en: "Portugal" },
       { pt: "Albânia", en: "Albania" },
@@ -137,13 +145,13 @@ const PAISES_POR_CONTINENTE = [
     ],
   },
   {
-    continente_pt: "🌎 América do Norte",
-    continente_en: "🌎 North America",
+    continente_pt: "América do Norte",
+    continente_en: "North America",
     paises: [{ pt: "Estados Unidos", en: "United States" }],
   },
   {
-    continente_pt: "🌎 América do Sul",
-    continente_en: "🌎 South America",
+    continente_pt: "América do Sul",
+    continente_en: "South America",
     paises: [
       { pt: "Argentina", en: "Argentina" },
       { pt: "Bolívia", en: "Bolivia" },
@@ -160,8 +168,8 @@ const PAISES_POR_CONTINENTE = [
     ],
   },
   {
-    continente_pt: "🌍 África",
-    continente_en: "🌍 Africa",
+    continente_pt: "África",
+    continente_en: "Africa",
     paises: [
       { pt: "África do Sul", en: "South Africa" },
       { pt: "Marrocos", en: "Morocco" },
@@ -195,6 +203,10 @@ export default function EditarCampoParceiro({
   const [isNovoAutarquia, setIsNovoAutarquia] = useState(false);
 
   const [step, setStep] = useState(1);
+  const [flex, setFlex] = useState<Flex>({
+    turnos: [], opcoes_transporte: [],
+    logistica: { residencial: {}, externato: {} }, sinal_percentagem: 100,
+  });
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [statusText, setStatusText] = useState("");
@@ -694,7 +706,7 @@ export default function EditarCampoParceiro({
           taxa_extras: 0,
         },
       });
-
+      setFlex(flexibilidadeDoCampo(data));
       setLoading(false);
     };
 
@@ -1482,7 +1494,7 @@ export default function EditarCampoParceiro({
           categoria_en: categoriaEn,
           politica_cancelamento: politicaPar.pt,
           politica_cancelamento_en: politicaPar.en,
-          tipo_pagamento: formData.tipo_pagamento,
+          tipo_pagamento: tipoPagamentoDeSinal(flex.sinal_percentagem),
           descricao: descricaoPar.pt,
           descricao_en: descricaoPar.en,
           regras_termos: regrasPar.pt,
@@ -1492,7 +1504,7 @@ export default function EditarCampoParceiro({
           programas_pdf: programasDocsFinais,
           perguntas_customizadas: perguntasFormatadasPT,
           perguntas_customizadas_en: perguntasFormatadasEN,
-          calendario_funcionamento: formData.calendario_funcionamento,
+          calendario_funcionamento: calendarioComFlexibilidade(formData.calendario_funcionamento, flex),
           pacotes: pacotesFormatados,
           opcoes_alojamento: alojamentosFormatados,
           regras_comissao: formData.regras_comissao,
@@ -1571,7 +1583,7 @@ export default function EditarCampoParceiro({
                   disabled={deleting || saving}
                   className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-black uppercase tracking-widest text-[11px] px-4 py-2.5 rounded-xl cursor-pointer transition-colors"
                 >
-                  🗑️ {deleting ? "..." : isEn ? "Delete" : "Eliminar"}
+                   {deleting ? "..." : isEn ? "Delete" : "Eliminar"}
                 </button>
               )}
               <button
@@ -1593,10 +1605,10 @@ export default function EditarCampoParceiro({
 
           <div className="flex flex-wrap items-center gap-2 mb-2">
             <span className="bg-[#0F172A] text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md">
-              🏛️ {isEn ? "Municipal Initiative" : "Programa de Autarquia"}
+               {isEn ? "Municipal Initiative" : "Programa de Autarquia"}
             </span>
             <span className="bg-[#2563EB] text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md">
-              🔗 {isEn ? "Always External Link" : "Sempre Link Externo"}
+               {isEn ? "Always External Link" : "Sempre Link Externo"}
             </span>
           </div>
 
@@ -1772,7 +1784,7 @@ export default function EditarCampoParceiro({
 
           <div className="pt-6 border-t border-slate-100 space-y-4">
             <h2 className="text-lg font-black text-slate-900 m-0">
-              🔗 {isEn ? "External Registration & Website" : "Inscrição Externa & Site Oficial"}
+               {isEn ? "External Registration & Website" : "Inscrição Externa & Site Oficial"}
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
@@ -1935,7 +1947,7 @@ export default function EditarCampoParceiro({
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <span className="text-2xl">🏛️</span>
+                  <span className="text-2xl"><Landmark className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
                 )}
               </div>
               <div className="flex-1 w-full space-y-2">
@@ -1949,8 +1961,8 @@ export default function EditarCampoParceiro({
                     {uploadingCapaAutarquia
                       ? "..."
                       : isEn
-                      ? "📤 Upload Image"
-                      : "📤 Carregar Foto"}
+                      ? "Upload Image"
+                      : "Carregar Foto"}
                     <input
                       type="file"
                       accept="image/*"
@@ -2062,7 +2074,7 @@ export default function EditarCampoParceiro({
               disabled={deleting || saving}
               className="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-black uppercase tracking-widest text-[11px] px-4 py-2.5 rounded-xl cursor-pointer transition-colors"
             >
-              🗑️ {deleting ? "..." : isEn ? "Delete Camp" : "Eliminar Campo"}
+               {deleting ? "..." : isEn ? "Delete Camp" : "Eliminar Campo"}
             </button>
             <button
               type="button"
@@ -2168,7 +2180,7 @@ export default function EditarCampoParceiro({
         {step === 1 && (
           <div className="space-y-8">
             <h2 className="text-xl font-black text-slate-900 m-0 flex items-center gap-2">
-              <span>🎯</span>{" "}
+              <span><Target className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>{" "}
               {isEn ? "Program Details" : "Informações do Programa"}
             </h2>
 
@@ -2312,11 +2324,11 @@ export default function EditarCampoParceiro({
                 </label>
                 <div className="flex flex-wrap gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
                   {[
-                    { k: "pt", label: isEn ? "🇵🇹 Portuguese" : "🇵🇹 Português" },
-                    { k: "en", label: isEn ? "🇬🇧 English" : "🇬🇧 Inglês" },
-                    { k: "es", label: isEn ? "🇪🇸 Spanish" : "🇪🇸 Espanhol" },
-                    { k: "fr", label: isEn ? "🇫🇷 French" : "🇫🇷 Francês" },
-                    { k: "de", label: isEn ? "🇩🇪 German" : "🇩🇪 Alemão" },
+                    { k: "pt", label: isEn ? "Portuguese" : "Português" },
+                    { k: "en", label: isEn ? "English" : "Inglês" },
+                    { k: "es", label: isEn ? "Spanish" : "Espanhol" },
+                    { k: "fr", label: isEn ? "French" : "Francês" },
+                    { k: "de", label: isEn ? "German" : "Alemão" },
                   ].map((item) => (
                     <label
                       key={item.k}
@@ -2434,7 +2446,7 @@ export default function EditarCampoParceiro({
                           }}
                           className="p-3 cursor-pointer text-xs text-slate-700 hover:bg-emerald-50 border-b border-slate-100 last:border-0 font-bold"
                         >
-                          📍 {sug.display_name}
+                           {sug.display_name}
                         </div>
                       ))}
                     </div>
@@ -2458,9 +2470,10 @@ export default function EditarCampoParceiro({
 
         {step === 2 && (
           <div className="space-y-10">
+            <FlexibilidadeCampo value={flex} onChange={setFlex} isEn={isEn} />
             <div>
               <h2 className="text-xl font-black text-slate-900 mb-4 flex items-center gap-2">
-                <span>📅</span>{" "}
+                <span><CalendarDays className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>{" "}
                 {isEn
                   ? "1. Operating Calendar"
                   : "1. Calendário de Funcionamento"}
@@ -2588,7 +2601,7 @@ export default function EditarCampoParceiro({
               <div className="flex justify-between items-start mb-6 gap-4">
                 <div>
                   <h2 className="text-xl font-black text-slate-900 mb-1 flex items-center gap-2">
-                    <span>💶</span>{" "}
+                    <span><Euro className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>{" "}
                     {isEn
                       ? "2. Pricing & Packages"
                       : "2. Pacotes e Tabela de Preços"}
@@ -2642,16 +2655,12 @@ export default function EditarCampoParceiro({
                           setIsPacoteModalOpen(true);
                         }}
                         className="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-xs hover:bg-[#167524] hover:text-white cursor-pointer"
-                      >
-                        ✏️
-                      </button>
+                      ><Pencil className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></button>
                       <button
                         type="button"
                         onClick={() => eliminarPacote(pacote.id)}
                         className="w-8 h-8 rounded-full bg-red-50 text-red-600 flex items-center justify-center text-xs cursor-pointer"
-                      >
-                        🗑️
-                      </button>
+                      ><Trash2 className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></button>
                     </div>
                     <div className="inline-block px-2 py-1 bg-slate-100 text-slate-500 text-[9px] font-black uppercase tracking-widest rounded mb-2">
                       {pacote.tipo === "semana"
@@ -2693,7 +2702,7 @@ export default function EditarCampoParceiro({
               <div className="flex justify-between items-start mb-6 gap-4">
                 <div>
                   <h2 className="text-xl font-black text-slate-900 mb-1 flex items-center gap-2">
-                    <span>🛏️</span>{" "}
+                    <span><BedDouble className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>{" "}
                     {isEn
                       ? "3. Accommodation Options (Checkout Extras)"
                       : "3. Opções de Alojamento (Extras no Checkout)"}
@@ -2740,9 +2749,7 @@ export default function EditarCampoParceiro({
                             setIsAlojamentoModalOpen(true);
                           }}
                           className="w-8 h-8 rounded-full bg-white border border-slate-200 text-xs cursor-pointer"
-                        >
-                          ✏️
-                        </button>
+                        ><Pencil className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></button>
                         <button
                           type="button"
                           onClick={() => eliminarAlojamento(aloj.id)}
@@ -2836,7 +2843,7 @@ export default function EditarCampoParceiro({
             <div className="pt-8 border-t border-slate-100">
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-lg font-black text-slate-900 m-0">
-                  ✨ {isEn ? "Discount Rules" : "Regras de Desconto"}
+                   {isEn ? "Discount Rules" : "Regras de Desconto"}
                 </h3>
                 <button
                   type="button"
@@ -2885,7 +2892,7 @@ export default function EditarCampoParceiro({
           <div className="space-y-10">
             <div>
               <h2 className="text-xl font-black text-slate-900 mb-6 flex items-center gap-2">
-                <span>📸</span>{" "}
+                <span><Camera className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>{" "}
                 {isEn
                   ? "1. Description, Logistics & Media"
                   : "1. Apresentação Editorial, Fotografias e PDFs"}
@@ -3031,7 +3038,7 @@ export default function EditarCampoParceiro({
                           onClick={() => removerImagem(img.id)}
                           className="bg-red-500 text-white text-[10px] font-black px-3 py-1.5 rounded-lg cursor-pointer"
                         >
-                          {isEn ? "Delete 🗑️" : "Apagar 🗑️"}
+                          {isEn ? "Delete " : "Apagar "}
                         </button>
                       </div>
                       {img.isCapa && (
@@ -3048,7 +3055,7 @@ export default function EditarCampoParceiro({
                 <div className="flex justify-between items-center mb-4">
                   <div>
                     <label className="block text-xs font-black text-slate-800 uppercase tracking-widest m-0">
-                      📄{" "}
+                      {" "}
                       {isEn
                         ? "Program Brochure / Itinerary (PDF)"
                         : "Brochuras e Programa Detalhado (PDF)"}
@@ -3083,7 +3090,7 @@ export default function EditarCampoParceiro({
                         rel="noopener noreferrer"
                         className="text-xs font-bold text-[#0E3A68] hover:underline truncate"
                       >
-                        📄 {doc.nome}
+                         {doc.nome}
                       </a>
                       <button
                         type="button"
@@ -3100,7 +3107,7 @@ export default function EditarCampoParceiro({
                       className="flex justify-between items-center bg-emerald-50 px-4 py-3 rounded-xl border border-emerald-200"
                     >
                       <span className="text-xs font-bold text-emerald-900 truncate">
-                        📄 {doc.name} {isEn ? "(New)" : "(Novo)"}
+                         {doc.name} {isEn ? "(New)" : "(Novo)"}
                       </span>
                       <button
                         type="button"
@@ -3119,7 +3126,7 @@ export default function EditarCampoParceiro({
               <div className="flex justify-between items-center mb-6 gap-4 flex-wrap">
                 <div>
                   <h2 className="text-xl font-black text-slate-900 m-0">
-                    📋{" "}
+                    {" "}
                     {isEn
                       ? "2. Registration Questions"
                       : "2. Opções e Perguntas de Inscrição"}

@@ -224,7 +224,7 @@ export default function PaginaMapa({
           <div className="max-w-[1400px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div>
               <span className="inline-block bg-[#F59E0B] text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md mb-2">
-                🗺️ {isEn ? "Geolocation Explorer" : "Exploração Geográfica"}
+                 {isEn ? "Geolocation Explorer" : "Exploração Geográfica"}
               </span>
               <h1 className="text-2xl md:text-4xl font-black tracking-tight text-white m-0">
                 {isEn
@@ -274,7 +274,7 @@ export default function PaginaMapa({
                               : "Todas as Categorias"
                             : cat}
                         </span>
-                        {categoriaFiltro === cat && <span>✓</span>}
+                        {categoriaFiltro === cat && <span></span>}
                       </button>
                     ))}
                   </div>
@@ -320,7 +320,7 @@ export default function PaginaMapa({
                               : "Todos os Países"
                             : formatarNomePais(pKey, isEn)}
                         </span>
-                        {paisFiltro === pKey && <span>✓</span>}
+                        {paisFiltro === pKey && <span></span>}
                       </button>
                     ))}
                   </div>
@@ -417,7 +417,7 @@ export default function PaginaMapa({
                           {nome}
                         </h3>
                         <p className="text-[11px] font-bold text-slate-400 m-0 mt-0.5 truncate">
-                          📍 {localCurto} • {paisNome}
+                           {localCurto} • {paisNome}
                         </p>
                       </div>
                       <span className="bg-[#F59E0B] text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md w-fit shadow-sm">

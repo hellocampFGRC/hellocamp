@@ -294,7 +294,7 @@ export async function POST(req: Request) {
         <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 640px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; overflow: hidden; color: #0F172A;">
           <div style="background: #0F172A; padding: 22px 26px; border-bottom: 4px solid #16A34A;">
             <span style="display: inline-block; background: #16A34A; color: #FFFFFF; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; padding: 4px 10px; border-radius: 4px; margin-bottom: 8px;">
-              ✅ Contrato Assinado & Campos Ativados
+               Contrato Assinado & Campos Ativados
             </span>
             <h1 style="margin: 0; font-size: 20px; font-weight: 900; color: #FFFFFF;">
               ${nomeEmpresaFinal}
@@ -329,7 +329,7 @@ export async function POST(req: Request) {
             <div style="margin-top: 24px; text-align: center;">
               ${
                 uploadedRealPdf
-                  ? `<a href="${contratoUrl}" target="_blank" style="display: inline-block; background: #2563EB; color: #FFFFFF; text-decoration: none; font-size: 12px; font-weight: 800; padding: 12px 20px; border-radius: 6px; margin-right: 8px;">📄 Ver Contrato PDF</a>`
+                  ? `<a href="${contratoUrl}" target="_blank" style="display: inline-block; background: #2563EB; color: #FFFFFF; text-decoration: none; font-size: 12px; font-weight: 800; padding: 12px 20px; border-radius: 6px; margin-right: 8px;"> Ver Contrato PDF</a>`
                   : ""
               }
               <a href="https://www.hellocamp.pt/pt/superadmin/parceiros" target="_blank" style="display: inline-block; background: #0F172A; color: #FFFFFF; text-decoration: none; font-size: 12px; font-weight: 800; padding: 12px 20px; border-radius: 6px;">
@@ -349,7 +349,7 @@ export async function POST(req: Request) {
         body: JSON.stringify({
           from: SENDERS.parceiros,
           to: ["info@hellocamp.pt"],
-          subject: `✅ [Contrato Assinado] ${nomeEmpresaFinal} (${taxaFinal}% • ${camposOrg?.length || 0} programas)`,
+          subject: ` [Contrato Assinado] ${nomeEmpresaFinal} (${taxaFinal}% • ${camposOrg?.length || 0} programas)`,
           html: htmlAdmin,
           attachments,
         }),
@@ -380,9 +380,9 @@ export async function POST(req: Request) {
                 </p>
 
                 <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 16px; margin: 20px 0; font-size: 13px;">
-                  <p style="margin: 0 0 6px 0;"><strong>🔗 Acesso ao Painel de Parceiro:</strong> <a href="https://www.hellocamp.pt/pt/login" style="color: #2563EB;">www.hellocamp.pt/pt/login</a></p>
-                  <p style="margin: 0 0 6px 0;"><strong>✉️ E-mail de Acesso:</strong> ${emailFinal}</p>
-                  <p style="margin: 0;"><strong>🔑 Palavra-Passe:</strong> A palavra-passe definitiva que acabou de configurar.</p>
+                  <p style="margin: 0 0 6px 0;"><strong> Acesso ao Painel de Parceiro:</strong> <a href="https://www.hellocamp.pt/pt/login" style="color: #2563EB;">www.hellocamp.pt/pt/login</a></p>
+                  <p style="margin: 0 0 6px 0;"><strong> E-mail de Acesso:</strong> ${emailFinal}</p>
+                  <p style="margin: 0;"><strong> Palavra-Passe:</strong> A palavra-passe definitiva que acabou de configurar.</p>
                 </div>
 
                 <p style="font-size: 13px; color: #475569;">
@@ -392,7 +392,7 @@ export async function POST(req: Request) {
                 <div style="margin-top: 26px; text-align: center;">
                   ${
                     uploadedRealPdf
-                      ? `<a href="${contratoUrl}" target="_blank" style="display: inline-block; background: #2563EB; color: #FFFFFF; text-decoration: none; font-size: 12px; font-weight: 800; padding: 12px 20px; border-radius: 6px; margin-right: 8px;">📥 Descarregar Contrato PDF</a>`
+                      ? `<a href="${contratoUrl}" target="_blank" style="display: inline-block; background: #2563EB; color: #FFFFFF; text-decoration: none; font-size: 12px; font-weight: 800; padding: 12px 20px; border-radius: 6px; margin-right: 8px;"> Descarregar Contrato PDF</a>`
                       : ""
                   }
                   <a href="https://www.hellocamp.pt/pt/admin/dashboard" target="_blank" style="display: inline-block; background: #16A34A; color: #FFFFFF; text-decoration: none; font-size: 12px; font-weight: 800; padding: 12px 22px; border-radius: 6px;">
@@ -424,9 +424,9 @@ export async function POST(req: Request) {
                 </p>
 
                 <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 16px; margin: 20px 0; font-size: 13px;">
-                  <p style="margin: 0 0 6px 0;"><strong>🔗 Partner Dashboard Login:</strong> <a href="https://www.hellocamp.pt/en/login" style="color: #2563EB;">www.hellocamp.pt/en/login</a></p>
-                  <p style="margin: 0 0 6px 0;"><strong>✉️ Login Email:</strong> ${emailFinal}</p>
-                  <p style="margin: 0;"><strong>🔑 Password:</strong> The permanent password you just set.</p>
+                  <p style="margin: 0 0 6px 0;"><strong> Partner Dashboard Login:</strong> <a href="https://www.hellocamp.pt/en/login" style="color: #2563EB;">www.hellocamp.pt/en/login</a></p>
+                  <p style="margin: 0 0 6px 0;"><strong> Login Email:</strong> ${emailFinal}</p>
+                  <p style="margin: 0;"><strong> Password:</strong> The permanent password you just set.</p>
                 </div>
 
                 <p style="font-size: 13px; color: #475569;">
@@ -436,7 +436,7 @@ export async function POST(req: Request) {
                 <div style="margin-top: 26px; text-align: center;">
                   ${
                     uploadedRealPdf
-                      ? `<a href="${contratoUrl}" target="_blank" style="display: inline-block; background: #2563EB; color: #FFFFFF; text-decoration: none; font-size: 12px; font-weight: 800; padding: 12px 20px; border-radius: 6px; margin-right: 8px;">📥 Download Signed PDF</a>`
+                      ? `<a href="${contratoUrl}" target="_blank" style="display: inline-block; background: #2563EB; color: #FFFFFF; text-decoration: none; font-size: 12px; font-weight: 800; padding: 12px 20px; border-radius: 6px; margin-right: 8px;"> Download Signed PDF</a>`
                       : ""
                   }
                   <a href="https://www.hellocamp.pt/en/admin/dashboard" target="_blank" style="display: inline-block; background: #16A34A; color: #FFFFFF; text-decoration: none; font-size: 12px; font-weight: 800; padding: 12px 22px; border-radius: 6px;">
@@ -461,8 +461,8 @@ export async function POST(req: Request) {
             from: SENDERS.parceiros,
             to: destinatariosParceiro,
             subject: isPt
-              ? `✅ Contrato Assinado & Conta Ativada — ${nomeEmpresaFinal} | HelloCamp`
-              : `✅ Signed Agreement & Account Activated — ${nomeEmpresaFinal} | HelloCamp`,
+              ? `Contrato Assinado & Conta Ativada — ${nomeEmpresaFinal} | HelloCamp`
+              : `Signed Agreement & Account Activated — ${nomeEmpresaFinal} | HelloCamp`,
             html: htmlParceiro,
             attachments,
           }),

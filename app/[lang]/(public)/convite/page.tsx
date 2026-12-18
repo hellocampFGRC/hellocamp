@@ -4,6 +4,7 @@ import { useState, use } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import React from "react";
+import { Laptop, NotebookPen, Palmtree } from "lucide-react";
 
 export default function ConviteParceiroPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = use(params);
@@ -11,7 +12,7 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
   const isEn = lang === 'en';
 
   const [loading, setLoading] = useState(false);
-  
+
   const [form, setForm] = useState({
     nomeEmpresa: "",
     nif: "",
@@ -24,10 +25,10 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
     emailReservas: "",
     website: "",
     responsavelRGPD: "",
-    modalidadeReserva: "", 
+    modalidadeReserva: "",
     linkExternoReserva: "",
-    tipo_pagamento: "", 
-    politica_cancelamento: "", 
+    tipo_pagamento: "",
+    politica_cancelamento: "",
     acordosComplementares: "",
     assinaturaNome: "",
     assinaturaCargo: "",
@@ -52,7 +53,7 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
     }
 
     setLoading(true);
-    console.log("🚀 [INÍCIO] A iniciar submissão do contrato global...");
+    console.log(" [INÍCIO] A iniciar submissão do contrato global...");
 
     // ==========================================
     // CAPTURA DO IP (PARA PROVA JURÍDICA - ARTIGO 7)
@@ -85,14 +86,14 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
     });
 
     if (authError || !authData.user) {
-      console.error("🛑 [ERRO AUTH] Falha na criação da conta:", authError);
+      console.error(" [ERRO AUTH] Falha na criação da conta:", authError);
       const msgErro = authError?.message || "Erro desconhecido no Auth.";
       alert((isEn ? "Error creating account: " : "Erro ao criar conta: ") + msgErro);
       setLoading(false);
       return;
     }
 
-    console.log("✅ [PASSO 1] Conta criada com sucesso! User ID:", authData.user.id);
+    console.log(" [PASSO 1] Conta criada com sucesso! User ID:", authData.user.id);
 
     // Pausa para dar tempo ao Supabase de criar a linha base na tabela perfis via trigger
     await new Promise(resolve => setTimeout(resolve, 1500));
@@ -101,7 +102,7 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
     // PASSO 2: GUARDAR DADOS NO PERFIL
     // ==========================================
     console.log("⏳ [PASSO 2] A gravar os dados na tabela 'perfis'...");
-    
+
     // O JSON mantém-se para histórico documental do contrato tal como foi assinado
     const payloadJSON = {
       pessoaContacto: form.pessoaContacto,
@@ -145,19 +146,19 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
     });
 
     if (perfilError) {
-      console.error("🛑 [ERRO BD] Falha ao gravar perfil e contrato:", perfilError);
+      console.error(" [ERRO BD] Falha ao gravar perfil e contrato:", perfilError);
       alert((isEn ? "Database error: " : "Erro ao gravar contrato na Base de Dados: ") + perfilError.message);
       setLoading(false);
       return;
     }
 
-    console.log("✅ [PASSO 2] Perfil e dados da reserva atualizados com sucesso!");
+    console.log(" [PASSO 2] Perfil e dados da reserva atualizados com sucesso!");
 
     // ==========================================
     // PASSO 3: DISPARAR EMAILS DE NOTIFICAÇÃO
     // ==========================================
     console.log("⏳ [PASSO 3] A enviar emails de confirmação através da API...");
-    
+
     try {
       const emailRes = await fetch('/api/notificacoes/novo-contrato', {
         method: 'POST',
@@ -166,12 +167,12 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
       });
 
       if (!emailRes.ok) {
-        console.error("🛑 [ERRO EMAILS] A API de envio de emails respondeu com erro");
+        console.error(" [ERRO EMAILS] A API de envio de emails respondeu com erro");
       } else {
-        console.log("✅ [PASSO 3] E-mails de notificação disparados com sucesso!");
+        console.log(" [PASSO 3] E-mails de notificação disparados com sucesso!");
       }
     } catch (err) {
-      console.error("🛑 [ERRO DE REDE - EMAILS] Falha ao comunicar com a nossa API de envio:", err);
+      console.error(" [ERRO DE REDE - EMAILS] Falha ao comunicar com a nossa API de envio:", err);
     }
 
     // ==========================================
@@ -179,7 +180,7 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
     // ==========================================
     alert(isEn ? "Global Contract signed and account successfully created! You can now access your portal." : "Contrato Global assinado e conta criada com sucesso! Pode agora aceder ao seu painel.");
     router.push(`/${lang}/admin/login`);
-    
+
     setLoading(false);
   };
 
@@ -189,7 +190,7 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
   return (
     <main className="min-h-screen bg-slate-200 py-8 md:py-12 px-4 sm:px-6 font-sans text-black selection:bg-yellow-200">
       <div className="max-w-[900px] mx-auto">
-        
+
         <div className="mb-8 md:mb-10 text-center">
           <span className="bg-slate-900 text-white px-4 py-1.5 rounded-full text-[10px] md:text-xs font-bold uppercase tracking-widest shadow-sm">
             {isEn ? 'Exclusive B2B Invitation' : 'Convite Exclusivo B2B'}
@@ -198,14 +199,14 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
             {isEn ? 'Welcome to HelloCamp' : 'Bem-vindo à HelloCamp'}
           </h1>
           <p className="text-sm md:text-base text-slate-600 font-medium mt-3 max-w-2xl mx-auto px-2">
-            {isEn 
-              ? 'Please fill out the global partnership agreement below to digitize your operation. At the end of the document, you will define your portal access details.' 
+            {isEn
+              ? 'Please fill out the global partnership agreement below to digitize your operation. At the end of the document, you will define your portal access details.'
               : 'Preencha o Acordo Global de Parceria abaixo para digitalizar toda a sua operação. No final do documento, definirá os seus dados de acesso ao portal.'}
           </p>
         </div>
 
         <form onSubmit={handleSubmeterTudo} className="bg-white shadow-2xl p-5 sm:p-10 md:p-16 text-black leading-relaxed rounded-xl font-serif">
-          
+
           <div className="text-center mb-10 md:mb-16">
             <div className="text-3xl md:text-4xl font-black tracking-tighter mb-6 font-sans">
               <span className="text-black">Hello</span><span className="text-[#EBA914]">Camp</span>
@@ -220,40 +221,40 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
 
           <div className="space-y-8 md:space-y-12 mb-10 md:mb-16 font-sans">
             <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 items-start">
-              <div className="w-12 h-12 sm:w-16 sm:h-16 bg-amber-50 border border-amber-200 rounded-full flex items-center justify-center text-xl sm:text-2xl flex-shrink-0 shadow-sm">📝</div>
+              <div className="w-12 h-12 sm:w-16 sm:h-16 bg-amber-50 border border-amber-200 rounded-full flex items-center justify-center text-xl sm:text-2xl flex-shrink-0 shadow-sm"><NotebookPen className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></div>
               <div>
                 <h3 className="text-base sm:text-lg font-black uppercase text-slate-900 mb-2">
                   {isEn ? '1. Conclusion of the Contract' : '1. Celebração do contrato'}
                 </h3>
                 <p className="text-sm sm:text-base text-slate-600 text-justify leading-relaxed">
-                  {isEn 
-                    ? 'This contract regulates the promotion and intermediation of your offers through the HelloCamp platform, establishing the terms of collaboration between both parties. The agreement remains valid until the end of the current calendar year and is automatically renewed for successive periods, unless terminated by either party under the contractual terms.' 
+                  {isEn
+                    ? 'This contract regulates the promotion and intermediation of your offers through the HelloCamp platform, establishing the terms of collaboration between both parties. The agreement remains valid until the end of the current calendar year and is automatically renewed for successive periods, unless terminated by either party under the contractual terms.'
                     : 'Este contrato regula a divulgação e a intermediação das suas ofertas através da plataforma HelloCamp, estabelecendo os termos da colaboração entre ambas as partes. O acordo mantém-se válido até ao final do ano civil em curso, sendo automaticamente renovado por períodos sucessivos, salvo denúncia por qualquer uma das partes nos termos previstos contratualmente.'}
                 </p>
               </div>
             </div>
             <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 items-start">
-              <div className="w-12 h-12 sm:w-16 sm:h-16 bg-blue-50 border border-blue-200 rounded-full flex items-center justify-center text-xl sm:text-2xl flex-shrink-0 shadow-sm">🏖️</div>
+              <div className="w-12 h-12 sm:w-16 sm:h-16 bg-blue-50 border border-blue-200 rounded-full flex items-center justify-center text-xl sm:text-2xl flex-shrink-0 shadow-sm"><Palmtree className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></div>
               <div>
                 <h3 className="text-base sm:text-lg font-black uppercase text-slate-900 mb-2">
                   {isEn ? '2. Promotion of Offers' : '2. Divulgação das ofertas'}
                 </h3>
                 <p className="text-sm sm:text-base text-slate-600 text-justify leading-relaxed">
-                  {isEn 
-                    ? 'After the contract is signed, HelloCamp collects and organizes the information regarding the activities provided by the partner, creating and publishing the respective offer pages on the platform. Concurrently, it promotes the programs through its digital channels and may request additional information whenever necessary to ensure the quality and currency of the content. Publication of offers will only occur after compliance with the applicable contractual conditions and validation of all necessary information.' 
+                  {isEn
+                    ? 'After the contract is signed, HelloCamp collects and organizes the information regarding the activities provided by the partner, creating and publishing the respective offer pages on the platform. Concurrently, it promotes the programs through its digital channels and may request additional information whenever necessary to ensure the quality and currency of the content. Publication of offers will only occur after compliance with the applicable contractual conditions and validation of all necessary information.'
                     : 'Após a celebração do contrato, a HelloCamp procede à recolha e organização das informações relativas às atividades disponibilizadas pelo parceiro, criando e publicando as respetivas páginas de oferta na plataforma. Paralelamente, promove os programas através dos seus canais digitais e poderá solicitar informações adicionais sempre que tal se revele necessário para garantir a qualidade e atualização dos conteúdos. A publicação das ofertas apenas ocorrerá após o cumprimento das condições contratuais aplicáveis e da validação de toda a informação necessária.'}
                 </p>
               </div>
             </div>
             <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 items-start">
-              <div className="w-12 h-12 sm:w-16 sm:h-16 bg-emerald-50 border border-emerald-200 rounded-full flex items-center justify-center text-xl sm:text-2xl flex-shrink-0 shadow-sm">💻</div>
+              <div className="w-12 h-12 sm:w-16 sm:h-16 bg-emerald-50 border border-emerald-200 rounded-full flex items-center justify-center text-xl sm:text-2xl flex-shrink-0 shadow-sm"><Laptop className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></div>
               <div>
                 <h3 className="text-base sm:text-lg font-black uppercase text-slate-900 mb-2">
                   {isEn ? '3. Bookings through HelloCamp' : '3. Reservas através da HelloCamp'}
                 </h3>
                 <p className="text-sm sm:text-base text-slate-600 text-justify leading-relaxed">
-                  {isEn 
-                    ? 'Activity bookings can be made directly through the HelloCamp platform. Whenever a booking is made, HelloCamp will communicate the client details, booking specifics, and all necessary information to the partner for proper management. In turn, the partner commits to keeping availability, prices, programs, and other relevant information permanently updated, ensuring data accuracy for clients.' 
+                  {isEn
+                    ? 'Activity bookings can be made directly through the HelloCamp platform. Whenever a booking is made, HelloCamp will communicate the client details, booking specifics, and all necessary information to the partner for proper management. In turn, the partner commits to keeping availability, prices, programs, and other relevant information permanently updated, ensuring data accuracy for clients.'
                     : 'As reservas das atividades poderão ser efetuadas diretamente através da plataforma HelloCamp. Sempre que uma reserva seja realizada, a HelloCamp comunicará ao parceiro os dados do cliente, os detalhes da reserva e todas as informações necessárias à adequada gestão da inscrição. Por sua vez, o parceiro compromete-se a manter permanentemente atualizadas a disponibilidade das atividades, os preços praticados, os programas oferecidos e quaisquer outras informações relevantes relacionadas com as suas ofertas, assegurando a exatidão dos dados apresentados aos clientes.'}
                 </p>
               </div>
@@ -265,8 +266,8 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
                   {isEn ? '4. Commission Payment' : '4. Pagamento da Comissão'}
                 </h3>
                 <p className="text-sm sm:text-base text-slate-600 text-justify leading-relaxed">
-                  {isEn 
-                    ? 'HelloCamp charges a commission on each completed booking through the platform. The payment model may take different forms, such as direct payment to the partner by the client, partial payment processed by HelloCamp, or any other agreed-upon model. Specific conditions will be defined according to the terms established in the partnership contract.' 
+                  {isEn
+                    ? 'HelloCamp charges a commission on each completed booking through the platform. The payment model may take different forms, such as direct payment to the partner by the client, partial payment processed by HelloCamp, or any other agreed-upon model. Specific conditions will be defined according to the terms established in the partnership contract.'
                     : 'A HelloCamp cobra uma comissão sobre cada reserva concluída através da plataforma. O modelo de pagamento poderá assumir diferentes formas, nomeadamente através de pagamento direto ao parceiro pelo cliente, pagamento parcial processado pela HelloCamp ou qualquer outro modelo que venha a ser acordado entre ambas as partes. As condições específicas aplicáveis serão definidas de acordo com os termos estabelecidos no contrato de parceria.'}
                 </p>
               </div>
@@ -280,11 +281,11 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
               {isEn ? 'Global Service Agreement' : 'Acordo Global de Prestação de Serviços'}
             </h2>
             <p className="text-justify">
-              {isEn 
-                ? 'Between HelloCamp, with website at www.hellocamp.pt and contact via info@hellocamp.pt, hereinafter referred to as the "First Party"; and on the other side:' 
+              {isEn
+                ? 'Between HelloCamp, with website at www.hellocamp.pt and contact via info@hellocamp.pt, hereinafter referred to as the "First Party"; and on the other side:'
                 : 'Entre a HelloCamp, com website em www.hellocamp.pt e contacto via info@hellocamp.pt, doravante designada por "Primeiro Outorgante"; e do outro lado:'}
             </p>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-8 mt-8 bg-gray-50 p-5 md:p-8 border border-gray-200 rounded-lg">
               <div className="flex flex-col md:col-span-2"><label className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">{isEn ? 'Company Name (Billing) *' : 'Nome da Empresa (Faturação) *'}</label><input required type="text" className={inputClass} value={form.nomeEmpresa} onChange={e => setForm({...form, nomeEmpresa: e.target.value})} placeholder={isEn ? "Legal designation" : "Designação legal"} /></div>
               <div className="flex flex-col"><label className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">{isEn ? 'VAT Number *' : 'NIF *'}</label><input required type="text" className={inputClass} value={form.nif} onChange={e => setForm({...form, nif: e.target.value})} placeholder={isEn ? "Tax Identification Number" : "Número de Identificação Fiscal"} /></div>
@@ -298,9 +299,9 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
               <div className="flex flex-col"><label className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">{isEn ? 'Website (Optional)' : 'Website (Opcional)'}</label><input type="text" className={inputClass} value={form.website} onChange={e => setForm({...form, website: e.target.value})} /></div>
               <div className="flex flex-col"><label className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">{isEn ? 'Data Protection Officer (GDPR) *' : 'Responsável de Dados (RGPD) *'}</label><input required type="text" className={inputClass} value={form.responsavelRGPD} onChange={e => setForm({...form, responsavelRGPD: e.target.value})} placeholder={isEn ? "Officer's name" : "Nome do responsável"} /></div>
             </div>
-            
+
             <p className="mt-6 italic text-center">{isEn ? '- hereinafter referred to as the "Partner" -' : '- doravante designado por "Parceiro" -'}</p>
-            
+
             <div className="text-center p-6 sm:p-8 mt-8 border-y-2 border-slate-200 bg-slate-50">
                <p className="font-bold text-base sm:text-lg mb-2">
                  {isEn ? 'This intermediation and commercial promotion contract applies to:' : 'É celebrado o presente contrato de intermediação e divulgação comercial aplicável a:'}
@@ -309,8 +310,8 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
                   {isEn ? 'All activities organized by' : 'Todas as atividades organizadas por'} <br/> {form.nomeEmpresa || "..."}
                </span>
                <span className="block text-xs sm:text-sm text-gray-500 mt-4 font-sans font-medium">
-                  {isEn 
-                    ? 'This contract covers all summer camps, programs, and activities created by the partner on the HelloCamp platform.' 
+                  {isEn
+                    ? 'This contract covers all summer camps, programs, and activities created by the partner on the HelloCamp platform.'
                     : 'Este contrato é global e abrange todos os campos de férias e programas que o parceiro venha a criar na plataforma HelloCamp.'}
                </span>
             </div>
@@ -320,43 +321,43 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
             <h3 className="font-bold text-lg md:text-xl uppercase tracking-widest border-b border-black pb-2 mb-6 md:mb-8">
               {isEn ? 'Contractual Clauses' : 'Cláusulas Contratuais'}
             </h3>
-            
+
             <h4 className="font-bold">{isEn ? 'Article 1 – Commission' : 'Artigo 1.º – Comissão'}</h4>
             <p className="mb-4">
-              {isEn 
-                ? 'The Partner commits to paying HelloCamp a commission (VAT included) on each booking made through the platform, under the terms defined in this contract or a supplementary agreement.' 
+              {isEn
+                ? 'The Partner commits to paying HelloCamp a commission (VAT included) on each booking made through the platform, under the terms defined in this contract or a supplementary agreement.'
                 : 'O Parceiro compromete-se a pagar à HelloCamp uma comissão (IVA incluído) sobre cada reserva efetuada através da plataforma, cujos termos e incidência encontram-se definidos no presente contrato e seus anexos.'}
             </p>
             <p className="mb-4">
-              {isEn 
-                ? 'The commission is calculated on the amount actually paid by the client for the booked activity, including additional services contracted through the platform.' 
+              {isEn
+                ? 'The commission is calculated on the amount actually paid by the client for the booked activity, including additional services contracted through the platform.'
                 : 'A comissão é calculada sobre o valor efetivamente faturado pelo Parceiro ao cliente relativamente à atividade reservada, incluindo serviços adicionais contratados através da plataforma ou através de leads geradas.'}
             </p>
             <p className="mb-4">
-              {isEn 
-                ? 'The commission becomes due after the booking is confirmed by the Partner and the respective booking data is transmitted.' 
+              {isEn
+                ? 'The commission becomes due after the booking is confirmed by the Partner and the respective booking data is transmitted.'
                 : 'A comissão torna-se devida após a confirmação da reserva pelo Parceiro e a transmissão dos respetivos dados de reserva.'}
             </p>
             <p className="mb-4">
-              {isEn 
-                ? 'The Partner must send the client the booking confirmation and ensure the provision of the contracted services.' 
+              {isEn
+                ? 'The Partner must send the client the booking confirmation and ensure the provision of the contracted services.'
                 : 'O Parceiro deverá enviar ao cliente a confirmação da reserva e assegurar a prestação dos serviços contratados.'}
             </p>
             <p className="mb-4">
-              {isEn 
-                ? 'If a booking cannot be fulfilled for justified reasons, the Partner must inform HelloCamp as soon as possible.' 
+              {isEn
+                ? 'If a booking cannot be fulfilled for justified reasons, the Partner must inform HelloCamp as soon as possible.'
                 : 'Caso uma reserva não possa ser realizada por motivos devidamente justificados, nomeadamente indisponibilidade da atividade ou não verificação das condições mínimas de realização, o Parceiro deverá informar a HelloCamp com a maior brevidade possível.'}
             </p>
             <p className="mb-8">
-              {isEn 
-                ? 'In case of cancellation by the client, the conditions set out in Annex 3 – Booking Cancellation will apply.' 
+              {isEn
+                ? 'In case of cancellation by the client, the conditions set out in Annex 3 – Booking Cancellation will apply.'
                 : 'Em caso de cancelamento por iniciativa do cliente ou desistência, aplicar-se-ão as condições previstas no Anexo 3 – Cancelamento de Reservas.'}
             </p>
 
             <h4 className="font-bold">{isEn ? 'Article 2 – Payment Conditions' : 'Artigo 2.º – Condições de Pagamento'}</h4>
             <p className="mb-8">
-              {isEn 
-                ? 'Commissions due to HelloCamp will be invoiced according to the agreed payment model. The Partner commits to settling invoices within the stated deadlines. Agreed amounts include VAT or other applicable taxes.' 
+              {isEn
+                ? 'Commissions due to HelloCamp will be invoiced according to the agreed payment model. The Partner commits to settling invoices within the stated deadlines. Agreed amounts include VAT or other applicable taxes.'
                 : 'As comissões devidas à HelloCamp serão faturadas de acordo com o modelo de pagamento acordado entre as partes. O Parceiro compromete-se a liquidar as faturas emitidas pela HelloCamp dentro dos prazos nelas indicados. Os valores acordados incluem IVA ou outros impostos legalmente aplicáveis.'}
             </p>
 
@@ -376,25 +377,25 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
 
             <h4 className="font-bold">{isEn ? 'Article 6 – Limitation of Liability and Insurance' : 'Artigo 6.º – Limitação de Responsabilidade e Seguros'}</h4>
             <p className="mb-4">
-              {isEn 
-                ? 'HelloCamp acts exclusively as an intermediary booking platform. HelloCamp assumes no civil, criminal, or contractual liability for any accidents, damages, incidents, or disputes that may occur during the activities, involving participants, monitors, or third parties.' 
+              {isEn
+                ? 'HelloCamp acts exclusively as an intermediary booking platform. HelloCamp assumes no civil, criminal, or contractual liability for any accidents, damages, incidents, or disputes that may occur during the activities, involving participants, monitors, or third parties.'
                 : 'A HelloCamp atua exclusivamente como plataforma intermediária e motor de busca. A HelloCamp não assume qualquer responsabilidade civil, criminal ou contratual por eventuais acidentes, danos, incidentes ou disputas que ocorram durante a realização das atividades, envolvendo os participantes, monitores ou terceiros.'}
             </p>
             <p className="mb-8">
-              {isEn 
-                ? 'The Partner is solely and exclusively responsible for the provision of services and the safety of the participants, guaranteeing that they hold all legally mandatory insurance (including civil liability and personal accident), licenses, and certifications required to carry out their activity.' 
+              {isEn
+                ? 'The Partner is solely and exclusively responsible for the provision of services and the safety of the participants, guaranteeing that they hold all legally mandatory insurance (including civil liability and personal accident), licenses, and certifications required to carry out their activity.'
                 : 'O Parceiro é o único e exclusivo responsável pela prestação dos serviços e pela segurança dos participantes, garantindo que possui todos os seguros obrigatórios por lei (incluindo responsabilidade civil e acidentes pessoais), licenças e certificações exigidas para o exercício da sua atividade.'}
             </p>
 
             <h4 className="font-bold text-[#000000]">{isEn ? 'Article 7 – Digital Signature and Evidence Agreement' : 'Artigo 7.º – Validade da Assinatura e Convenção de Prova'}</h4>
             <p className="mb-4 text-[#000000]">
-              {isEn 
-                ? 'The parties expressly acknowledge the validity and binding force of the acceptance of this contract through electronic means (namely by typing the legal representative\'s name and checking the acceptance box on the web portal).' 
+              {isEn
+                ? 'The parties expressly acknowledge the validity and binding force of the acceptance of this contract through electronic means (namely by typing the legal representative\'s name and checking the acceptance box on the web portal).'
                 : 'As partes reconhecem expressamente a validade e a força vinculativa da aceitação do presente contrato através de meios eletrónicos (designadamente a aposição do nome do representante legal e seleção da caixa de aceitação no portal web da HelloCamp).'}
             </p>
             <p className="mb-8 text-[#000000]">
-              {isEn 
-                ? 'Under the freedom of probatory stipulation, the parties agree that the computer records collected by HelloCamp (including IP address, session data, typed name, and timestamp) constitute fully valid and sufficient evidence to attest to the authorship, integrity, and irrevocable acceptance of these clauses. The Partner waives the right to invoke the nullity of the contract based on the absence of a handwritten signature or qualified electronic signature.' 
+              {isEn
+                ? 'Under the freedom of probatory stipulation, the parties agree that the computer records collected by HelloCamp (including IP address, session data, typed name, and timestamp) constitute fully valid and sufficient evidence to attest to the authorship, integrity, and irrevocable acceptance of these clauses. The Partner waives the right to invoke the nullity of the contract based on the absence of a handwritten signature or qualified electronic signature.'
                 : 'Ao abrigo da liberdade de estipulação probatória, as partes convencionam que os registos informáticos recolhidos pela HelloCamp (incluindo o endereço IP, dados de sessão, nome digitado e timestamp) constituem meio de prova plenamente válido e suficiente para atestar a autoria, a integridade e a aceitação irrevogável das presentes cláusulas operacionais e financeiras, renunciando o Parceiro a invocar a nulidade ou ineficácia do contrato com fundamento na ausência de assinatura autógrafa ou de assinatura eletrónica qualificada (Chave Móvel Digital / Cartão de Cidadão).'}
             </p>
 
@@ -404,14 +405,14 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
 
           {/* ANEXOS COM MÚLTIPLA ESCOLHA UNIFORMIZADA */}
           <div className="space-y-8 md:space-y-12 font-sans text-xs sm:text-sm text-slate-800">
-            
+
             {/* ANEXO 1 - PROCEDIMENTO DE RESERVA */}
             <div className="bg-gray-50 p-5 md:p-6 rounded-xl border border-gray-200">
               <h3 className="font-black text-base sm:text-lg mb-4 text-black uppercase border-l-4 border-[#EBA914] pl-3">
                 {isEn ? 'Annex 1 – Booking Procedure' : 'Anexo 1 – Procedimento de Reserva e Operação'}
               </h3>
               <p className="mb-6">{isEn ? 'Select the booking management modality applicable to your partnership.' : 'Selecione a modalidade de gestão de reservas aplicável à sua parceria com a HelloCamp.'}</p>
-              
+
               <div className="space-y-3">
                 <label className={`flex items-start gap-4 cursor-pointer p-4 rounded-lg border transition-colors ${form.modalidadeReserva === 'direta' ? 'bg-white border-black shadow-sm' : 'border-transparent hover:bg-gray-100'}`}>
                   <input type="radio" name="anexo1" required value="direta" checked={form.modalidadeReserva === 'direta'} onChange={e => setForm({...form, modalidadeReserva: e.target.value})} className="mt-1 w-4 h-4 accent-black flex-shrink-0" />
@@ -434,20 +435,20 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
                   <div className="w-full">
                     <strong className="block text-black mb-1">{isEn ? 'External Form or Link (e.g., Google Forms)' : 'Formulário ou Link Externo (ex: Google Forms)'}</strong>
                     <span className="text-gray-600 leading-relaxed block mb-4">
-                      {isEn 
-                        ? 'Clients register their interest on HelloCamp and are redirected to the external link below to complete the booking. HelloCamp records the customer\'s name, email, and phone number (the lead) and emails this data to the Partner, with HelloCamp in CC to ensure transparency. The Partner commits to being truthful in reporting which leads successfully completed the booking, avoiding omissions for commission purposes.' 
+                      {isEn
+                        ? 'Clients register their interest on HelloCamp and are redirected to the external link below to complete the booking. HelloCamp records the customer\'s name, email, and phone number (the lead) and emails this data to the Partner, with HelloCamp in CC to ensure transparency. The Partner commits to being truthful in reporting which leads successfully completed the booking, avoiding omissions for commission purposes.'
                         : 'O tráfego gerado pela HelloCamp é redirecionado para um link externo. Para garantir transparência e evitar omissões, antes de reencaminhar o cliente, a HelloCamp recolhe a intenção de reserva (Lead: Nome, Email e Telefone do potencial cliente). Estes dados da "Lead" são enviados automaticamente para o Parceiro com conhecimento (em CC) à HelloCamp. O Parceiro compromete-se sob compromisso de honra a ser verdadeiro na comunicação mensal sobre quais destes clientes efetivamente finalizaram a inscrição do seu lado.'}
                     </span>
-                    
+
                     {form.modalidadeReserva === 'link_externo' && (
                       <div className="bg-gray-50 border border-gray-300 p-4 rounded-lg mt-2 w-full">
                         <label className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-gray-500 mb-2 block">
                           {isEn ? 'Insert External Link (URL) *' : 'Insira o Link Externo (URL) *'}
                         </label>
-                        <input 
-                          type="url" 
-                          required 
-                          placeholder="https://forms.gle/..." 
+                        <input
+                          type="url"
+                          required
+                          placeholder="https://forms.gle/..."
                           className="w-full border border-gray-300 rounded p-3 text-sm font-bold outline-none focus:border-black"
                           value={form.linkExternoReserva}
                           onChange={e => setForm({...form, linkExternoReserva: e.target.value})}
@@ -469,7 +470,7 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
                   <p className="mb-6 text-blue-900 leading-relaxed">
                     {isEn ? 'The Partner authorizes HelloCamp to collect a deposit during the booking process via Stripe. The deposit generally corresponds to HelloCamp’s commission plus VAT. The remaining balance is paid directly to the Partner.' : 'O Parceiro autoriza a HelloCamp a receber um depósito durante o processo de reserva efetuado através da plataforma segura Stripe. O valor do depósito corresponde, regra geral, à comissão devida à HelloCamp pela reserva efetuada. Quaisquer condições específicas ou montantes adicionais deverão constar de acordo complementar entre as partes. Após a confirmação da reserva, o cliente efetua o pagamento do depósito à HelloCamp, sendo o valor remanescente pago diretamente ao Parceiro. No final de cada período de faturação acordado, a HelloCamp emitirá a fatura correspondente às comissões devidas, deduzindo os montantes já recebidos a título de depósito.'}
                   </p>
-                  
+
                   <div className="space-y-3">
                     <label className={`flex items-start gap-4 cursor-pointer p-4 rounded-lg border transition-colors ${form.tipo_pagamento === '100_total' ? 'bg-white border-blue-600 shadow-sm' : 'border-transparent hover:bg-blue-100/50'}`}>
                       <input type="radio" name="anexo2" required value="100_total" checked={form.tipo_pagamento === '100_total'} onChange={e => setForm({...form, tipo_pagamento: e.target.value})} className="mt-1 w-4 h-4 accent-blue-600 flex-shrink-0" />
@@ -486,6 +487,13 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
                         <span className="text-blue-800 leading-relaxed block">{isEn ? 'The platform automatically charges the second half 7 days prior.' : 'A plataforma debitará automaticamente a segunda metade do cartão do cliente 7 dias antes do início do programa.'}</span>
                       </div>
                     </label>
+<label className={`flex items-start gap-4 cursor-pointer p-4 rounded-lg border transition-colors ${form.tipo_pagamento === 'sinal_30' ? 'bg-white border-blue-600 shadow-sm' : 'border-transparent hover:bg-blue-100/50'}`}>
+                      <input type="radio" name="anexo2" required value="sinal_30" checked={form.tipo_pagamento === 'sinal_30'} onChange={e => setForm({...form, tipo_pagamento: e.target.value})} className="mt-1 w-4 h-4 accent-blue-600 flex-shrink-0" />
+                      <div>
+                        <strong className="block text-blue-950 mb-1">{isEn ? '30% Deposit Now + 70% One Week Before' : 'Sinal de 30% Agora + 70% 1 Semana Antes'}</strong>
+                        <span className="text-blue-800 leading-relaxed block">{isEn ? 'The platform automatically charges the remaining balance 7 days prior.' : 'A plataforma debitará automaticamente a restante do cartão do cliente 7 dias antes do início do programa.'}</span>
+                      </div>
+                    </label>
                   </div>
                 </div>
 
@@ -496,7 +504,7 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
                   <p className="mb-6 text-amber-900 leading-relaxed">
                     {isEn ? 'The selected option sets refund rules for parents. HelloCamp’s commission adjusts proportionally to the amount retained.' : 'A opção selecionada ditará as regras de reembolso para os pais na plataforma. A comissão devida à HelloCamp será sempre ajustada proporcionalmente ao montante que o Parceiro retiver do cliente em caso de desistência.'}
                   </p>
-                  
+
                   <div className="space-y-3">
                     <label className={`flex items-start gap-4 cursor-pointer p-4 rounded-lg border transition-colors ${form.politica_cancelamento === 'Flexível (Reembolso a 100% até 7 dias antes)' ? 'bg-white border-amber-500 shadow-sm' : 'border-transparent hover:bg-amber-100/50'}`}>
                       <input type="radio" name="anexo3" required value="Flexível (Reembolso a 100% até 7 dias antes)" checked={form.politica_cancelamento === 'Flexível (Reembolso a 100% até 7 dias antes)'} onChange={e => setForm({...form, politica_cancelamento: e.target.value})} className="mt-1 w-4 h-4 accent-amber-600 flex-shrink-0" />
@@ -540,10 +548,10 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
               <p className="mb-3 text-gray-700 font-medium">
                 {isEn ? 'We have agreed to the following amendments:' : 'Acordámos as seguintes alterações ao contrato-modelo:'}
               </p>
-              <textarea 
-                className="w-full border border-gray-300 p-3 sm:p-4 rounded-lg bg-gray-50 outline-none focus:border-black transition-all text-sm md:text-base" 
-                rows={3} 
-                value={form.acordosComplementares} 
+              <textarea
+                className="w-full border border-gray-300 p-3 sm:p-4 rounded-lg bg-gray-50 outline-none focus:border-black transition-all text-sm md:text-base"
+                rows={3}
+                value={form.acordosComplementares}
                 onChange={e => setForm({...form, acordosComplementares: e.target.value})}
                 placeholder={isEn ? "Insert pre-agreed exception clauses, or leave blank." : "Insira as cláusulas de exceção pré-acordadas, ou deixe em branco."}
               ></textarea>
@@ -577,8 +585,8 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
                 <label className="flex items-start gap-3 cursor-pointer group">
                   <input type="checkbox" required checked={form.concordaTermos} onChange={e => setForm({...form, concordaTermos: e.target.checked})} className="mt-1 w-5 h-5 accent-black cursor-pointer flex-shrink-0" />
                   <span className="text-xs sm:text-sm text-gray-700 font-medium leading-relaxed group-hover:text-black transition-colors">
-                    {isEn 
-                      ? 'I declare that I have read and accepted the Global Agreement terms. I confirm I have the legal authority to bind the entity identified above through this digital signature.' 
+                    {isEn
+                      ? 'I declare that I have read and accepted the Global Agreement terms. I confirm I have the legal authority to bind the entity identified above through this digital signature.'
                       : 'Declaro ter lido e aceite os termos do Contrato Global e a convenção de prova do Artigo 7.º. Confirmo possuir poderes legais para vincular a entidade supra identificada através desta assinatura digital.'}
                   </span>
                 </label>
@@ -590,7 +598,7 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
           <div className="bg-slate-900 p-6 md:p-8 rounded-2xl text-white font-sans mt-12 md:mt-16 shadow-2xl relative overflow-hidden">
             <h3 className="text-xl sm:text-2xl font-black mb-2 relative z-10">{isEn ? 'Final Step: Access Account' : 'Último Passo: Conta de Acesso'}</h3>
             <p className="text-xs sm:text-sm text-slate-400 mb-6 md:mb-8 relative z-10">{isEn ? 'Define your credentials to access your Organizer Dashboard.' : 'Defina as credenciais para aceder ao seu Dashboard de Parceiro e gerir a sua conta.'}</p>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6 relative z-10">
               <div>
                 <label className="block text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">{isEn ? 'Login Email (Access) *' : 'Email de Login (Acesso) *'}</label>
@@ -604,8 +612,8 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
 
             <div className="pt-6 mt-6 md:pt-8 md:mt-8 border-t border-slate-700 flex justify-end relative z-10">
               <button type="submit" disabled={loading || !form.concordaTermos} className="bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 text-white font-bold px-6 sm:px-10 py-3 sm:py-4 rounded-xl shadow-lg transition-transform hover:-translate-y-1 cursor-pointer w-full md:w-auto text-base sm:text-lg border border-emerald-400">
-                {loading 
-                  ? (isEn ? 'Creating secure environment...' : 'A criar ambiente seguro...') 
+                {loading
+                  ? (isEn ? 'Creating secure environment...' : 'A criar ambiente seguro...')
                   : (isEn ? 'Sign Contract and Create Account' : 'Assinar Contrato Global e Criar Conta')}
               </button>
             </div>

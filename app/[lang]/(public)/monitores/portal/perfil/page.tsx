@@ -371,7 +371,7 @@ export default function PortalMonitorPerfilPage({
                 {form.nome_completo || "Monitor HelloCamp"}
               </h1>
               <p className="text-xs text-slate-300 m-0 mt-0.5">
-                📍 {form.distrito_residencia} • ⭐ {form.experiencia_anos} anos exp. •{" "}
+                 {form.distrito_residencia} • ⭐ {form.experiencia_anos} anos exp. •{" "}
                 {certificacoes.length} certificações
               </p>
             </div>
@@ -382,14 +382,14 @@ export default function PortalMonitorPerfilPage({
               href={`/${lang}/monitores/portal/perfil`}
               className="bg-[#2563EB] text-white font-black text-xs uppercase tracking-widest px-4 py-3 rounded-md no-underline"
             >
-              👤 {isEn ? "My Profile & CV" : "O Meu Perfil & CV"}
+               {isEn ? "My Profile & CV" : "O Meu Perfil & CV"}
             </Link>
 
             <Link
               href={`/${lang}/monitores/portal/mensagens`}
               className="bg-[#F59E0B] hover:bg-amber-600 text-white font-black text-xs uppercase tracking-widest px-4 py-3 rounded-md no-underline flex items-center gap-2"
             >
-              <span>💬 {isEn ? "Job Invitations" : "Propostas de Emprego"}</span>
+              <span> {isEn ? "Job Invitations" : "Propostas de Emprego"}</span>
               {unreadCount > 0 && (
                 <span className="bg-[#F43F5E] text-white text-[10px] px-2 py-0.5 rounded-md">
                   {unreadCount}
@@ -423,7 +423,7 @@ export default function PortalMonitorPerfilPage({
               <div className="bg-[#F8FAFC] p-4 rounded-md border border-slate-200 flex flex-col justify-between">
                 <div>
                   <span className="text-[10px] font-black uppercase text-slate-400 block mb-1">
-                    📸 Fotografia de Rosto
+                     Fotografia de Rosto
                   </span>
                   <p className="text-xs font-bold text-[#0F172A] m-0 mb-3">
                     {form.fotografia_url
@@ -432,7 +432,7 @@ export default function PortalMonitorPerfilPage({
                   </p>
                 </div>
                 <label className="bg-[#2563EB] hover:bg-blue-700 text-white text-[10px] font-black uppercase tracking-widest px-4 py-2.5 rounded-md cursor-pointer text-center">
-                  {uploadingFoto ? "A carregar..." : "📤 Alterar Fotografia"}
+                  {uploadingFoto ? "A carregar..." : "Alterar Fotografia"}
                   <input
                     type="file"
                     accept="image/*"
@@ -446,7 +446,7 @@ export default function PortalMonitorPerfilPage({
               <div className="bg-[#F8FAFC] p-4 rounded-md border border-slate-200 flex flex-col justify-between">
                 <div>
                   <span className="text-[10px] font-black uppercase text-slate-400 block mb-1">
-                    📄 Currículo Vitae (PDF)
+                     Currículo Vitae (PDF)
                   </span>
                   {form.cv_url ? (
                     <a
@@ -464,7 +464,7 @@ export default function PortalMonitorPerfilPage({
                   )}
                 </div>
                 <label className="bg-[#0F172A] hover:bg-slate-800 text-white text-[10px] font-black uppercase tracking-widest px-4 py-2.5 rounded-md cursor-pointer text-center">
-                  {uploadingCv ? "A carregar..." : "📤 Carregar Novo CV (PDF)"}
+                  {uploadingCv ? "A carregar..." : "Carregar Novo CV (PDF)"}
                   <input
                     type="file"
                     accept=".pdf"
@@ -478,7 +478,7 @@ export default function PortalMonitorPerfilPage({
               <div className="bg-[#F8FAFC] p-4 rounded-md border border-slate-200 flex flex-col justify-between">
                 <div>
                   <span className="text-[10px] font-black uppercase text-slate-400 block mb-1">
-                    📝 Autorização Parental (Se &lt;18 anos)
+                     Autorização Parental (Se &lt;18 anos)
                   </span>
                   {form.autorizacao_parental_url ? (
                     <a
@@ -495,12 +495,12 @@ export default function PortalMonitorPerfilPage({
                       onClick={gerarMinutaParentalPDF}
                       className="text-[11px] font-black text-[#2563EB] hover:underline bg-transparent border-0 p-0 cursor-pointer mb-2 text-left"
                     >
-                      📥 Gerar Minuta PDF para Assinar
+                       Gerar Minuta PDF para Assinar
                     </button>
                   )}
                 </div>
                 <label className="bg-[#F59E0B] hover:bg-amber-600 text-white text-[10px] font-black uppercase tracking-widest px-4 py-2.5 rounded-md cursor-pointer text-center">
-                  {uploadingAuth ? "..." : "📤 Anexar Autorização"}
+                  {uploadingAuth ? "..." : "Anexar Autorização"}
                   <input
                     type="file"
                     accept=".pdf,image/*"
@@ -723,7 +723,7 @@ export default function PortalMonitorPerfilPage({
             <div className="bg-[#F8FAFC] p-5 rounded-md border border-slate-200">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                 <span className="text-xs font-black uppercase text-[#0F172A]">
-                  📅 Dias Disponíveis Marcados ({calendario.length} dias)
+                   Dias Disponíveis Marcados ({calendario.length} dias)
                 </span>
                 <button
                   type="button"

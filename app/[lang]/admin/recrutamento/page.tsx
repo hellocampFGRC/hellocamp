@@ -4,6 +4,7 @@ import React, { useEffect, useState, use } from "react";
 import { supabase, authHeaders } from "@/lib/supabase";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Lock, MessageCircle, Search } from "lucide-react";
 
 const DISTRITOS_PT = [
   "Aveiro",
@@ -469,7 +470,7 @@ export default function RecrutamentoParceiroPage({
     if (lista.length === 0) {
       return (
         <div className="bg-white p-12 rounded-md border border-slate-200 text-center shadow-sm">
-          <span className="text-4xl block mb-2">🔍</span>
+          <span className="text-4xl block mb-2"><Search className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
           <h3 className="text-base font-black text-[#0F172A] mb-1">
             {isEn ? "No monitors found" : "Nenhum monitor encontrado"}
           </h3>
@@ -518,7 +519,7 @@ export default function RecrutamentoParceiroPage({
                         {m.nome_completo || "Monitor"}
                       </h3>
                       <p className="text-xs font-bold text-slate-500 m-0 mt-0.5">
-                        📍 {m.distrito_residencia || "Portugal"} • {idade} anos
+                         {m.distrito_residencia || "Portugal"} • {idade} anos
                       </p>
                       <span className="inline-block bg-amber-50 border border-amber-200 text-[#0F172A] text-[10px] font-black px-2 py-0.5 rounded-md mt-1">
                         ⭐ {m.experiencia_anos || 0}{" "}
@@ -538,15 +539,13 @@ export default function RecrutamentoParceiroPage({
                         : "bg-slate-100 text-slate-500 hover:bg-slate-200"
                     }`}
                     title="Guardar nos Favoritos"
-                  >
-                    ♥
-                  </button>
+                  ></button>
                 </div>
 
                 {/* RESUMO DE FUNÇÃO / COMPETÊNCIAS */}
                 {m.outras_competencias && (
                   <div className="bg-[#F8FAFC] p-2.5 rounded-md border border-slate-200 text-[11px] font-bold text-[#0F172A] mb-3 line-clamp-2">
-                    🛠️ {m.outras_competencias}
+                     {m.outras_competencias}
                   </div>
                 )}
 
@@ -575,17 +574,17 @@ export default function RecrutamentoParceiroPage({
                       key={ep}
                       className="bg-[#F59E0B] text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-md"
                     >
-                      ☀️ {ep}
+                       {ep}
                     </span>
                   ))}
                   {diasMarcados > 0 && (
                     <span className="bg-blue-50 text-[#2563EB] border border-blue-200 text-[9px] font-black uppercase px-2 py-0.5 rounded-md">
-                      📅 {diasMarcados} dias marcados
+                       {diasMarcados} dias marcados
                     </span>
                   )}
                   {m.cv_url && (
                     <span className="bg-slate-800 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-md">
-                      📄 CV PDF
+                       CV PDF
                     </span>
                   )}
                 </div>
@@ -595,7 +594,7 @@ export default function RecrutamentoParceiroPage({
                 type="button"
                 className="w-full py-3 bg-[#2563EB] hover:bg-blue-700 text-white font-black text-xs uppercase tracking-widest rounded-md cursor-pointer border-0 transition-colors"
               >
-                👁️ Ver Ficha Completa, CV & Contactar →
+                 Ver Ficha Completa, CV & Contactar →
               </button>
             </div>
           );
@@ -611,7 +610,7 @@ export default function RecrutamentoParceiroPage({
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-2">
             <span className="bg-[#16A34A] text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md">
-              🎓 {isEn ? "Talent Pool B2B" : "Bolsa Nacional de Monitores"}
+               {isEn ? "Talent Pool B2B" : "Bolsa Nacional de Monitores"}
             </span>
             <span
               className={`text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md text-white ${
@@ -645,7 +644,7 @@ export default function RecrutamentoParceiroPage({
                 : "bg-slate-200 text-[#0F172A] hover:bg-slate-300"
             }`}
           >
-            🔍 Explorar ({monitores.length})
+             Explorar ({monitores.length})
           </button>
 
           <button
@@ -657,7 +656,7 @@ export default function RecrutamentoParceiroPage({
                 : "bg-slate-200 text-[#0F172A] hover:bg-slate-300"
             }`}
           >
-            ♥ Guardados ({guardadosIds.length})
+             Guardados ({guardadosIds.length})
           </button>
 
           <button
@@ -669,7 +668,7 @@ export default function RecrutamentoParceiroPage({
                 : "bg-slate-200 text-[#0F172A] hover:bg-slate-300"
             }`}
           >
-            <span>💬 Entrevistas ({conversas.length})</span>
+            <span> Entrevistas ({conversas.length})</span>
             {unreadThreadsCount > 0 && (
               <span className="bg-[#F43F5E] text-white text-[10px] px-2 py-0.5 rounded-md">
                 {unreadThreadsCount}
@@ -871,7 +870,7 @@ export default function RecrutamentoParceiroPage({
       {activeTab === "guardados" &&
         renderGrelhaMonitores(
           monitoresGuardados,
-          "Ainda não guardou nenhum monitor nos seus favoritos. Clique no ícone ♥ nos cartões da aba Explorar."
+          "Ainda não guardou nenhum monitor nos seus favoritos. Clique no ícone  nos cartões da aba Explorar."
         )}
 
       {activeTab === "mensagens" && (
@@ -897,7 +896,7 @@ export default function RecrutamentoParceiroPage({
                   >
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <strong className="text-xs font-black truncate">
-                        🎓 {conv.monitor_nome}
+                         {conv.monitor_nome}
                       </strong>
                       {!conv.lida && (
                         <span className="bg-[#F43F5E] text-white text-[9px] font-black px-2 py-0.5 rounded-md">
@@ -921,7 +920,7 @@ export default function RecrutamentoParceiroPage({
           <div className="lg:col-span-8 flex flex-col justify-between bg-white">
             {!conversaAtiva ? (
               <div className="flex-1 flex flex-col items-center justify-center p-12 text-center">
-                <span className="text-4xl mb-3">💬</span>
+                <span className="text-4xl mb-3"><MessageCircle className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
                 <h3 className="text-base font-black text-[#0F172A] m-0">
                   Selecione um candidato à esquerda
                 </h3>
@@ -939,10 +938,10 @@ export default function RecrutamentoParceiroPage({
                   </div>
                   <div className="text-xs font-bold text-slate-300 flex flex-wrap gap-3">
                     {conversaAtiva.monitor_email && (
-                      <span>✉️ {conversaAtiva.monitor_email}</span>
+                      <span> {conversaAtiva.monitor_email}</span>
                     )}
                     {conversaAtiva.monitor_telefone && (
-                      <span>📞 {conversaAtiva.monitor_telefone}</span>
+                      <span> {conversaAtiva.monitor_telefone}</span>
                     )}
                   </div>
                 </div>
@@ -1035,7 +1034,7 @@ export default function RecrutamentoParceiroPage({
                     {monitorSelecionado.nome_completo}
                   </h2>
                   <p className="text-xs text-slate-300 m-0 mt-0.5">
-                    📍 Residência: {monitorSelecionado.distrito_residencia} •{" "}
+                     Residência: {monitorSelecionado.distrito_residencia} •{" "}
                     {calcularIdade(monitorSelecionado.data_nascimento)} anos • ⭐{" "}
                     {monitorSelecionado.experiencia_anos || 0} anos de
                     experiência
@@ -1046,16 +1045,14 @@ export default function RecrutamentoParceiroPage({
                 type="button"
                 onClick={() => setMonitorSelecionado(null)}
                 className="w-9 h-9 bg-slate-800 text-white rounded-md font-black cursor-pointer border-0"
-              >
-                ✕
-              </button>
+              ></button>
             </div>
 
             <div className="p-6 md:p-8 overflow-y-auto flex-1 bg-[#F8FAFC] space-y-6 text-xs">
               {/* CONTACTOS E DOCUMENTOS (SE TIVER ACESSO VALIDADO) */}
               <div className="bg-white p-5 rounded-md border border-slate-200">
                 <h3 className="text-[11px] font-black uppercase tracking-widest text-[#2563EB] m-0 mb-3">
-                  📞 Contactos Diretos & Documentos Oficiais
+                   Contactos Diretos & Documentos Oficiais
                 </h3>
 
                 {temAcesso ? (
@@ -1065,7 +1062,7 @@ export default function RecrutamentoParceiroPage({
                         href={`mailto:${monitorSelecionado.email}`}
                         className="bg-blue-50 border border-blue-200 text-[#2563EB] font-black px-3.5 py-2 rounded-md no-underline"
                       >
-                        ✉️ {monitorSelecionado.email}
+                         {monitorSelecionado.email}
                       </a>
                     )}
                     {monitorSelecionado.telefone && (
@@ -1078,7 +1075,7 @@ export default function RecrutamentoParceiroPage({
                         rel="noopener noreferrer"
                         className="bg-[#16A34A] text-white font-black px-3.5 py-2 rounded-md no-underline"
                       >
-                        💬 WhatsApp / Tel: {monitorSelecionado.telefone}
+                         WhatsApp / Tel: {monitorSelecionado.telefone}
                       </a>
                     )}
                     {monitorSelecionado.cv_url && (
@@ -1088,7 +1085,7 @@ export default function RecrutamentoParceiroPage({
                         rel="noopener noreferrer"
                         className="bg-[#0F172A] hover:bg-slate-800 text-white font-black px-4 py-2 rounded-md no-underline"
                       >
-                        📄 Descarregar Currículo (CV PDF) ↗
+                         Descarregar Currículo (CV PDF) ↗
                       </a>
                     )}
                     {monitorSelecionado.autorizacao_parental_url && (
@@ -1098,14 +1095,14 @@ export default function RecrutamentoParceiroPage({
                         rel="noopener noreferrer"
                         className="bg-[#F59E0B] text-white font-black px-4 py-2 rounded-md no-underline"
                       >
-                        📝 Ver Autorização Parental ↗
+                         Ver Autorização Parental ↗
                       </a>
                     )}
                   </div>
                 ) : (
                   <div className="bg-amber-50 border border-amber-200 p-4 rounded-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                     <span className="font-bold text-amber-900">
-                      🔒 Assine o seu Contrato Global de Parceria para
+                       Assine o seu Contrato Global de Parceria para
                       desbloquear o telefone direto, e-mail e download do CV
                       deste candidato.
                     </span>
@@ -1122,7 +1119,7 @@ export default function RecrutamentoParceiroPage({
               {/* APRESENTAÇÃO, FUNÇÃO E COMPETÊNCIAS */}
               <div className="bg-white p-5 rounded-md border border-slate-200 space-y-3">
                 <h3 className="text-[11px] font-black uppercase tracking-widest text-[#16A34A] m-0">
-                  🛠️ Apresentação, Função e Competências
+                   Apresentação, Função e Competências
                 </h3>
                 {monitorSelecionado.outras_competencias && (
                   <div className="p-3 bg-[#F8FAFC] rounded-md border border-slate-200 font-black text-[#0F172A]">
@@ -1138,7 +1135,7 @@ export default function RecrutamentoParceiroPage({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="bg-white p-5 rounded-md border border-slate-200">
                   <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 m-0 mb-3">
-                    🏅 Certificações Declaradas
+                     Certificações Declaradas
                   </h4>
                   <div className="flex flex-wrap gap-1.5">
                     {Array.isArray(monitorSelecionado.certificacoes) &&
@@ -1161,7 +1158,7 @@ export default function RecrutamentoParceiroPage({
 
                 <div className="bg-white p-5 rounded-md border border-slate-200">
                   <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 m-0 mb-3">
-                    📍 Zonas de Atuação Aceites
+                     Zonas de Atuação Aceites
                   </h4>
                   <div className="flex flex-wrap gap-1.5">
                     {Array.isArray(monitorSelecionado.areas_atuacao) &&
@@ -1171,7 +1168,7 @@ export default function RecrutamentoParceiroPage({
                           key={reg}
                           className="bg-[#2563EB] text-white text-[10px] font-black px-2.5 py-1 rounded-md"
                         >
-                          📍 {reg}
+                           {reg}
                         </span>
                       ))
                     ) : (
@@ -1188,7 +1185,7 @@ export default function RecrutamentoParceiroPage({
                 monitorSelecionado.calendario_disponibilidade.length > 0 && (
                   <div className="bg-white p-5 rounded-md border border-slate-200">
                     <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 m-0 mb-3">
-                      📅 Datas Disponíveis Marcadas no Calendário (
+                       Datas Disponíveis Marcadas no Calendário (
                       {monitorSelecionado.calendario_disponibilidade.length}{" "}
                       dias)
                     </h4>
@@ -1219,8 +1216,8 @@ export default function RecrutamentoParceiroPage({
                 }`}
               >
                 {guardadosIds.includes(monitorSelecionado.id)
-                  ? "♥ Guardado nos Favoritos"
-                  : "♡ Guardar Favorito"}
+                  ? "Guardado nos Favoritos"
+                  : "Guardar Favorito"}
               </button>
 
               <button
@@ -1228,7 +1225,7 @@ export default function RecrutamentoParceiroPage({
                 onClick={() => iniciarConversaComMonitor(monitorSelecionado)}
                 className="bg-[#16A34A] hover:bg-green-700 text-white font-black text-xs uppercase tracking-widest px-7 py-3.5 rounded-md cursor-pointer border-0 shadow-sm"
               >
-                💬 Convidar para Entrevista / Iniciar Chat →
+                 Convidar para Entrevista / Iniciar Chat →
               </button>
             </div>
           </div>
@@ -1239,7 +1236,7 @@ export default function RecrutamentoParceiroPage({
       {showLockModal && (
         <div className="fixed inset-0 bg-slate-900/75 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
           <div className="bg-white w-full max-w-md rounded-md p-8 text-center shadow-2xl border border-slate-300">
-            <span className="text-4xl block mb-3">🔒</span>
+            <span className="text-4xl block mb-3"><Lock className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
             <h3 className="text-lg font-black text-[#0F172A] m-0 mb-2">
               Acesso Exclusivo a Parceiros Verificados
             </h3>
@@ -1272,7 +1269,7 @@ export default function RecrutamentoParceiroPage({
         <div className="fixed inset-0 bg-slate-900/80 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
           <div className="bg-white w-full max-w-lg rounded-md p-6 md:p-8 shadow-2xl border border-slate-300 space-y-5">
             <span className="bg-[#F59E0B] text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md inline-block">
-              ⚖️ Termo Legal Obrigatório
+               Termo Legal Obrigatório
             </span>
             <h3 className="text-xl font-black text-[#0F172A] m-0">
               Utilização da Bolsa Nacional de Monitores

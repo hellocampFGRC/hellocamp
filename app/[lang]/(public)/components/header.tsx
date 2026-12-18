@@ -6,6 +6,7 @@ import { useRouter, usePathname } from "next/navigation";
 import AuthButton from "./AuthButton";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { lerCarrinho, CART_EVENT } from "@/lib/cart";
+import { Search } from "lucide-react";
 
 export interface HeaderProps {
   dict?: any;
@@ -237,9 +238,7 @@ export default function Header({ dict, lang }: HeaderProps) {
                 type="submit"
                 aria-label={isEn ? "Search" : "Pesquisar"}
                 className="absolute right-3 top-2.5 text-slate-400 hover:text-[#2563EB] bg-transparent border-0 cursor-pointer"
-              >
-                🔍
-              </button>
+              ><Search className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></button>
             </form>
 
             {navLinks.map((item) => (

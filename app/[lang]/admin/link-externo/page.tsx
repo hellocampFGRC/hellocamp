@@ -279,8 +279,22 @@ export default function GestaoLinkExternoParceiro({
     );
   }
 
+  const pendentesAntigos = leads.filter(
+    (l: LeadExterno) =>
+      (!l.status_lead_externo || l.status_lead_externo === "pendente_confirmacao") &&
+      !String(l.created_at || "").startsWith(mesAtualISO)
+  ).length;
+
   return (
     <div className="max-w-6xl mx-auto font-sans pb-20 text-[#0F172A] space-y-8">
+      {(totalPendentesMes > 0 || pendentesAntigos > 0) && (
+        <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <strong>{isEn ? "Monthly validation pending (Art. 8): " : "Validação mensal por fazer (Art. 8.º): "}</strong>
+          {isEn
+            ? `${totalPendentesMes} lead(s) this month and ${pendentesAntigos} from previous months still need payment confirmation. Confirm each one below — paid or not completed — so commissions stay correct.`
+            : `${totalPendentesMes} lead(s) deste mês e ${pendentesAntigos} de meses anteriores aguardam confirmação de pagamento. Confirme cada uma abaixo — pago ou não concretizado — para a comissão ficar correta.`}
+        </div>
+      )}
       {/* CABEÇALHO */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>

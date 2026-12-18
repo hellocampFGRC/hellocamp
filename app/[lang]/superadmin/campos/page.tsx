@@ -4,6 +4,7 @@ import React, { useEffect, useState, use } from "react";
 import { supabase } from "@/lib/supabase";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { Trash2 } from "lucide-react";
 
 export default function GestaoCamposHQ({
   params,
@@ -210,7 +211,7 @@ export default function GestaoCamposHQ({
             >
               <span className="truncate">
                 {filtroParceiroId === "todos"
-                  ? "🏢 Todos os Parceiros"
+                  ? "Todos os Parceiros"
                   : parceirosLista.find((p) => p.id === filtroParceiroId)
                       ?.empresa_nome || "Parceiro Selecionado"}
               </span>
@@ -304,7 +305,7 @@ export default function GestaoCamposHQ({
                       {c.nome} ↗
                     </Link>
                     <span className="text-xs text-slate-500 font-medium">
-                      📍 {c.Distrito || c.local} • {c.categoria}
+                       {c.Distrito || c.local} • {c.categoria}
                     </span>
                   </td>
 
@@ -364,23 +365,21 @@ export default function GestaoCamposHQ({
                         }}
                         className="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-black uppercase tracking-widest text-[10px] px-3 py-2 rounded-md cursor-pointer"
                       >
-                        ⚙️ Parceiro / Taxa
+                         Parceiro / Taxa
                       </button>
 
                       <Link
                         href={`/${lang}/superadmin/campos/editar/${c.id}`}
                         className="bg-[#0E3A68] hover:bg-[#0b2b4d] text-white font-black uppercase tracking-widest text-[10px] px-4 py-2 rounded-md no-underline flex items-center"
                       >
-                        ✏️ Editar Campo
+                         Editar Campo
                       </Link>
 
                       <button
                         type="button"
                         onClick={() => handleApagarCampo(c.id, c.nome)}
                         className="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-black text-xs px-3 py-2 rounded-md cursor-pointer"
-                      >
-                        🗑️
-                      </button>
+                      ><Trash2 className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></button>
                     </div>
                   </td>
                 </tr>
@@ -401,7 +400,7 @@ export default function GestaoCamposHQ({
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-lg font-black text-slate-900 m-0 mb-4 pb-3 border-b border-slate-200">
-              ⚙️ Configurar: {campoEmEdicao.nome}
+               Configurar: {campoEmEdicao.nome}
             </h3>
             <form
               onSubmit={handleSalvarComissaoEParceiro}

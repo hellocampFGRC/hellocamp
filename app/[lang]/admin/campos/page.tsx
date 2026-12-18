@@ -4,6 +4,7 @@ import React, { useEffect, useState, use } from "react";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Landmark, Tent } from "lucide-react";
 
 type SupportedLang = "pt" | "en" | "es" | "fr" | "de";
 
@@ -148,8 +149,8 @@ export default function MeusCamposAdminPage({
           <span className="inline-block bg-[#2563EB] text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md mb-2">
             {isAutarquia
               ? isEn
-                ? "🏛️ Municipal Programs"
-                : "🏛️ Gestão Autárquica"
+                ? "Municipal Programs"
+                : "Gestão Autárquica"
               : isEn
               ? "Program Management"
               : "Gestão de Programas"}
@@ -206,7 +207,7 @@ export default function MeusCamposAdminPage({
         /* ============================================================== */
         iniciativas.length === 0 ? (
           <div className="text-center py-16 px-4 bg-white border-2 border-dashed border-slate-300 rounded-md">
-            <div className="text-4xl mb-3">🏛️</div>
+            <div className="text-4xl mb-3"><Landmark className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></div>
             <p className="text-slate-600 font-bold mb-5 text-sm md:text-base">
               {isEn
                 ? "You haven't added any municipal programs yet."
@@ -238,7 +239,7 @@ export default function MeusCamposAdminPage({
                   <div className="flex-1">
                     <div className="flex flex-wrap items-center gap-2 mb-2">
                       <span className="bg-[#0F172A] text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md">
-                        🏛️ {isEn ? "Municipality" : "Autarquia"}
+                         {isEn ? "Municipality" : "Autarquia"}
                       </span>
 
                       {inst.is_active ? (
@@ -252,7 +253,7 @@ export default function MeusCamposAdminPage({
                       )}
 
                       <span className="bg-[#2563EB] text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md">
-                        🔗 {isEn ? "External Registration" : "Inscrição Externa"}
+                         {isEn ? "External Registration" : "Inscrição Externa"}
                       </span>
                     </div>
 
@@ -262,14 +263,14 @@ export default function MeusCamposAdminPage({
 
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 px-3 py-1.5 rounded-md">
-                        📍 {[inst.concelho, inst.distrito].filter(Boolean).join(", ")}
+                         {[inst.concelho, inst.distrito].filter(Boolean).join(", ")}
                       </span>
                       <span className="text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 px-3 py-1.5 rounded-md">
-                        🎂 {inst.idade_min_global || 6}–{inst.idade_max_global || 16}{" "}
+                         {inst.idade_min_global || 6}–{inst.idade_max_global || 16}{" "}
                         {isEn ? "yrs" : "anos"}
                       </span>
                       <span className="text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 px-3 py-1.5 rounded-md">
-                        💰{" "}
+                        {" "}
                         {isGratuito
                           ? isEn
                             ? "Free (0€)"
@@ -278,7 +279,7 @@ export default function MeusCamposAdminPage({
                       </span>
                       {inst.datas_encontradas && (
                         <span className="text-xs font-bold text-slate-600 bg-[#F8FAFC] border border-slate-200 px-3 py-1.5 rounded-md">
-                          📅 {inst.datas_encontradas}
+                           {inst.datas_encontradas}
                         </span>
                       )}
                     </div>
@@ -291,7 +292,7 @@ export default function MeusCamposAdminPage({
                       target="_blank"
                       className="flex items-center justify-center gap-1.5 px-4 py-3 bg-[#2563EB] hover:bg-blue-700 text-white rounded-md font-black text-xs uppercase tracking-widest no-underline transition-colors shadow-sm"
                     >
-                      👁️ {isEn ? "Municipalities Page" : "Ver em Autarquias"} ↗
+                       {isEn ? "Municipalities Page" : "Ver em Autarquias"} ↗
                     </Link>
 
                     <button
@@ -300,7 +301,7 @@ export default function MeusCamposAdminPage({
                       onClick={() => handleDuplicarIniciativa(inst)}
                       className="flex items-center justify-center gap-1.5 px-4 py-3 bg-[#F59E0B] hover:bg-amber-600 text-white rounded-md font-black text-xs uppercase tracking-widest cursor-pointer border-0 transition-colors shadow-sm"
                     >
-                      📋{" "}
+                      {" "}
                       {duplicatingId === inst.id
                         ? "..."
                         : isEn
@@ -312,7 +313,7 @@ export default function MeusCamposAdminPage({
                       href={`/${normalizedLang}/admin/campos/editar/${inst.id}?tipo=autarquia`}
                       className="flex items-center justify-center px-5 py-3 bg-[#16A34A] hover:bg-green-700 text-white rounded-md font-black text-xs uppercase tracking-widest no-underline transition-colors shadow-sm"
                     >
-                      ✏️ {isEn ? "Edit Program" : "Editar Programa"}
+                       {isEn ? "Edit Program" : "Editar Programa"}
                     </Link>
                   </div>
                 </div>
@@ -325,7 +326,7 @@ export default function MeusCamposAdminPage({
       /* ============================================================== */
       campos.length === 0 ? (
         <div className="text-center py-16 px-4 bg-white border-2 border-dashed border-slate-300 rounded-md">
-          <div className="text-4xl mb-3">🏕️</div>
+          <div className="text-4xl mb-3"><Tent className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></div>
           <p className="text-slate-600 font-bold mb-5 text-sm md:text-base">
             {isEn
               ? "You haven't added any camps yet."
@@ -415,23 +416,23 @@ export default function MeusCamposAdminPage({
 
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 px-3 py-1.5 rounded-md">
-                      📍 {localVisivel}
+                       {localVisivel}
                     </span>
                     <span className="text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 px-3 py-1.5 rounded-md">
-                      👥 {vagasVisivel} {textoVagas}
+                       {vagasVisivel} {textoVagas}
                     </span>
                     {(!campo.imagem && !(Array.isArray(campo.galeria) && campo.galeria.length)) && (
                       <Link href={`/${normalizedLang}/admin/campos/editar/${campo.id}`} className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-md no-underline">
-                        {isEn ? "⚠ No photos — add" : "⚠ Sem fotos — adicionar"}
+                        {isEn ? "No photos — add" : "Sem fotos — adicionar"}
                       </Link>
                     )}
                     {precoVisivel <= 0 && (
                       <Link href={`/${normalizedLang}/admin/campos/editar/${campo.id}`} className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-md no-underline">
-                        {isEn ? "⚠ No price — set" : "⚠ Sem preço — definir"}
+                        {isEn ? "No price — set" : "Sem preço — definir"}
                       </Link>
                     )}
                     <span className="text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 px-3 py-1.5 rounded-md">
-                      💰{" "}
+                      {" "}
                       {precoVisivel === 0
                         ? isEn
                           ? "Free (0€)"
@@ -454,7 +455,7 @@ export default function MeusCamposAdminPage({
                     target="_blank"
                     className="flex items-center justify-center gap-1.5 px-4 py-3 bg-[#2563EB] hover:bg-blue-700 text-white rounded-md font-black text-xs uppercase tracking-widest no-underline transition-colors shadow-sm"
                   >
-                    👁️ {isEn ? "Preview Page" : "Ver Página"} ↗
+                     {isEn ? "Preview Page" : "Ver Página"} ↗
                   </Link>
 
                   <button
@@ -463,7 +464,7 @@ export default function MeusCamposAdminPage({
                     onClick={() => handleDuplicarCampo(campo)}
                     className="flex items-center justify-center gap-1.5 px-4 py-3 bg-[#F59E0B] hover:bg-amber-600 text-white rounded-md font-black text-xs uppercase tracking-widest cursor-pointer border-0 transition-colors shadow-sm"
                   >
-                    📋{" "}
+                    {" "}
                     {duplicatingId === campo.id
                       ? "..."
                       : isEn
@@ -475,7 +476,7 @@ export default function MeusCamposAdminPage({
                     href={`/${normalizedLang}/admin/campos/editar/${campo.id}`}
                     className="flex items-center justify-center px-5 py-3 bg-[#16A34A] hover:bg-green-700 text-white rounded-md font-black text-xs uppercase tracking-widest no-underline transition-colors shadow-sm"
                   >
-                    ✏️ {isEn ? "Edit Camp" : "Editar Campo"}
+                     {isEn ? "Edit Camp" : "Editar Campo"}
                   </Link>
                 </div>
               </div>

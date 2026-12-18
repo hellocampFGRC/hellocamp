@@ -3,9 +3,11 @@ import { supabase } from "@/lib/supabase";
 import { getCampoUrl } from "@/lib/campoSlug";
 import Link from "next/link";
 import { ordenarCampos, rotuloCategoria, categoriaCorresponde, } from "@/lib/campos";
+import { ordenarComDestaque } from "@/lib/campoFlexivel";
 import BotaoFavorito from "../../../../(public)/components/BotaoFavorito";
 import { unstable_cache } from "next/cache";
 import { buildMetadata } from "@/lib/seo";
+import { Tent } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -427,9 +429,7 @@ export default async function PesquisaPorPais({
       <section className="max-w-[1100px] mx-auto px-4 py-12 md:py-16">
         {!resultados || resultados.length === 0 ? (
           <div className="text-center p-12 bg-white rounded-[2rem] border border-slate-200 shadow-sm max-w-2xl mx-auto flex flex-col items-center gap-4">
-            <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center text-4xl border border-slate-100 mb-2">
-              🏕️
-            </div>
+            <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center text-4xl border border-slate-100 mb-2"><Tent className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></div>
             <h3 className="text-2xl font-black text-slate-900">
               {isEn ? "No camps found" : "Nenhum programa encontrado"}
             </h3>
@@ -457,7 +457,7 @@ export default async function PesquisaPorPais({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
-              {ordenarCampos(resultados).map((campo) => {
+              {ordenarComDestaque(ordenarCampos(resultados)).map((campo) => {
                 const campoHref = getCampoUrl(campo, lang);
                 const nomeVisivel =
                   isEn && campo.nome_en ? campo.nome_en : campo.nome;
@@ -585,7 +585,7 @@ export default async function PesquisaPorPais({
               className="p-6 bg-slate-50 border border-slate-200 rounded-2xl hover:border-slate-900 transition-colors text-base font-black text-slate-800 no-underline flex items-center justify-between group shadow-sm hover:shadow-lg"
             >
               <span className="flex items-center gap-3">
-                ⚽ {isEn ? "Sports Camps" : "Campos de Desporto"}
+                 {isEn ? "Sports Camps" : "Campos de Desporto"}
               </span>
               <span className="text-slate-400 group-hover:text-slate-900 transition-colors">
                 &rarr;
@@ -598,7 +598,7 @@ export default async function PesquisaPorPais({
               className="p-6 bg-slate-50 border border-slate-200 rounded-2xl hover:border-slate-900 transition-colors text-base font-black text-slate-800 no-underline flex items-center justify-between group shadow-sm hover:shadow-lg"
             >
               <span className="flex items-center gap-3">
-                🗣️ {isEn ? "Language Camps" : "Campos de Línguas"}
+                 {isEn ? "Language Camps" : "Campos de Línguas"}
               </span>
               <span className="text-slate-400 group-hover:text-slate-900 transition-colors">
                 &rarr;
@@ -611,7 +611,7 @@ export default async function PesquisaPorPais({
               className="p-6 bg-slate-50 border border-slate-200 rounded-2xl hover:border-slate-900 transition-colors text-base font-black text-slate-800 no-underline flex items-center justify-between group shadow-sm hover:shadow-lg"
             >
               <span className="flex items-center gap-3">
-                🏕️ {isEn ? "Adventure Camps" : "Campos de Aventura"}
+                 {isEn ? "Adventure Camps" : "Campos de Aventura"}
               </span>
               <span className="text-slate-400 group-hover:text-slate-900 transition-colors">
                 &rarr;

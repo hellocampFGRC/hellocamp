@@ -3,6 +3,7 @@
 import React, { useEffect, useState, use } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
+import { ChartColumn, NotebookPen, PenLine } from "lucide-react";
 
 export default function GestaoReservasParceiro({
   params,
@@ -633,7 +634,7 @@ export default function GestaoReservasParceiro({
             campo_id: reservaSelecionada.campo_id,
             sender_id: sessionUser.id,
             receiver_id: reservaSelecionada.cliente_id,
-            texto: `💳 Atualização de Reserva (${reservaSelecionada.crianca?.nome}): Foi aprovado/adicionado "${ajusteForm.motivo}" no valor de ${valorExtra}€. Pode liquidar o valor pendente diretamente no seu Painel de Pais.`,
+            texto: `Atualização de Reserva (${reservaSelecionada.crianca?.nome}): Foi aprovado/adicionado "${ajusteForm.motivo}" no valor de ${valorExtra}€. Pode liquidar o valor pendente diretamente no seu Painel de Pais.`,
             lida: false,
           },
         ]);
@@ -691,7 +692,7 @@ export default function GestaoReservasParceiro({
             onClick={exportarCSV}
             className="w-full sm:w-auto px-5 py-3.5 bg-[#2563EB] hover:bg-blue-700 text-white font-black rounded-md shadow-sm transition-colors text-xs uppercase tracking-widest text-center cursor-pointer border-0"
           >
-            📥 {isEn ? "Export Excel / CSV" : "Exportar Lista (Excel)"}
+             {isEn ? "Export Excel / CSV" : "Exportar Lista (Excel)"}
           </button>
           <button
             type="button"
@@ -710,7 +711,7 @@ export default function GestaoReservasParceiro({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
         <div className="bg-white p-6 rounded-md border border-slate-200 border-b-4 border-b-[#16A34A] shadow-sm flex flex-col justify-center">
           <span className="text-[10px] font-black text-[#16A34A] uppercase tracking-widest mb-1">
-            🟢 {isEn ? "Origin: HelloCamp" : "Origem: HelloCamp Online"}
+             {isEn ? "Origin: HelloCamp" : "Origem: HelloCamp Online"}
           </span>
           <span className="text-4xl font-black text-[#0F172A]">
             {countHelloCamp}
@@ -719,7 +720,7 @@ export default function GestaoReservasParceiro({
 
         <div className="bg-white p-6 rounded-md border border-slate-200 border-b-4 border-b-[#2563EB] shadow-sm flex flex-col justify-center">
           <span className="text-[10px] font-black text-[#2563EB] uppercase tracking-widest mb-1">
-            ⚪ {isEn ? "Origin: External / Manual" : "Origem: Externos / Manuais"}
+             {isEn ? "Origin: External / Manual" : "Origem: Externos / Manuais"}
           </span>
           <span className="text-4xl font-black text-[#0F172A]">
             {countExternas}
@@ -728,7 +729,7 @@ export default function GestaoReservasParceiro({
 
         <div className="bg-white p-6 rounded-md border border-slate-200 border-b-4 border-b-[#F59E0B] shadow-sm flex flex-col justify-between">
           <span className="text-[10px] font-black text-[#F59E0B] uppercase tracking-widest mb-2">
-            🔍 {isEn ? "Status View" : "Filtro de Estado"}
+             {isEn ? "Status View" : "Filtro de Estado"}
           </span>
           <div className="flex gap-1.5">
             {[
@@ -930,7 +931,7 @@ export default function GestaoReservasParceiro({
                                 Variantes: {pac.variantes?.length || 0}
                               </p>
                             </div>
-                            <span className="text-lg">🗓️</span>
+                            <span className="text-lg"></span>
                           </div>
                         );
                       })}
@@ -1099,7 +1100,7 @@ export default function GestaoReservasParceiro({
                               {item.crianca?.nome || "N/D"}
                             </p>
                             <p className="text-[11px] text-slate-500 font-bold m-0 truncate mt-0.5">
-                              👨‍👩‍👧 {item.pai?.nome} • 📞 {item.pai?.telefone}
+                               {item.pai?.nome} •  {item.pai?.telefone}
                             </p>
                           </div>
                         </div>
@@ -1117,7 +1118,7 @@ export default function GestaoReservasParceiro({
                       <td className="px-6 py-4">
                         {temRisco ? (
                           <span className="inline-flex items-center gap-1 bg-[#F43F5E] text-white px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider">
-                            ⚠️ Alerta Clínico
+                             Alerta Clínico
                           </span>
                         ) : (
                           <span className="bg-emerald-50 text-[#16A34A] border border-emerald-200 px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider">
@@ -1129,11 +1130,11 @@ export default function GestaoReservasParceiro({
                       <td className="px-6 py-4">
                         {temPedidoAlteracao ? (
                           <span className="bg-[#F59E0B] text-white px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider inline-block mb-1">
-                            📬 Pedido do Pai
+                             Pedido do Pai
                           </span>
                         ) : isExterna ? (
                           <span className="bg-[#2563EB] text-white px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider inline-block mb-1">
-                            ⚪ Externo / Manual
+                             Externo / Manual
                           </span>
                         ) : (
                           <span
@@ -1146,7 +1147,7 @@ export default function GestaoReservasParceiro({
                                 : "bg-[#F59E0B]"
                             }`}
                           >
-                            🟢 HelloCamp • {item.status}
+                             HelloCamp • {item.status}
                           </span>
                         )}
                         <div className="text-sm font-black text-[#0F172A]">
@@ -1164,7 +1165,7 @@ export default function GestaoReservasParceiro({
                               : "bg-[#0F172A] hover:bg-[#2563EB]"
                           }`}
                         >
-                          🩺 Abrir Ficha
+                           Abrir Ficha
                         </button>
                       </td>
                     </tr>
@@ -1198,9 +1199,7 @@ export default function GestaoReservasParceiro({
                   setImportMode("selecao");
                 }}
                 className="w-8 h-8 flex items-center justify-center rounded-md bg-slate-800 text-white font-black cursor-pointer border-0"
-              >
-                ✕
-              </button>
+              ></button>
             </div>
 
             <div className="flex-1 overflow-y-auto p-6 md:p-8 bg-[#F8FAFC]">
@@ -1211,7 +1210,7 @@ export default function GestaoReservasParceiro({
                     onClick={() => setImportMode("manual")}
                     className="flex flex-col items-center justify-center gap-3 p-8 bg-white border-2 border-slate-200 rounded-md hover:border-[#16A34A] transition-all cursor-pointer"
                   >
-                    <span className="text-4xl">✍️</span>
+                    <span className="text-4xl"><PenLine className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
                     <span className="font-black text-[#0F172A] text-base">
                       Adicionar Manualmente
                     </span>
@@ -1225,7 +1224,7 @@ export default function GestaoReservasParceiro({
                     onClick={() => setImportMode("excel")}
                     className="flex flex-col items-center justify-center gap-3 p-8 bg-white border-2 border-slate-200 rounded-md hover:border-[#2563EB] transition-all cursor-pointer"
                   >
-                    <span className="text-4xl">📊</span>
+                    <span className="text-4xl"><ChartColumn className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
                     <span className="font-black text-[#0F172A] text-base">
                       Importar Excel / CSV
                     </span>
@@ -1680,7 +1679,7 @@ export default function GestaoReservasParceiro({
               {importMode === "excel" && (
                 <div className="flex flex-col gap-5">
                   <div className="bg-white border border-slate-200 p-6 rounded-md text-center">
-                    <span className="text-3xl block mb-2">📝</span>
+                    <span className="text-3xl block mb-2"><NotebookPen className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
                     <h3 className="text-base font-black text-[#0F172A] mb-1">
                       1. Descarregue o Template CSV
                     </h3>
@@ -1782,11 +1781,11 @@ export default function GestaoReservasParceiro({
               <div>
                 <span className="bg-[#16A34A] text-white text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md inline-block mb-1.5">
                   {reservaSelecionada.isExterna
-                    ? "⚪ Inscrição Externa (Manual)"
-                    : "🟢 Inscrição Online HelloCamp"}
+                    ? "Inscrição Externa (Manual)"
+                    : "Inscrição Online HelloCamp"}
                 </span>
                 <h2 className="m-0 text-xl md:text-2xl font-black tracking-tight">
-                  👦 Ficha de Participante: {reservaSelecionada.crianca?.nome}
+                   Ficha de Participante: {reservaSelecionada.crianca?.nome}
                 </h2>
                 <p className="m-0 text-slate-300 text-[10px] font-bold uppercase tracking-widest mt-1">
                   REF: {reservaSelecionada.id} • {reservaSelecionada.campo_nome} (
@@ -1797,9 +1796,7 @@ export default function GestaoReservasParceiro({
                 type="button"
                 onClick={fecharModalReserva}
                 className="w-9 h-9 flex items-center justify-center rounded-md bg-slate-800 text-white font-black cursor-pointer border-0"
-              >
-                ✕
-              </button>
+              ></button>
             </div>
 
             <div className="p-6 md:p-8 overflow-y-auto bg-[#F8FAFC] flex flex-col gap-6">
@@ -1807,7 +1804,7 @@ export default function GestaoReservasParceiro({
               <div className="bg-white p-6 rounded-md border border-slate-200 shadow-sm">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-5 pb-3 border-b border-slate-100 gap-3">
                   <h3 className="text-xs font-black text-[#0F172A] uppercase tracking-widest m-0">
-                    💳 Controlo Financeiro do Passe
+                     Controlo Financeiro do Passe
                   </h3>
                   {!reservaSelecionada.isExterna &&
                     reservaSelecionada.status !== "Cancelada" && (
@@ -1852,7 +1849,7 @@ export default function GestaoReservasParceiro({
                   <div className="mt-5 bg-amber-50 border-2 border-[#F59E0B] p-5 rounded-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                     <div>
                       <p className="text-[10px] font-black uppercase tracking-widest text-amber-900 m-0 mb-1">
-                        📬 Pedido de Alteração / Upgrade Solicitado pelo Pai:
+                         Pedido de Alteração / Upgrade Solicitado pelo Pai:
                       </p>
                       <p className="text-sm font-black text-[#0F172A] m-0 italic">
                         &ldquo;{reservaSelecionada.pedido_pendente}&rdquo;
@@ -1942,7 +1939,7 @@ export default function GestaoReservasParceiro({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="bg-white p-6 rounded-md border border-slate-200 shadow-sm space-y-3 text-xs">
                   <h3 className="text-[11px] font-black text-[#2563EB] uppercase tracking-widest m-0 pb-2 border-b border-slate-100">
-                    👦 Identificação e Logística do Participante
+                     Identificação e Logística do Participante
                   </h3>
                   <div className="flex justify-between">
                     <span className="font-bold text-slate-500">Nome:</span>
@@ -1996,15 +1993,15 @@ export default function GestaoReservasParceiro({
                       Encarregado de Educação & Recolha
                     </span>
                     <p className="m-0 font-bold">
-                      👨‍👩‍👧 {reservaSelecionada.pai?.nome} (NIF:{" "}
+                       {reservaSelecionada.pai?.nome} (NIF:{" "}
                       {reservaSelecionada.pai?.nif})
                     </p>
                     <p className="m-0 font-bold text-[#2563EB]">
-                      📞 {reservaSelecionada.pai?.telefone} | ✉️{" "}
+                       {reservaSelecionada.pai?.telefone} | {" "}
                       {reservaSelecionada.pai?.email}
                     </p>
                     <p className="m-0 font-bold text-[#F43F5E]">
-                      🚨 Emergência:{" "}
+                       Emergência:{" "}
                       {reservaSelecionada.pai?.contacto_emergencia}
                     </p>
                   </div>
@@ -2013,7 +2010,7 @@ export default function GestaoReservasParceiro({
                 {/* PERFIL CLÍNICO E ALERTAS */}
                 <div className="bg-white p-6 rounded-md border-2 border-rose-200 shadow-sm space-y-3">
                   <h3 className="text-[11px] font-black text-[#F43F5E] uppercase tracking-widest m-0 pb-2 border-b border-rose-100">
-                    🏥 Perfil Clínico, Alergias e Medicação
+                     Perfil Clínico, Alergias e Medicação
                   </h3>
                   <div className="bg-rose-50 border border-rose-200 p-3.5 rounded-md text-xs">
                     <strong className="block text-[10px] font-black uppercase tracking-widest text-[#F43F5E] mb-1">
@@ -2054,7 +2051,7 @@ export default function GestaoReservasParceiro({
                   0 && (
                   <div className="bg-white border border-slate-200 p-6 rounded-md shadow-sm">
                     <h3 className="text-[11px] font-black text-slate-500 uppercase tracking-widest mb-4 pb-2 border-b border-slate-100">
-                      📋 Respostas aos Formulários Customizados do Campo
+                       Respostas aos Formulários Customizados do Campo
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       {Object.entries(reservaSelecionada.respostasCustomizadas)

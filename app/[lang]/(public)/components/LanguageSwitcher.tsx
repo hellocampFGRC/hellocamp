@@ -4,18 +4,18 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 
 export default function LanguageSwitcher({ lang }: { lang: string }) {
-  const pathname = usePathname(); 
+  const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const getRedirectedPath = (novoIdioma: string) => {
     if (!pathname) return `/${novoIdioma}`;
-    
+
     const segmentos = pathname.split('/');
     segmentos[1] = novoIdioma; // Troca 'pt' por 'en' e vice-versa
-    
+
     const newPath = segmentos.join('/');
     const params = searchParams.toString();
-    
+
     return params ? `${newPath}?${params}` : newPath;
   };
 

@@ -5,6 +5,7 @@ import { permanentRedirect } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import BotaoPartilha from "../../components/BotaoPartilha";
 import { buildMetadata } from "@/lib/seo";
+import { Landmark } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -169,7 +170,7 @@ export default async function DetalheIniciativaPage({
   if (!iniciativa) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-4 p-6 text-center">
-        <span className="text-5xl">🏛️</span>
+        <span className="text-5xl"><Landmark className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
         <h1 className="text-2xl font-black text-slate-800">
           {isEn ? "Initiative not found." : "Iniciativa não encontrada."}
         </h1>
@@ -410,10 +411,10 @@ export default async function DetalheIniciativaPage({
             <div className="max-w-3xl">
               <div className="flex flex-wrap items-center gap-2 mb-3">
                 <span className="inline-block bg-[#F59E0B] text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md">
-                  🏛️ {iniciativa.entidade_organizadora}
+                   {iniciativa.entidade_organizadora}
                 </span>
                 <span className="inline-block bg-[#16A34A] text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md">
-                  📅 {temporada}
+                   {temporada}
                 </span>
               </div>
 
@@ -424,13 +425,13 @@ export default async function DetalheIniciativaPage({
               {/* CARTÕES DE RESUMO RÁPIDO NO HEADER */}
               <div className="flex flex-wrap items-center gap-2.5 mt-5">
                 <span className="bg-slate-800 border border-slate-700 text-slate-100 text-xs font-bold px-3.5 py-2 rounded-md">
-                  📍 {concelho} ({distritoExibir})
+                   {concelho} ({distritoExibir})
                 </span>
                 <span className="bg-slate-800 border border-slate-700 text-slate-100 text-xs font-bold px-3.5 py-2 rounded-md">
-                  👶 {idadesTexto}
+                   {idadesTexto}
                 </span>
                 <span className="bg-emerald-950 border border-emerald-700 text-emerald-300 text-xs font-black px-3.5 py-2 rounded-md">
-                  💶 {precoLabel}
+                   {precoLabel}
                 </span>
               </div>
             </div>
@@ -524,7 +525,7 @@ export default async function DetalheIniciativaPage({
           {datasLimpaLista.length > 0 && (
             <section className="bg-white p-6 md:p-8 rounded-xl border border-slate-200 shadow-sm">
               <h3 className="text-sm font-black text-[#0F172A] uppercase tracking-widest m-0 mb-4">
-                📅 {isEn ? "Dates & Periods" : "Calendarização & Períodos"}
+                 {isEn ? "Dates & Periods" : "Calendarização & Períodos"}
               </h3>
               <div className="flex flex-wrap gap-2.5">
                 {datasLimpaLista.map((dt: string, i: number) => (
@@ -532,7 +533,7 @@ export default async function DetalheIniciativaPage({
                     key={i}
                     className="bg-emerald-50 border border-emerald-200 text-[#167524] text-xs font-black px-4 py-2.5 rounded-md"
                   >
-                    🗓️ {dt}
+                     {dt}
                   </span>
                 ))}
               </div>
@@ -543,8 +544,8 @@ export default async function DetalheIniciativaPage({
           <section className="bg-white p-6 md:p-8 rounded-xl border border-slate-200 shadow-sm">
             <h2 className="text-base font-black text-[#0F172A] uppercase tracking-widest m-0 mb-5">
               {isEn
-                ? `❓ Frequently Asked Questions — Holiday Camps in ${concelho}`
-                : `❓ Perguntas Frequentes — Campos de Férias em ${concelho}`}
+                ? `Frequently Asked Questions — Holiday Camps in ${concelho}`
+                : `Perguntas Frequentes — Campos de Férias em ${concelho}`}
             </h2>
             <div className="space-y-4">
               {faqs.map((faq, idx) => (
@@ -592,7 +593,7 @@ export default async function DetalheIniciativaPage({
                 rel="noopener noreferrer"
                 className="block w-full text-center bg-[#16A34A] hover:bg-green-700 text-white font-black uppercase tracking-widest text-xs py-4 px-5 rounded-md no-underline shadow-sm transition-colors"
               >
-                📝{" "}
+                {" "}
                 {isEn
                   ? "Open Registration Portal ↗"
                   : "Abrir Portal de Inscrições ↗"}
@@ -606,7 +607,7 @@ export default async function DetalheIniciativaPage({
                 rel="noopener noreferrer"
                 className="block w-full text-center bg-[#0F172A] hover:bg-slate-800 text-white font-black uppercase tracking-widest text-xs py-4 px-5 rounded-md no-underline shadow-sm transition-colors"
               >
-                🏛️{" "}
+                {" "}
                 {isEn
                   ? "Visit Official Municipality Page ↗"
                   : "Ver Página Oficial da Autarquia ↗"}
@@ -619,11 +620,11 @@ export default async function DetalheIniciativaPage({
               {isEn ? "Direct Contacts" : "Contactos Diretos"}
             </h3>
             <p className="text-xs font-black text-[#0F172A] m-0">
-              🏛️ {iniciativa.entidade_organizadora}
+               {iniciativa.entidade_organizadora}
             </p>
             {iniciativa.telefone_contato && (
               <p className="text-xs font-bold text-slate-700 m-0">
-                📞{" "}
+                {" "}
                 <a
                   href={`tel:${iniciativa.telefone_contato}`}
                   className="text-[#2563EB] underline"
@@ -634,7 +635,7 @@ export default async function DetalheIniciativaPage({
             )}
             {iniciativa.email_contato && (
               <p className="text-xs font-bold text-slate-700 m-0 break-all">
-                ✉️{" "}
+                {" "}
                 <a
                   href={`mailto:${iniciativa.email_contato.toLowerCase()}`}
                   className="text-[#2563EB] underline"
@@ -657,16 +658,16 @@ export default async function DetalheIniciativaPage({
               className="block w-full text-center bg-[#2563EB] hover:bg-blue-700 text-white font-black uppercase tracking-widest text-[11px] py-3 rounded-md no-underline transition-colors"
             >
               {isEn
-                ? `🏕️ Private Camps in ${concelho} →`
-                : `🏕️ Campos de Férias em ${concelho} →`}
+                ? `Private Camps in ${concelho} →`
+                : `Campos de Férias em ${concelho} →`}
             </Link>
             <Link
               href={`/${lang}/distrito/${encodeURIComponent(distrito)}`}
               className="block w-full text-center bg-slate-100 hover:bg-slate-200 text-[#0F172A] border border-slate-300 font-black uppercase tracking-widest text-[11px] py-3 rounded-md no-underline transition-colors"
             >
               {isEn
-                ? `📍 View All in ${distritoExibir} →`
-                : `📍 Ver Todos em ${distrito} →`}
+                ? `View All in ${distritoExibir} →`
+                : `Ver Todos em ${distrito} →`}
             </Link>
           </div>
         </aside>
@@ -696,14 +697,14 @@ export default async function DetalheIniciativaPage({
                   className="bg-white p-5 rounded-lg border border-slate-200 hover:border-[#16A34A] no-underline text-inherit shadow-sm transition-colors"
                 >
                   <span className="text-[10px] font-black uppercase text-[#16A34A] block mb-1">
-                    📍 {o.concelho || oDistrito}
+                     {o.concelho || oDistrito}
                   </span>
                   <h3 className="text-sm font-black text-[#0F172A] m-0 line-clamp-2">
                     {oTitulo}
                   </h3>
                   {oDatas && (
                     <p className="text-[11px] text-slate-500 font-medium mt-2 mb-0 line-clamp-1">
-                      📅 {oDatas}
+                       {oDatas}
                     </p>
                   )}
                 </Link>

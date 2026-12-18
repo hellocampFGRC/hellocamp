@@ -231,7 +231,7 @@ export async function POST(req: Request) {
       subject: `[Cancelamento Auto] ${valorStr}€ Devolvidos - ${campoNome}`,
       html: `
         <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 13px; color: #1e293b; padding: 30px; background-color: #fdfdfd; border: 1px solid #cbd5e1; border-radius: 8px; max-width: 650px; margin: 0 auto;">
-          <h2 style="color: #0f172a; margin-top: 0;">🚨 RELATÓRIO DE CANCELAMENTO</h2>
+          <h2 style="color: #0f172a; margin-top: 0;"> RELATÓRIO DE CANCELAMENTO</h2>
           <p><strong>ID da Reserva:</strong> ${reservaId}</p>
           <p><strong>Programa:</strong> ${campoNome}</p>
           <p><strong>Regra Aplicada:</strong> ${descricaoPolitica} (${diffDias} dias p/ início)</p>

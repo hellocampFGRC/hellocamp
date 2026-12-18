@@ -5,6 +5,14 @@ import { optimizeImage } from "@/lib/imageOptimization";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import FlexibilidadeCampo from "../../_components/FlexibilidadeCampo";
+import {
+  FlexibilidadeCampo as Flex,
+  calendarioComFlexibilidade,
+  tipoPagamentoDeSinal,
+  validarTurnos,
+} from "@/lib/campoFlexivel";
+import { BedDouble, Bus, CalendarDays, Camera, ClipboardList, Euro, Pencil, Sparkles, Target, Trash2 } from "lucide-react";
 
 interface Variante {
   nome: string;
@@ -58,26 +66,26 @@ interface GaleriaItem {
 // ============================================================================
 
 const CATEGORIAS = [
-  { id: "Desporto", pt: "Desporto", en: "Sports", icon: "⚽" },
+  { id: "Desporto", pt: "Desporto", en: "Sports", icon: "" },
   {
     id: "Aventura & Natureza",
     pt: "Aventura & Natureza",
     en: "Adventure & Nature",
-    icon: "🏕️",
+    icon: "",
   },
   {
     id: "Tecnologia & Ciência",
     pt: "Tecnologia & Ciência",
     en: "Tech & Science",
-    icon: "🤖",
+    icon: "",
   },
   {
     id: "Artes & Criatividade",
     pt: "Artes & Criatividade",
     en: "Arts & Creativity",
-    icon: "🎨",
+    icon: "",
   },
-  { id: "Línguas", pt: "Línguas", en: "Languages", icon: "🗣️" },
+  { id: "Línguas", pt: "Línguas", en: "Languages", icon: "" },
 ];
 
 const POLITICAS_CANCELAMENTO = [
@@ -120,8 +128,8 @@ const DISTRITOS_PT = [
 
 const PAISES_POR_CONTINENTE = [
   {
-    continente_pt: "🌍 Europa",
-    continente_en: "🌍 Europe",
+    continente_pt: "Europa",
+    continente_en: "Europe",
     paises: [
       { pt: "Portugal", en: "Portugal" },
       { pt: "Albânia", en: "Albania" },
@@ -168,13 +176,13 @@ const PAISES_POR_CONTINENTE = [
     ],
   },
   {
-    continente_pt: "🌎 América do Norte",
-    continente_en: "🌎 North America",
+    continente_pt: "América do Norte",
+    continente_en: "North America",
     paises: [{ pt: "Estados Unidos", en: "United States" }],
   },
   {
-    continente_pt: "🌎 América do Sul",
-    continente_en: "🌎 South America",
+    continente_pt: "América do Sul",
+    continente_en: "South America",
     paises: [
       { pt: "Argentina", en: "Argentina" },
       { pt: "Bolívia", en: "Bolivia" },
@@ -191,8 +199,8 @@ const PAISES_POR_CONTINENTE = [
     ],
   },
   {
-    continente_pt: "🌍 África",
-    continente_en: "🌍 Africa",
+    continente_pt: "África",
+    continente_en: "Africa",
     paises: [
       { pt: "África do Sul", en: "South Africa" },
       { pt: "Marrocos", en: "Morocco" },
@@ -222,6 +230,13 @@ export default function NovoCampoParceiro({
   const router = useRouter();
 
   const [step, setStep] = useState(1);
+  const [flex, setFlex] = useState<Flex>({
+    turnos: [],
+    opcoes_transporte: [],
+    logistica: { residencial: {}, externato: {} },
+    sinal_percentagem: 100,
+  });
+  const [rascunhoRestaurado, setRascunhoRestaurado] = useState(false);
   const [saving, setSaving] = useState(false);
   const [statusText, setStatusText] = useState("");
 
@@ -348,6 +363,34 @@ export default function NovoCampoParceiro({
     percentagem: 10,
     acumulavel: false,
   });
+
+  // Rascunho automático local: nunca perder o que já foi escrito.
+  useEffect(() => {
+    try {
+      const bruto = localStorage.getItem("hellocamp-novo-campo-rascunho");
+      if (bruto) {
+        const r = JSON.parse(bruto);
+        if (r?.formData?.nome) {
+          setFormData((prev) => ({ ...prev, ...r.formData }));
+          if (r.flex) setFlex(r.flex);
+          if (r.pais) setPais(r.pais);
+          setRascunhoRestaurado(true);
+        }
+      }
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    const id = setTimeout(() => {
+      try {
+        localStorage.setItem(
+          "hellocamp-novo-campo-rascunho",
+          JSON.stringify({ formData, flex, pais })
+        );
+      } catch {}
+    }, 600);
+    return () => clearTimeout(id);
+  }, [formData, flex, pais]);
 
   useEffect(() => {
     const carregarPerfil = async () => {
@@ -769,6 +812,10 @@ export default function NovoCampoParceiro({
       }
       if (!mapPreview) buscarNoMapaManual();
     }
+    if (step === 2 && validarTurnos(flex.turnos).length) {
+      alert(isEn ? "Check the sessions: dates cannot overlap." : "Verifique os turnos: as datas não se podem cruzar.");
+      return;
+    }
     if (step === 2 && !formData.em_breve) {
       if (formData.pacotes.length === 0) {
         alert(
@@ -1105,7 +1152,7 @@ export default function NovoCampoParceiro({
         categoria_en: categoriaEn,
         politica_cancelamento: politicaPar.pt,
         politica_cancelamento_en: politicaPar.en,
-        tipo_pagamento: formData.tipo_pagamento,
+        tipo_pagamento: tipoPagamentoDeSinal(flex.sinal_percentagem),
         descricao: descricaoPar.pt,
         descricao_en: descricaoPar.en,
         regras_termos: regrasPar.pt,
@@ -1115,7 +1162,7 @@ export default function NovoCampoParceiro({
         programas_pdf: programasDocsFinais,
         perguntas_customizadas: perguntasFormatadasPT,
         perguntas_customizadas_en: perguntasFormatadasEN,
-        calendario_funcionamento: formData.calendario_funcionamento,
+        calendario_funcionamento: calendarioComFlexibilidade(formData.calendario_funcionamento, flex),
         pacotes: pacotesFormatados,
         opcoes_alojamento: alojamentosFormatados,
         regras_comissao: formData.regras_comissao,
@@ -1145,6 +1192,7 @@ export default function NovoCampoParceiro({
       });
 
       if (error) throw error;
+      try { localStorage.removeItem("hellocamp-novo-campo-rascunho"); } catch {}
 
       alert(
         parceiroJaValidado
@@ -1230,6 +1278,34 @@ export default function NovoCampoParceiro({
         </div>
       </div>
 
+      {rascunhoRestaurado && (
+        <div className="mb-4 rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 flex flex-wrap items-center justify-between gap-2">
+          <span>{isEn ? "We restored your saved draft." : "Restaurámos o seu rascunho guardado."}</span>
+          <button type="button" className="font-bold underline" onClick={() => { try { localStorage.removeItem("hellocamp-novo-campo-rascunho"); } catch {} setRascunhoRestaurado(false); }}>
+            {isEn ? "Discard draft" : "Descartar rascunho"}
+          </button>
+        </div>
+      )}
+      <div className="mb-6" aria-label={isEn ? "Camp completeness" : "Completude do campo"}>
+        {(() => {
+          const itens = [
+            !!formData.nome.trim(), !!formData.local.trim(), formData.descricao.trim().length >= 200,
+            formData.pacotes.length > 0 || formData.em_breve, flex.turnos.length > 0,
+            galeria.length > 0,
+          ];
+          const pct = Math.round((itens.filter(Boolean).length / itens.length) * 100);
+          return (
+            <>
+              <div className="flex justify-between text-xs font-semibold text-slate-500 mb-1">
+                <span>{isEn ? "Almost there" : "Quase pronto"}</span><span>{pct}%</span>
+              </div>
+              <div className="h-2 rounded-full bg-slate-200"><div className="h-2 rounded-full bg-blue-600 transition-all" style={{ width: `${pct}%` }} /></div>
+              <p className="text-xs text-slate-500 mt-1">{isEn ? "Draft saves automatically on this device." : "O rascunho guarda-se automaticamente neste aparelho."}</p>
+            </>
+          );
+        })()}
+      </div>
+
       {/* CARTÃO DE MODO PRÉ-LANÇAMENTO / INSCRIÇÕES EM BREVE */}
       <div
         className={`mb-6 rounded-2xl border-2 p-5 transition-all ${
@@ -1278,7 +1354,7 @@ export default function NovoCampoParceiro({
         {step === 1 && (
           <div className="space-y-8">
             <h2 className="text-xl font-black text-slate-900 m-0 flex items-center gap-2">
-              <span>🎯</span>{" "}
+              <span><Target className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>{" "}
               {isEn ? "Program Details" : "Informações do Programa"}
             </h2>
 
@@ -1446,11 +1522,11 @@ export default function NovoCampoParceiro({
                 </label>
                 <div className="flex flex-wrap gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
                   {[
-                    { k: "pt", label: isEn ? "🇵🇹 Portuguese" : "🇵🇹 Português" },
-                    { k: "en", label: isEn ? "🇬🇧 English" : "🇬🇧 Inglês" },
-                    { k: "es", label: isEn ? "🇪🇸 Spanish" : "🇪🇸 Espanhol" },
-                    { k: "fr", label: isEn ? "🇫🇷 French" : "🇫🇷 Francês" },
-                    { k: "de", label: isEn ? "🇩🇪 German" : "🇩🇪 Alemão" },
+                    { k: "pt", label: isEn ? "Portuguese" : "Português" },
+                    { k: "en", label: isEn ? "English" : "Inglês" },
+                    { k: "es", label: isEn ? "Spanish" : "Espanhol" },
+                    { k: "fr", label: isEn ? "French" : "Francês" },
+                    { k: "de", label: isEn ? "German" : "Alemão" },
                   ].map((item) => (
                     <label
                       key={item.k}
@@ -1472,7 +1548,7 @@ export default function NovoCampoParceiro({
 
               <div className="md:col-span-2 border-t border-slate-100 pt-8 mt-2">
                 <h3 className="text-base font-black text-slate-900 m-0 mb-4">
-                  📍 {isEn ? "Location & Interactive Map" : "Localização e Mapa"}
+                   {isEn ? "Location & Interactive Map" : "Localização e Mapa"}
                 </h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
@@ -1584,7 +1660,7 @@ export default function NovoCampoParceiro({
                           }}
                           className="p-3 cursor-pointer text-xs text-slate-700 hover:bg-emerald-50 border-b border-slate-100 last:border-0 font-bold"
                         >
-                          📍 {sug.display_name}
+                           {sug.display_name}
                         </div>
                       ))}
                     </div>
@@ -1616,9 +1692,10 @@ export default function NovoCampoParceiro({
 
         {step === 2 && (
           <div className="space-y-10">
+            <FlexibilidadeCampo value={flex} onChange={setFlex} isEn={isEn} />
             <div>
               <h2 className="text-xl font-black text-slate-900 mb-1 flex items-center gap-2">
-                <span>📅</span>{" "}
+                <span><CalendarDays className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>{" "}
                 {isEn
                   ? "1. Operating Calendar"
                   : "1. Calendário de Funcionamento"}
@@ -1758,7 +1835,7 @@ export default function NovoCampoParceiro({
               <div className="flex justify-between items-start mb-6 gap-4">
                 <div>
                   <h2 className="text-xl font-black text-slate-900 mb-1 flex items-center gap-2">
-                    <span>💶</span>{" "}
+                    <span><Euro className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>{" "}
                     {isEn
                       ? "2. Pricing & Packages"
                       : "2. Pacotes e Tabela de Preços"}
@@ -1800,7 +1877,7 @@ export default function NovoCampoParceiro({
 
               {formData.pacotes.length === 0 ? (
                 <div className="text-center p-8 bg-[#167524]/5 border border-[#167524]/20 rounded-2xl">
-                  <span className="text-3xl block mb-2 opacity-50">🏷️</span>
+                  <span className="text-3xl block mb-2 opacity-50"></span>
                   <p className="text-xs font-bold text-[#167524] m-0">
                     {formData.em_breve
                       ? isEn
@@ -1826,16 +1903,12 @@ export default function NovoCampoParceiro({
                             setIsPacoteModalOpen(true);
                           }}
                           className="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold text-xs hover:bg-[#167524] hover:text-white transition-colors cursor-pointer"
-                        >
-                          ✏️
-                        </button>
+                        ><Pencil className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></button>
                         <button
                           type="button"
                           onClick={() => eliminarPacote(pacote.id)}
                           className="w-8 h-8 rounded-full bg-red-50 text-red-600 flex items-center justify-center font-bold text-xs hover:bg-red-100 cursor-pointer"
-                        >
-                          🗑️
-                        </button>
+                        ><Trash2 className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></button>
                       </div>
                       <div className="inline-block px-2 py-1 bg-slate-100 text-slate-500 text-[9px] font-black uppercase tracking-widest rounded mb-2">
                         {pacote.tipo === "semana"
@@ -1886,7 +1959,7 @@ export default function NovoCampoParceiro({
               <div className="flex justify-between items-start mb-6 gap-4">
                 <div>
                   <h2 className="text-xl font-black text-slate-900 mb-1 flex items-center gap-2">
-                    <span>🛏️</span>{" "}
+                    <span><BedDouble className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>{" "}
                     {isEn
                       ? "3. Accommodation Options (Optional Extras)"
                       : "3. Opções de Alojamento (Extras no Checkout)"}
@@ -1961,9 +2034,7 @@ export default function NovoCampoParceiro({
                             setIsAlojamentoModalOpen(true);
                           }}
                           className="w-8 h-8 rounded-full bg-white border border-slate-200 text-slate-600 flex items-center justify-center text-xs hover:bg-slate-900 hover:text-white cursor-pointer"
-                        >
-                          ✏️
-                        </button>
+                        ><Pencil className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></button>
                         <button
                           type="button"
                           onClick={() => eliminarAlojamento(aloj.id)}
@@ -1980,7 +2051,7 @@ export default function NovoCampoParceiro({
 
             <div className="pt-8 border-t border-slate-100">
               <h2 className="text-xl font-black text-slate-900 mb-1 flex items-center gap-2">
-                <span>🚌</span>{" "}
+                <span><Bus className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>{" "}
                 {isEn
                   ? "4. Optional Supplements & Fees"
                   : "4. Suplementos Opcionais e Taxas (Seguro, Transporte e Inscrição)"}
@@ -2175,7 +2246,7 @@ export default function NovoCampoParceiro({
               <div className="flex justify-between items-start mb-6">
                 <div>
                   <h2 className="text-xl font-black text-slate-900 mb-1 flex items-center gap-2">
-                    <span>✨</span>{" "}
+                    <span><Sparkles className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>{" "}
                     {isEn
                       ? "5. Automatic Discounts (Siblings / Extra Weeks)"
                       : "5. Descontos (Irmãos / Semanas Extra)"}
@@ -2209,11 +2280,11 @@ export default function NovoCampoParceiro({
                           {desc.percentagem}% •{" "}
                           {desc.acumulavel
                             ? isEn
-                              ? "Combinable ✅"
-                              : "Acumulável ✅"
+                              ? "Combinable "
+                              : "Acumulável "
                             : isEn
-                            ? "Not Combinable 🚫"
-                            : "Não Acumulável 🚫"}
+                            ? "Not Combinable "
+                            : "Não Acumulável "}
                         </p>
                       </div>
                       <button
@@ -2235,7 +2306,7 @@ export default function NovoCampoParceiro({
           <div className="space-y-10">
             <div>
               <h2 className="text-xl font-black text-slate-900 mb-6 flex items-center gap-2">
-                <span>📸</span>{" "}
+                <span><Camera className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>{" "}
                 {isEn
                   ? "1. Description, Logistics & Media"
                   : "1. Apresentação Editorial, Logística e Fotografias"}
@@ -2374,7 +2445,7 @@ export default function NovoCampoParceiro({
 
                 {galeria.length === 0 ? (
                   <div className="text-center p-8 border-2 border-dashed border-slate-300 rounded-xl">
-                    <span className="text-slate-400 text-2xl mb-2 block">📷</span>
+                    <span className="text-slate-400 text-2xl mb-2 block"></span>
                     <span className="text-xs font-bold text-slate-500">
                       {isEn
                         ? "No photos uploaded yet."
@@ -2412,7 +2483,7 @@ export default function NovoCampoParceiro({
                             onClick={() => removerImagem(img.id)}
                             className="bg-red-500 text-white text-[10px] font-black px-3 py-1.5 rounded-lg shadow-sm cursor-pointer"
                           >
-                            {isEn ? "Delete 🗑️" : "Apagar 🗑️"}
+                            {isEn ? "Delete " : "Apagar "}
                           </button>
                         </div>
                         {img.isCapa && (
@@ -2430,7 +2501,7 @@ export default function NovoCampoParceiro({
                 <div className="flex justify-between items-center mb-4">
                   <div>
                     <label className="block text-xs font-black text-slate-800 uppercase tracking-widest m-0">
-                      📄{" "}
+                      {" "}
                       {isEn
                         ? "Program Brochure / Itinerary (PDF)"
                         : "Programa Detalhado / Brochura (PDF)"}
@@ -2461,7 +2532,7 @@ export default function NovoCampoParceiro({
                         className="flex justify-between items-center bg-white px-4 py-2.5 rounded-xl border border-slate-200"
                       >
                         <span className="text-xs font-bold text-slate-700 truncate">
-                          📄 {doc.name}
+                           {doc.name}
                         </span>
                         <button
                           type="button"
@@ -2481,7 +2552,7 @@ export default function NovoCampoParceiro({
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
                 <div>
                   <h2 className="text-xl font-black text-slate-900 mb-1 flex items-center gap-2">
-                    <span>📋</span>{" "}
+                    <span><ClipboardList className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>{" "}
                     {isEn
                       ? "2. Custom Registration Questions"
                       : "2. Opções e Perguntas de Inscrição"}

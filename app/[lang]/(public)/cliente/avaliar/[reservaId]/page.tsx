@@ -123,9 +123,7 @@ export default function AvaliarExperienciaPage({
     return (
       <main className="min-h-[70vh] flex items-center justify-center p-4 font-sans">
         <div className="bg-white p-10 md:p-14 rounded-[2rem] shadow-xl border border-slate-100 text-center max-w-md w-full">
-          <div className="w-24 h-24 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center text-5xl mx-auto mb-8 border border-emerald-100">
-            ✓
-          </div>
+          <div className="w-24 h-24 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center text-5xl mx-auto mb-8 border border-emerald-100"></div>
           <h1 className="text-3xl font-black text-slate-900 mb-3 tracking-tight">
             {isEn ? "Thank you!" : "Muito Obrigado!"}
           </h1>
@@ -189,9 +187,7 @@ export default function AvaliarExperienciaPage({
                     color:
                       star <= (hoverRating || rating) ? "#e2a41d" : "#e2e8f0",
                   }}
-                >
-                  ★
-                </button>
+                ></button>
               ))}
             </div>
           </div>
@@ -219,9 +215,7 @@ export default function AvaliarExperienciaPage({
                       onClick={() => setSubNotas((prev) => ({ ...prev, [chave]: star }))}
                       className="text-2xl bg-transparent border-0 cursor-pointer leading-none p-0.5"
                       style={{ color: star <= (subNotas[chave] || 0) ? "#e2a41d" : "#e2e8f0" }}
-                    >
-                      ★
-                    </button>
+                    ></button>
                   ))}
                 </div>
               </div>

@@ -34,29 +34,29 @@ export async function POST(request: Request) {
 
     if (tipoDestinatario === 'monitor') {
       // O PARCEIRO/CAMPO está a enviar mensagem a um jovem (Monitor)
-      assunto = isEn 
+      assunto = isEn
         ? `New recruitment message from ${nomeRemetente} - HelloCamp`
         : `Nova mensagem de recrutamento de ${nomeRemetente} - HelloCamp`;
-      
+
       tituloHtml = isEn ? "You have a new job proposal!" : "Tens uma nova proposta de trabalho!";
-      textoIntroHtml = isEn 
+      textoIntroHtml = isEn
         ? `The camp organizer <strong>${nomeRemetente}</strong> sent you a direct message via HelloCamp's Staff Portal.`
         : `A entidade organizadora <strong>${nomeRemetente}</strong> enviou-te uma mensagem direta através da Bolsa de Monitores da HelloCamp.`;
-      
+
       linkBotao = `https://www.hellocamp.pt/${safeLang}/monitores/login`;
       textoBotao = isEn ? "Open Portal and Reply" : "Abrir Portal e Responder";
 
     } else {
       // O JOVEM (Monitor) está a responder à mensagem do Parceiro
-      assunto = isEn 
+      assunto = isEn
         ? `Candidate ${nomeRemetente} replied to your message - HelloCamp`
         : `O candidato ${nomeRemetente} respondeu à sua mensagem - HelloCamp`;
-      
+
       tituloHtml = isEn ? "New candidate message" : "Nova resposta de candidato";
-      textoIntroHtml = isEn 
+      textoIntroHtml = isEn
         ? `The candidate <strong>${nomeRemetente}</strong> has replied to your recruitment message on HelloCamp.`
         : `O candidato <strong>${nomeRemetente}</strong> respondeu à sua mensagem de recrutamento na HelloCamp.`;
-      
+
       // CORREÇÃO CRÍTICA: Link de login real
       linkBotao = `https://www.hellocamp.pt/${safeLang}/login`;
       textoBotao = isEn ? "View Message in Dashboard" : "Ver Mensagem no Dashboard";
@@ -78,7 +78,7 @@ export async function POST(request: Request) {
           <div style="padding: 32px; color: #334155; line-height: 1.6;">
             <h2 style="margin-top: 0; color: #0f172a; font-size: 20px; font-weight: 800;">${tituloHtml}</h2>
             <p>${textoIntroHtml}</p>
-            
+
             <p style="font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; font-weight: bold; margin-bottom: 0;">${isEn ? "Message content:" : "Conteúdo da mensagem:"}</p>
             <div style="background-color: #f1f5f9; border-left: 4px solid #3b82f6; padding: 16px; margin: 16px 0 24px 0; border-radius: 0 8px 8px 0; font-style: italic; color: #1e293b; white-space: pre-wrap;">"${textoMensagem}"</div>
 
@@ -87,10 +87,10 @@ export async function POST(request: Request) {
                 ${textoBotao}
               </a>
             </div>
-            
+
             <p style="font-size: 13px; color: #64748b;">
-              ${isEn 
-                ? "This is an automated notification. Please use the button above to reply on the platform." 
+              ${isEn
+                ? "This is an automated notification. Please use the button above to reply on the platform."
                 : "Esta é uma notificação automática. Use o botão acima para continuar a conversa na plataforma."}
             </p>
           </div>

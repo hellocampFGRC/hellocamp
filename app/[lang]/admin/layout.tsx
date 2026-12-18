@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import PartnerTour, { TOUR_OPEN_EVENT } from "./_components/PartnerTour";
+import { Building2, ChartColumn, ClipboardList, Landmark, LayoutDashboard, Link2, MessageCircle, NotebookPen, Sparkles, Tent, Users, Wallet } from "lucide-react";
 
 function normalizeStr(raw?: unknown): string {
   if (!raw) return "";
@@ -188,23 +189,23 @@ export default function AdminPartnerLayout({
   const navLinks: {
     href: string;
     label: string;
-    icon: string;
+    icon: React.ComponentType<{ className?: string }>;
     badge?: number | null;
   }[] = [
     {
       href: `/${activeLang}/admin/dashboard`,
       label: isEn ? "Dashboard" : "Painel Geral",
-      icon: "📊",
+      icon: LayoutDashboard,
     },
     {
       href: `/${activeLang}/admin/estatisticas`,
       label: isEn ? "Statistics" : "Estatísticas",
-      icon: "◔",
+      icon: ChartColumn,
     },
     {
       href: `/${activeLang}/admin/perfil`,
       label: isEn ? "Profile & Showcase" : "Perfil & Montra",
-      icon: "🏢",
+      icon: Building2,
     },
     {
       href: `/${activeLang}/admin/campos`,
@@ -215,19 +216,19 @@ export default function AdminPartnerLayout({
         : isEn
         ? "My Camps"
         : "Os Meus Campos",
-      icon: isAutarquia ? "🏛️" : "🏕️",
+      icon: isAutarquia ? Landmark : Tent,
     },
     ...(!isAutarquia
       ? [
           {
             href: `/${activeLang}/admin/reservas`,
             label: isEn ? "Bookings & Kids" : "Inscrições & Fichas",
-            icon: "📋",
+            icon: ClipboardList,
           },
           {
             href: `/${activeLang}/admin/link-externo`,
             label: isEn ? "External Link & Leads" : "Link Externo & Leads",
-            icon: "🔗",
+            icon: Link2,
             badge: pendingExternalCount > 0 ? pendingExternalCount : null,
           },
         ]
@@ -235,12 +236,12 @@ export default function AdminPartnerLayout({
     {
       href: `/${activeLang}/admin/recrutamento`,
       label: isEn ? "Staff Recruitment" : "Recrutamento",
-      icon: "🧑‍🏫",
+      icon: Users,
     },
     {
       href: `/${activeLang}/admin/inbox`,
       label: isEn ? "Messages" : "Mensagens",
-      icon: "💬",
+      icon: MessageCircle,
       badge: unreadCount > 0 ? unreadCount : null,
     },
     ...(!isAutarquia
@@ -248,12 +249,17 @@ export default function AdminPartnerLayout({
           {
             href: `/${activeLang}/admin/faturacao`,
             label: isEn ? "Finance & Stripe" : "Finanças & Stripe",
-            icon: "💰",
+            icon: Wallet,
+          },
+          {
+            href: `/${activeLang}/admin/destaque`,
+            label: isEn ? "Featured Plan" : "Plano Destaque",
+            icon: Sparkles,
           },
           {
             href: `/${activeLang}/admin/contrato`,
             label: isEn ? "Global Contract" : "Contrato Global",
-            icon: "📝",
+            icon: NotebookPen,
           },
         ]
       : []),
@@ -287,7 +293,7 @@ export default function AdminPartnerLayout({
           : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
       }`}
     >
-      <span>{item.label}</span>
+      <span className="flex items-center gap-2.5"><item.icon className="h-4 w-4 shrink-0" aria-hidden="true" />{item.label}</span>
       {item.badge ? (
         <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-bold text-white" aria-label={`${item.badge}`}>
           {item.badge}
@@ -373,7 +379,7 @@ export default function AdminPartnerLayout({
         <button type="button" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           aria-expanded={mobileMenuOpen} aria-controls="partner-mobile-menu"
           className="rounded-lg border border-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-700 focus-visible:outline-2 focus-visible:outline-blue-600">
-          {mobileMenuOpen ? (isEn ? "Close ✕" : "Fechar ✕") : (isEn ? "Menu ☰" : "Menu ☰")}
+          {mobileMenuOpen ? (isEn ? "Close ✕" : "Fechar ✕") : (isEn ? "Menu " : "Menu ")}
           {!mobileMenuOpen && (unreadCount + pendingExternalCount) > 0 && (
             <span className="ml-2 rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white">{unreadCount + pendingExternalCount}</span>
           )}

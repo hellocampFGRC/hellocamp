@@ -20,9 +20,9 @@ const ARTIGOS_B2B_GARANTIDOS = [
     titulo: "Como esgotar as vagas do seu Campo de Férias mais cedo este verão",
     titulo_en: "How to sell out your Summer Camp spots earlier this season",
     resumo:
-      "Descubra como estruturar pacotes com sinal de 30%, descontos automáticos de irmãos e fotografias de alta conversão na sua montra HelloCamp.",
+      "Descubra como estruturar pacotes com sinal configurável (30%, 50% ou 100%), descontos automáticos de irmãos e fotografias de alta conversão na sua montra HelloCamp.",
     resumo_en:
-      "Learn how to structure packages with a 30% deposit, automatic sibling discounts, and high-converting photography on your HelloCamp showcase.",
+      "Learn how to structure packages with a configurable deposit (30%, 50% or 100%), automatic sibling discounts, and high-converting photography on your HelloCamp showcase.",
     link_direto: "/parceiro",
   },
   {
@@ -171,7 +171,7 @@ export default function BlogIndexPage({
                   : "bg-transparent text-slate-600 hover:bg-slate-100"
               }`}
             >
-              👨‍👩‍👧 {isEn ? "For Families" : "Para Famílias"}
+               {isEn ? "For Families" : "Para Famílias"}
             </button>
             <button
               type="button"
@@ -185,7 +185,7 @@ export default function BlogIndexPage({
                   : "bg-transparent text-slate-600 hover:bg-slate-100"
               }`}
             >
-              🏢 {isEn ? "For Organizers" : "Para Organizadores"}
+               {isEn ? "For Organizers" : "Para Organizadores"}
             </button>
           </div>
         </div>

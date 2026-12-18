@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
+import { Landmark } from "lucide-react";
 
 const FALLBACK_IMG =
   "https://images.unsplash.com/photo-1540479859555-17af45c78602?auto=format&fit=crop&q=80&w=1000";
@@ -197,7 +198,7 @@ export default function InstitucionalClient({
                       }`}
                     >
                       <span>{getDistritoLabel(d)}</span>
-                      {distritoFiltro === d && <span>✓</span>}
+                      {distritoFiltro === d && <span></span>}
                     </button>
                   ))}
                 </div>
@@ -252,7 +253,7 @@ export default function InstitucionalClient({
                   : "bg-[#F8FAFC] text-slate-600 border-slate-200 hover:border-[#2563EB]"
               }`}
             >
-              🎓 {isEn ? "Youth 15+ years" : "Jovens 15+ anos"}
+               {isEn ? "Youth 15+ years" : "Jovens 15+ anos"}
             </button>
 
             <button
@@ -264,7 +265,7 @@ export default function InstitucionalClient({
                   : "bg-[#F8FAFC] text-slate-600 border-slate-200 hover:border-[#F59E0B]"
               }`}
             >
-              💚 {isEn ? "Free (0€)" : "Gratuitos (0€)"}
+               {isEn ? "Free (0€)" : "Gratuitos (0€)"}
             </button>
           </div>
         </div>
@@ -292,7 +293,7 @@ export default function InstitucionalClient({
 
         {iniciativasFiltradas.length === 0 ? (
           <div className="bg-white rounded-md border border-slate-200 p-10 text-center max-w-xl mx-auto">
-            <span className="text-4xl block mb-3">🏛️</span>
+            <span className="text-4xl block mb-3"><Landmark className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
             <p className="text-sm font-bold text-slate-600 mb-4">
               {isEn
                 ? "No programs found with these filters."
@@ -375,7 +376,7 @@ export default function InstitucionalClient({
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
                     <div className="absolute top-3 left-3 bg-[#16A34A] text-white px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-widest shadow-sm">
-                      🏛️ {distritoExibir}
+                       {distritoExibir}
                     </div>
                     {precoBadge && (
                       <div className="absolute top-3 right-3 bg-[#0F172A]/90 text-white px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-widest">
@@ -397,7 +398,7 @@ export default function InstitucionalClient({
 
                     <div className="mt-auto pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
                       <span className="text-[11px] font-bold text-slate-500 truncate">
-                        👶 {idadesTexto}
+                         {idadesTexto}
                       </span>
                       <Link
                         href={`/${lang}/institucional/${item.slug || item.id}`}

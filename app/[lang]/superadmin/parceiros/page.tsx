@@ -285,7 +285,7 @@ export default function GestaoParceirosHQ({
                 (c, idx) =>
                   `   ${idx + 1}. ${c.titulo || c.nome}${
                     c.local ? ` (${c.local})` : ""
-                  }\n      🔗 Ver em Autarquias: https://www.hellocamp.pt/pt/institucional/${
+                  }\n       Ver em Autarquias: https://www.hellocamp.pt/pt/institucional/${
                     c.slug || c.id
                   }`
               )
@@ -304,7 +304,7 @@ export default function GestaoParceirosHQ({
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ${linhasProgramas}
 
-🌐 Página Geral de Autarquias:
+ Página Geral de Autarquias:
 https://www.hellocamp.pt/pt/institucional
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -312,15 +312,15 @@ https://www.hellocamp.pt/pt/institucional
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Sempre que precisarem de atualizar datas, valores (incluindo programas gratuitos), descrições ou links externos de inscrição, podem fazê-lo diretamente no vosso painel:
 
-🔗 Link de Login: ${linkLogin}
-✉️ E-mail de Acesso: ${email}
-🔑 Password Temporária: ${passVisivel}
+ Link de Login: ${linkLogin}
+ E-mail de Acesso: ${email}
+ Password Temporária: ${passVisivel}
 
 Estamos inteiramente à disposição para qualquer apoio ou ajuste!
 
 Com os melhores cumprimentos,
 Equipa HelloCamp
-🌐 www.hellocamp.pt`;
+ www.hellocamp.pt`;
 
       return { assunto, corpo };
     }
@@ -341,9 +341,9 @@ Equipa HelloCamp
           ? campos
               .map(
                 (c, idx) =>
-                  `   ${idx + 1}. 🏕️ ${c.nome_en || c.nome}${
+                  `   ${idx + 1}.  ${c.nome_en || c.nome}${
                     c.local ? ` (${c.local})` : ""
-                  }\n      🔗 Preview Page (Admin View): https://www.hellocamp.pt/en/campo/${getCampoSlug(
+                  }\n       Preview Page (Admin View): https://www.hellocamp.pt/en/campo/${getCampoSlug(
                     c,
                     "en"
                   )}?preview=admin`
@@ -351,7 +351,7 @@ Equipa HelloCamp
               .join("\n\n")
           : `   • Your programs are ready to be configured in your Organizer Dashboard.`;
 
-      const assunto = `🎉 Welcome to HelloCamp! ${empresa}'s Profile & Programs Ready for Review`;
+      const assunto = `Welcome to HelloCamp! ${empresa}'s Profile & Programs Ready for Review`;
       const corpo = `Hello ${primeiroNome},
 
 We are delighted to inform you that the official organizer profile for ${empresa}${
@@ -365,10 +365,10 @@ To publish and activate everything for families and schools, simply complete two
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Before your camps go live to the general public, you can review how they are structured using these exclusive preview links:
 
-🏢 Public Organization Showcase:
+ Public Organization Showcase:
 ${linkMontra}
 
-🏕️ Configured Programs (${campos.length}):
+ Configured Programs (${campos.length}):
 ${linhasCampos}
 
 *(Note: If you wish to adjust any details, photos, dates, prices, or text, you can do so at any time in your Organizer Dashboard).*
@@ -378,19 +378,19 @@ ${linhasCampos}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 To activate your camps on the platform, click the link below to review and digitally sign the Global Partnership Agreement and set your final password at the end:
 
-📄 Direct Agreement & Activation Link:
+ Direct Agreement & Activation Link:
 ${linkContrato}
 
 Alternatively, if you prefer to access your Organizer Dashboard right away:
-🔗 Login Link: ${linkLogin}
-✉️ Login Email: ${email}
-🔑 Temporary Password: ${passVisivel}
+ Login Link: ${linkLogin}
+ Login Email: ${email}
+ Temporary Password: ${passVisivel}
 
 We remain entirely at your disposal if you have any questions!
 
 Best regards,
 The HelloCamp Team
-🌐 www.hellocamp.pt`;
+ www.hellocamp.pt`;
 
       return { assunto, corpo };
     }
@@ -403,9 +403,9 @@ The HelloCamp Team
           ? campos
               .map(
                 (c, idx) =>
-                  `   ${idx + 1}. 🏕️ ${c.nome_en || c.nome}${
+                  `   ${idx + 1}.  ${c.nome_en || c.nome}${
                     c.local ? ` (${c.local})` : ""
-                  }\n      🔗 Vista Previa (Modo Admin): https://www.hellocamp.pt/en/campo/${getCampoSlug(
+                  }\n       Vista Previa (Modo Admin): https://www.hellocamp.pt/en/campo/${getCampoSlug(
                     c,
                     "en"
                   )}?preview=admin`
@@ -413,7 +413,7 @@ The HelloCamp Team
               .join("\n\n")
           : `   • Sus programas están listos para configurar en su Panel de Organizador.`;
 
-      const assunto = `🎉 ¡Bienvenido a HelloCamp! Perfil y Programas de ${empresa} Listos para Revisión`;
+      const assunto = ` ¡Bienvenido a HelloCamp! Perfil y Programas de ${empresa} Listos para Revisión`;
       const corpo = `Hola ${primeiroNome},
 
 ¡Es un placer informarle que el perfil oficial de organizador de ${empresa}${
@@ -427,10 +427,10 @@ Para que todo quede publicado y activo para las familias y colegios, solo tiene 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Antes de que los campamentos sean visibles para el público general, puede revisar cómo han quedado estructurados a través de estos enlaces exclusivos:
 
-🏢 Escaparate Público de la Organización:
+ Escaparate Público de la Organización:
 ${linkMontra}
 
-🏕️ Programas Configurados (${campos.length}):
+ Programas Configurados (${campos.length}):
 ${linhasCampos}
 
 *(Nota: Si desea ajustar algún detalle, fotografía, precio o texto, podrá hacerlo en cualquier momento desde su Panel de Control).*
@@ -440,19 +440,19 @@ ${linhasCampos}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Para activar sus campamentos en la plataforma, acceda al siguiente enlace para revisar y firmar digitalmente el Acuerdo Global de Colaboración y definir su contraseña definitiva:
 
-📄 Enlace Directo del Contrato y Activación:
+ Enlace Directo del Contrato y Activación:
 ${linkContrato}
 
 Alternativamente, si prefiere entrar directamente en su Panel de Organizador ahora mismo:
-🔗 Enlace de Acceso: ${linkLogin}
-✉️ Correo de Acceso: ${email}
-🔑 Contraseña Temporal: ${passVisivel}
+ Enlace de Acceso: ${linkLogin}
+ Correo de Acceso: ${email}
+ Contraseña Temporal: ${passVisivel}
 
 ¡Estamos a su entera disposición para cualquier consulta!
 
 Atentamente,
 El Equipo de HelloCamp
-🌐 www.hellocamp.pt`;
+ www.hellocamp.pt`;
 
       return { assunto, corpo };
     }
@@ -466,9 +466,9 @@ El Equipo de HelloCamp
           ? campos
               .map(
                 (c, idx) =>
-                  `   ${idx + 1}. 🏕️ ${c.nome_en || c.nome}${
+                  `   ${idx + 1}.  ${c.nome_en || c.nome}${
                     c.local ? ` (${c.local})` : ""
-                  }\n      🔗 Aperçu de la Page (Vue Admin) : https://www.hellocamp.pt/en/campo/${getCampoSlug(
+                  }\n       Aperçu de la Page (Vue Admin) : https://www.hellocamp.pt/en/campo/${getCampoSlug(
                     c,
                     "en"
                   )}?preview=admin`
@@ -476,7 +476,7 @@ El Equipo de HelloCamp
               .join("\n\n")
           : `   • Vos programmes sont prêts à être configurés dans votre Espace Organisateur.`;
 
-      const assunto = `🎉 Bienvenue sur HelloCamp ! Profil et Programmes de ${empresa} Prêts pour Validation`;
+      const assunto = `Bienvenue sur HelloCamp ! Profil et Programmes de ${empresa} Prêts pour Validation`;
       const corpo = `Bonjour ${primeiroNome},
 
 Nous avons le plaisir de vous informer que le profil officiel d'organisateur de ${empresa}${
@@ -490,10 +490,10 @@ Pour publier et activer vos offres auprès des familles et des écoles, il vous 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Avant même que vos séjours ne soient visibles par le grand public, vous pouvez vérifier leur présentation via ces liens exclusifs :
 
-🏢 Vitrine Publique de l'Organisation :
+ Vitrine Publique de l'Organisation :
 ${linkMontra}
 
-🏕️ Programmes Configurés (${campos.length}) :
+ Programmes Configurés (${campos.length}) :
 ${linhasCampos}
 
 *(Note : Si vous souhaitez modifier un détail, une photo, un tarif ou un texte, vous pourrez le faire à tout moment depuis votre Tableau de Bord).*
@@ -503,19 +503,19 @@ ${linhasCampos}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Pour activer vos séjours sur la plateforme, cliquez sur le lien ci-dessous pour consulter et signer numériquement l'Accord Global de Partenariat et définir votre mot de passe définitif :
 
-📄 Lien Direct du Contrat & Activation :
+ Lien Direct du Contrat & Activation :
 ${linkContrato}
 
 Alternativement, si vous préférez accéder directement à votre Espace Organisateur dès maintenant :
-🔗 Lien de Connexion : ${linkLogin}
-✉️ E-mail de Connexion : ${email}
-🔑 Mot de Passe Temporaire : ${passVisivel}
+ Lien de Connexion : ${linkLogin}
+ E-mail de Connexion : ${email}
+ Mot de Passe Temporaire : ${passVisivel}
 
 Nous restons à votre entière disposition pour toute question !
 
 Cordialement,
 L'Équipe HelloCamp
-🌐 www.hellocamp.pt`;
+ www.hellocamp.pt`;
 
       return { assunto, corpo };
     }
@@ -528,9 +528,9 @@ L'Équipe HelloCamp
         ? campos
             .map(
               (c, idx) =>
-                `   ${idx + 1}. 🏕️ ${c.nome}${
+                `   ${idx + 1}.  ${c.nome}${
                   c.local ? ` (${c.local})` : ""
-                }\n      🔗 Pré-visualizar Página (Visão Admin): https://www.hellocamp.pt/pt/campo/${getCampoSlug(
+                }\n       Pré-visualizar Página (Visão Admin): https://www.hellocamp.pt/pt/campo/${getCampoSlug(
                   c,
                   "pt"
                 )}?preview=admin`
@@ -538,7 +538,7 @@ L'Équipe HelloCamp
             .join("\n\n")
         : `   • Os seus programas encontram-se prontos a configurar no seu Painel de Organizador.`;
 
-    const assunto = `🎉 Bem-vindo à HelloCamp! Perfil e Programas de ${empresa} Prontos para Revisão`;
+    const assunto = `Bem-vindo à HelloCamp! Perfil e Programas de ${empresa} Prontos para Revisão`;
     const corpo = `Olá ${primeiroNome},
 
 É com enorme gosto que informamos que o perfil oficial de organizador da ${empresa}${
@@ -552,10 +552,10 @@ Para que tudo fique publicado e ativo para as famílias e escolas, basta conclui
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Antes mesmo de os campos ficarem visíveis ao público geral, pode rever como ficaram estruturados através destes links exclusivos de pré-visualização:
 
-🏢 Montra Pública da Organização:
+ Montra Pública da Organização:
 ${linkMontra}
 
-🏕️ Programas Configurados (${campos.length}):
+ Programas Configurados (${campos.length}):
 ${linhasCampos}
 
 *(Nota: Caso pretenda ajustar algum detalhe, fotografia, preço ou texto, poderá fazê-lo a qualquer momento no seu Painel de Controlo).*
@@ -565,19 +565,19 @@ ${linhasCampos}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Para ativar os seus campos na plataforma, aceda ao link abaixo para rever e assinar digitalmente o Contrato Global de Parceria e definir no final a sua própria password definitiva:
 
-📄 Link Direto do Contrato & Ativação:
+ Link Direto do Contrato & Ativação:
 ${linkContrato}
 
 Em alternativa, se preferir entrar diretamente no seu Painel de Organizador agora mesmo:
-🔗 Link de Login: ${linkLogin}
-✉️ E-mail de Acesso: ${email}
-🔑 Password Temporária: ${passVisivel}
+ Link de Login: ${linkLogin}
+ E-mail de Acesso: ${email}
+ Password Temporária: ${passVisivel}
 
 Estamos inteiramente ao dispor para ajudar em qualquer questão!
 
 Com os melhores cumprimentos,
 Equipa HelloCamp
-🌐 www.hellocamp.pt`;
+ www.hellocamp.pt`;
 
     return { assunto, corpo };
   };
@@ -887,7 +887,7 @@ Equipa HelloCamp
       }
 
       alert(
-        `✅ E-mail enviado com sucesso para ${welcomeData.email} e registado na base de dados!`
+        `E-mail enviado com sucesso para ${welcomeData.email} e registado na base de dados!`
       );
       setShowWelcomeModal(false);
       await fetchParceiros();
@@ -1320,9 +1320,7 @@ Equipa HelloCamp
                 type="button"
                 onClick={() => setShowModal(false)}
                 className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold cursor-pointer border-0"
-              >
-                ✕
-              </button>
+              ></button>
             </div>
 
             <div className="p-6 overflow-y-auto flex-1 bg-slate-50/50">

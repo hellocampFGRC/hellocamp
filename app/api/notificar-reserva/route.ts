@@ -46,8 +46,8 @@ export async function POST(req: Request) {
     const subject = isInstitucional
       ? `[Autarquia / Institucional] Nova Pré-Inscrição: ${campoNome}`
       : isEn
-      ? `🎯 New Booking Lead: ${campoNome}`
-      : `🎯 Nova Intenção de Reserva: ${campoNome}`;
+      ? `New Booking Lead: ${campoNome}`
+      : `Nova Intenção de Reserva: ${campoNome}`;
 
     // 2. CONSTRUÇÃO DO CORPO DO E-MAIL (HTML Profissional)
     const htmlContent = `
@@ -62,7 +62,7 @@ export async function POST(req: Request) {
           <tr>
             <td align="center">
               <table width="100%" border="0" cellpadding="0" cellspacing="0" style="max-width: 600px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
-                
+
                 <!-- CABEÇALHO -->
                 <tr>
                   <td align="center" style="background-color: #0f172a; padding: 30px;">
@@ -82,7 +82,7 @@ export async function POST(req: Request) {
                         ? 'New Booking Intent'
                         : 'Nova Intenção de Reserva'}
                     </h2>
-                    
+
                     <p style="font-size: 15px; color: #475569; line-height: 1.6; margin: 0 0 25px 0;">
                       ${isInstitucional
                         ? `Um munícipe / encarregado de educação submeteu um pedido de inscrição ou informação para a iniciativa <strong>${campoNome}</strong> através do Portal Autárquico HelloCamp.`

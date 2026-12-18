@@ -60,11 +60,11 @@ export default async function GuiaPaisPage({
       num: "04",
       cor: "bg-[#F43F5E]",
       titulo: isEn
-        ? "Flexible Payment (30% Deposit)"
-        : "Pagamento Seguro (Sinal de 30%)",
+        ? "Flexible Payment (Configurable Deposit)"
+        : "Pagamento Seguro (Sinal Configurável)",
       desc: isEn
-        ? "For eligible camps, secure your spot today by paying only a 30% deposit and settle the remaining 70% later in your Family Portal."
-        : "Nos campos elegíveis, garanta já a vaga pagando apenas 30% de sinal no ato da inscrição e liquide os restantes 70% mais tarde no seu Portal da Família.",
+        ? "For eligible camps, secure your spot today by paying only the deposit set by the camp (30%, 50% or in full) and settle the rest later in your Family Portal."
+        : "Nos campos elegíveis, garanta já a vaga pagando apenas o sinal definido pelo campo (30%, 50% ou totalidade) e liquide o restante mais tarde no seu Portal da Família.",
     },
   ];
 
@@ -83,7 +83,7 @@ export default async function GuiaPaisPage({
         <div className="absolute -top-20 -right-20 w-80 h-80 bg-[#F59E0B] rounded-full opacity-90 pointer-events-none hidden lg:block" />
         <div className="max-w-4xl mx-auto text-center relative z-10">
           <span className="inline-block bg-[#F59E0B] text-white text-[10px] font-black uppercase tracking-widest px-3.5 py-1.5 rounded-md mb-6">
-            👨‍👩‍👧‍👦 {isEn ? "HelloCamp Family Guide" : "Guia Oficial para as Famílias"}
+             {isEn ? "HelloCamp Family Guide" : "Guia Oficial para as Famílias"}
           </span>
           <h1 className="text-4xl md:text-6xl font-black tracking-tight text-white mb-6 leading-tight">
             {isEn
@@ -149,7 +149,7 @@ export default async function GuiaPaisPage({
       <section className="max-w-6xl mx-auto px-4 md:px-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
         <div className="bg-white p-8 md:p-10 rounded-md border border-slate-200 shadow-sm">
           <span className="inline-block bg-[#16A34A] text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md mb-4">
-            🎒 {isEn ? "Packing Checklist" : "Lista Prática"}
+             {isEn ? "Packing Checklist" : "Lista Prática"}
           </span>
           <h3 className="text-2xl font-black text-[#0F172A] mb-4">
             {isEn ? "What to pack in the backpack?" : "O que levar na mochila do campo?"}
@@ -160,9 +160,7 @@ export default async function GuiaPaisPage({
                 key={idx}
                 className="flex items-center gap-3 text-sm font-bold text-slate-700 bg-[#F8FAFC] p-3.5 rounded-md border border-slate-100"
               >
-                <span className="w-6 h-6 rounded-full bg-[#16A34A] text-white flex items-center justify-center text-xs font-black shrink-0">
-                  ✓
-                </span>
+                <span className="w-6 h-6 rounded-full bg-[#16A34A] text-white flex items-center justify-center text-xs font-black shrink-0"></span>
                 {item}
               </li>
             ))}
@@ -172,7 +170,7 @@ export default async function GuiaPaisPage({
         <div className="bg-[#0F172A] text-white p-8 md:p-10 rounded-md shadow-xl flex flex-col justify-between">
           <div>
             <span className="inline-block bg-[#F59E0B] text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md mb-4">
-              🛡️ {isEn ? "Family Portal" : "Portal da Família"}
+               {isEn ? "Family Portal" : "Portal da Família"}
             </span>
             <h3 className="text-2xl md:text-3xl font-black text-white mb-4">
               {isEn

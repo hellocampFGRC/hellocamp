@@ -17,6 +17,7 @@ import {
   SeletorOpcoes,
   CaixaResumo,
 } from "./CaixaReserva";
+import { ShieldCheck, Tent, Users } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -256,7 +257,7 @@ export async function generateMetadata({
       : nomeCampo;
 
   const resumoLimpo = descRaw
-    .replace(/🔥|•|\*\*/g, "")
+    .replace(/|•|\*\*/g, "")
     .replace(/\s+/g, " ")
     .trim();
 
@@ -345,9 +346,7 @@ export default async function DetalhesDoCampo({
   if (!campo) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-6 text-center font-sans">
-        <div className="w-20 h-20 bg-white rounded-md flex items-center justify-center shadow-sm border border-slate-200 mb-6 text-4xl">
-          🕵️‍♂️
-        </div>
+        <div className="w-20 h-20 bg-white rounded-md flex items-center justify-center shadow-sm border border-slate-200 mb-6 text-4xl"></div>
         <h1 className="text-3xl font-black text-slate-900">
           {isEn ? "Camp not found" : "Campo não encontrado"}
         </h1>
@@ -758,14 +757,14 @@ export default async function DetalhesDoCampo({
                   href={`/${lang}/parceiro/${campo.organizador_id}?preview=admin`}
                   className="bg-white/15 hover:bg-white/25 text-white font-black text-[10px] uppercase tracking-widest px-3.5 py-2 rounded-md no-underline"
                 >
-                  🏢 {isEn ? "Partner Showcase" : "Montra do Parceiro"}
+                   {isEn ? "Partner Showcase" : "Montra do Parceiro"}
                 </Link>
                 {campo.ativo !== true && (
                   <Link
                     href={`/${lang}/assinatura-contrato/${campo.organizador_id}`}
                     className="bg-[#16A34A] hover:bg-green-700 text-white font-black text-[10px] uppercase tracking-widest px-3.5 py-2 rounded-md no-underline"
                   >
-                    ✍️ {isEn ? "Sign Agreement" : "Assinar Contrato"}
+                     {isEn ? "Sign Agreement" : "Assinar Contrato"}
                   </Link>
                 )}
               </div>
@@ -833,7 +832,7 @@ export default async function DetalhesDoCampo({
                 {catCampo}
               </span>
               <span className="text-xs font-bold text-slate-600 flex items-center gap-1">
-                📍 {localCampo}
+                 {localCampo}
               </span>
               {totalAvaliacoes > 0 && scoreAvaliacoes > 0 && (
                 <span className="text-slate-900 bg-amber-100 border border-amber-200 px-2.5 py-0.5 rounded-sm text-xs font-black">
@@ -846,20 +845,20 @@ export default async function DetalhesDoCampo({
                 </span>
               )}
               <span className="text-xs font-black bg-slate-100 border border-slate-200 text-slate-700 px-2.5 py-0.5 rounded-sm">
-                👶 {idadesTexto}
+                 {idadesTexto}
               </span>
               <span className="text-xs font-black bg-blue-50 border border-blue-200 text-[#0E3A68] px-2.5 py-0.5 rounded-sm">
                 {regime === "residencial"
                   ? isEn
-                    ? "🏕️ Residential"
-                    : "🏕️ Residencial"
+                    ? "Residential"
+                    : "Residencial"
                   : regime === "misto"
                   ? isEn
-                    ? "🏕️ Residential & Day"
-                    : "🏕️ Residencial / Externato"
+                    ? "Residential & Day"
+                    : "Residencial / Externato"
                   : isEn
-                  ? "☀️ Day Camp"
-                  : "☀️ Externato"}
+                  ? "Day Camp"
+                  : "Externato"}
               </span>
             </div>
 
@@ -894,7 +893,7 @@ export default async function DetalhesDoCampo({
                   campo.programas_pdf.length > 0 && (
                     <div className="mt-6 pt-6 border-t border-slate-100">
                       <h3 className="text-xs font-black uppercase tracking-widest text-slate-400 mb-3">
-                        📄{" "}
+                        {" "}
                         {isEn
                           ? "Download Official Brochure / Schedule (PDF)"
                           : "Descarregar Programa Detalhado / Horário (PDF)"}
@@ -908,7 +907,7 @@ export default async function DetalhesDoCampo({
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-[#167524] border border-emerald-200 px-4 py-3 rounded-md text-xs font-black no-underline transition-colors shadow-sm"
                           >
-                            📥{" "}
+                            {" "}
                             {doc.nome ||
                               (isEn ? "Brochure PDF" : "Programa PDF")}
                           </a>
@@ -925,7 +924,7 @@ export default async function DetalhesDoCampo({
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="flex items-start sm:items-center gap-3 p-4 bg-slate-50 rounded-md border border-slate-200">
-                    <span className="text-2xl">👥</span>
+                    <span className="text-2xl"><Users className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
                     <div>
                       <h4 className="font-bold text-[10px] text-slate-400 uppercase tracking-widest mb-1">
                         {dict.detalhe.racio_monitores}
@@ -936,7 +935,7 @@ export default async function DetalhesDoCampo({
                     </div>
                   </div>
                   <div className="flex items-start sm:items-center gap-3 p-4 bg-slate-50 rounded-md border border-slate-200">
-                    <span className="text-2xl">🍎</span>
+                    <span className="text-2xl"></span>
                     <div>
                       <h4 className="font-bold text-[10px] text-slate-400 uppercase tracking-widest mb-1">
                         {dict.detalhe.alimentacao}
@@ -947,7 +946,7 @@ export default async function DetalhesDoCampo({
                     </div>
                   </div>
                   <div className="flex items-start sm:items-center gap-3 p-4 bg-slate-50 rounded-md border border-slate-200">
-                    <span className="text-2xl">🏕️</span>
+                    <span className="text-2xl"><Tent className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
                     <div>
                       <h4 className="font-bold text-[10px] text-slate-400 uppercase tracking-widest mb-1">
                         {dict.detalhe.alojamento}
@@ -958,7 +957,7 @@ export default async function DetalhesDoCampo({
                     </div>
                   </div>
                   <div className="flex items-start sm:items-center gap-3 p-4 bg-slate-50 rounded-md border border-slate-200">
-                    <span className="text-2xl">🛡️</span>
+                    <span className="text-2xl"><ShieldCheck className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
                     <div>
                       <h4 className="font-bold text-[10px] text-slate-400 uppercase tracking-widest mb-1">
                         {dict.detalhe.seguros}
@@ -1032,7 +1031,7 @@ export default async function DetalhesDoCampo({
                   {isEn ? "Location & Directions" : "Localização e Como Chegar"}
                 </h2>
                 <p className="text-sm font-medium text-slate-500 flex items-center gap-2 leading-relaxed mb-6">
-                  📍 {localCampo}
+                   {localCampo}
                 </p>
 
                 <div className="w-full h-64 md:h-80 bg-slate-100 rounded-md mb-6 overflow-hidden border border-slate-200 relative">
@@ -1163,7 +1162,7 @@ export default async function DetalhesDoCampo({
                         </div>
                         <div className="text-[#EBA914] text-xs">
                           {"★".repeat(rev.rating)}
-                          {"☆".repeat(5 - rev.rating)}
+                          {"".repeat(5 - rev.rating)}
                         </div>
                         <p className="text-sm text-slate-600 m-0 font-medium leading-relaxed text-justify bg-slate-50 p-4 rounded-md border border-slate-100">
                           {rev.comentario}

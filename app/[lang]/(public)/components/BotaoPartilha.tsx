@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { Tent } from "lucide-react";
 
 interface BotaoPartilhaProps {
   url: string;
@@ -67,31 +68,29 @@ export default function BotaoPartilha({ url, titulo, isEn = false }: BotaoPartil
 
       {/* LIGHTBOX DE PARTILHA (IDÊNTICA AO DASHBOARD) */}
       {isModalOpen && (
-        <div 
+        <div
           className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity"
           onClick={closeModal}
         >
-          <div 
-            className="bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col transform transition-transform" 
+          <div
+            className="bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col transform transition-transform"
             onClick={e => e.stopPropagation()}
           >
             {/* Header da Lightbox */}
             <div className="p-6 border-b border-slate-100 flex items-center justify-between">
               <h3 className="font-black text-slate-900 text-xl">{isEn ? 'Share this camp' : 'Partilhar este campo'}</h3>
-              <button 
-                onClick={closeModal} 
+              <button
+                onClick={closeModal}
                 className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-900 transition-colors outline-none"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
               </button>
             </div>
-            
+
             {/* Preview do que está a ser partilhado */}
             <div className="px-6 pt-6 pb-2">
               <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 text-2xl border border-emerald-100 shrink-0">
-                  🏕️
-                </div>
+                <div className="w-16 h-16 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 text-2xl border border-emerald-100 shrink-0"><Tent className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></div>
                 <div>
                   <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">HELLO CAMP</p>
                   <p className="text-base font-black text-slate-900 leading-tight">{titulo}</p>
@@ -101,8 +100,8 @@ export default function BotaoPartilha({ url, titulo, isEn = false }: BotaoPartil
 
             {/* Grelha de Botões de Partilha */}
             <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              
-              <button 
+
+              <button
                 onClick={handleCopyLink}
                 className="flex items-center gap-3 p-4 rounded-xl border border-slate-200 hover:border-slate-900 transition-colors group text-left outline-none"
               >
@@ -118,7 +117,7 @@ export default function BotaoPartilha({ url, titulo, isEn = false }: BotaoPartil
                 </span>
               </button>
 
-              <a 
+              <a
                 href={`mailto:?subject=${encodeURIComponent(isEn ? `HelloCamp: ${titulo}` : `HelloCamp: ${titulo}`)}&body=${encodeURIComponent(isEn ? `Check out this holiday camp I found on HelloCamp:\n\n${url}` : `Vê este campo de férias que encontrei na HelloCamp:\n\n${url}`)}`}
                 className="flex items-center gap-3 p-4 rounded-xl border border-slate-200 hover:border-slate-900 transition-colors group no-underline"
               >
@@ -128,7 +127,7 @@ export default function BotaoPartilha({ url, titulo, isEn = false }: BotaoPartil
                 <span className="text-sm font-bold text-slate-800">{isEn ? 'Email' : 'Enviar e-mail'}</span>
               </a>
 
-              <a 
+              <a
                 href={`https://wa.me/?text=${encodeURIComponent(isEn ? `Check out this holiday camp: ${url}` : `Vê este campo de férias: ${url}`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -140,7 +139,7 @@ export default function BotaoPartilha({ url, titulo, isEn = false }: BotaoPartil
                 <span className="text-sm font-bold text-slate-800">WhatsApp</span>
               </a>
 
-              <a 
+              <a
                 href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -152,7 +151,7 @@ export default function BotaoPartilha({ url, titulo, isEn = false }: BotaoPartil
                 <span className="text-sm font-bold text-slate-800">Facebook</span>
               </a>
 
-              <a 
+              <a
                 href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(isEn ? `Check out this camp on HelloCamp: ${titulo}` : `Vê este campo na HelloCamp: ${titulo}`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
