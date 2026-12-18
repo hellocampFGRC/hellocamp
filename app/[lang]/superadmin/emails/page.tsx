@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, use } from "react";
+import { optimizeImage } from "@/lib/imageOptimization";
 import { supabase, authHeaders } from "@/lib/supabase";
 import React from "react";
 
@@ -71,8 +72,9 @@ export default function SuperAdminBroadcast({ params }: { params: Promise<{ lang
 
     try {
       // Faz upload para o bucket (assegure-se que está a usar o bucket correto, ex: campos-imagens ou crie um email-assets)
-      const fileName = `email-${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
-      const { error } = await supabase.storage.from('campos-imagens').upload(fileName, file, { upsert: true });
+      const fileUp = await optimizeImage(file);
+      const fileName = `email-${Date.now()}-${fileUp.name.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
+      const { error } = await supabase.storage.from('campos-imagens').upload(fileName, fileUp, { upsert: true, contentType: fileUp.type || undefined });
       
       if (error) throw error;
 

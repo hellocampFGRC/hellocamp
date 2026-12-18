@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, use } from "react";
+import { optimizeImage } from "@/lib/imageOptimization";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -55,83 +56,6 @@ interface GaleriaItem {
 // ============================================================================
 // OTIMIZADOR CLIENT-SIDE GRATUITO (FULL HD 1920px • WEBP 86% • ZERO SERVIDOR)
 // ============================================================================
-async function otimizarImagemBrowser(
-  file: File,
-  maxLado = 1920,
-  qualidade = 0.86
-): Promise<File> {
-  if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
-    return file;
-  }
-
-  if (file.type === "image/webp" && file.size <= 350 * 1024) {
-    return file;
-  }
-
-  return new Promise((resolve) => {
-    const img = new Image();
-    const objectUrl = URL.createObjectURL(file);
-
-    img.onload = () => {
-      URL.revokeObjectURL(objectUrl);
-
-      let width = img.naturalWidth || img.width;
-      let height = img.naturalHeight || img.height;
-
-      if (width > maxLado || height > maxLado) {
-        if (width >= height) {
-          height = Math.round((height * maxLado) / width);
-          width = maxLado;
-        } else {
-          width = Math.round((width * maxLado) / height);
-          height = maxLado;
-        }
-      }
-
-      const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
-
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        resolve(file);
-        return;
-      }
-
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(img, 0, 0, width, height);
-
-      canvas.toBlob(
-        (blob) => {
-          if (!blob) {
-            resolve(file);
-            return;
-          }
-          if (blob.size >= file.size && file.size <= 500 * 1024) {
-            resolve(file);
-            return;
-          }
-          const baseName = file.name.replace(/\.[^/.]+$/, "");
-          const webpFile = new File([blob], `${baseName}.webp`, {
-            type: "image/webp",
-            lastModified: Date.now(),
-          });
-          resolve(webpFile);
-        },
-        "image/webp",
-        qualidade
-      );
-    };
-
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      resolve(file);
-    };
-
-    img.src = objectUrl;
-  });
-}
 
 const CATEGORIAS = [
   { id: "Desporto", pt: "Desporto", en: "Sports", icon: "⚽" },
@@ -764,7 +688,7 @@ export default function NovoCampoParceiro({
     if (!e.target.files) return;
     const filesArray = Array.from(e.target.files);
     const otimizados = await Promise.all(
-      filesArray.map((f) => otimizarImagemBrowser(f, 1920, 0.86))
+      filesArray.map((f) => optimizeImage(f))
     );
 
     setGaleria((prev) => {
@@ -952,7 +876,7 @@ export default function NovoCampoParceiro({
               ? `Uploading photo ${idx + 1} of ${galeria.length}...`
               : `A enviar foto ${idx + 1} de ${galeria.length}...`
           );
-          const fileOtimizado = await otimizarImagemBrowser(img.file, 1920, 0.86);
+          const fileOtimizado = await optimizeImage(img.file);
           const cleanName = fileOtimizado.name.replace(/[^a-zA-Z0-9._-]/g, "_");
           const fileName = `${session.user.id}_${Date.now()}_${idx}_${cleanName}`;
           const { error: uploadError } = await supabase.storage

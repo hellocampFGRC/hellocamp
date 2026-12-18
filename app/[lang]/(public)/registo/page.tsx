@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, use, Suspense } from "react";
+import { optimizeImage } from "@/lib/imageOptimization";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -87,11 +88,12 @@ function RegistoForm({ lang }: { lang: string }) {
       if (ficheiros && ficheiros.length > 0) {
         for (let i = 0; i < ficheiros.length; i++) {
           const file = ficheiros[i];
-          const ext = file.name.split(".").pop();
+          const fileUp = await optimizeImage(file);
+          const ext = fileUp.name.split(".").pop();
           const fileName = `registo_concierge_${Date.now()}_${i}.${ext}`;
           const { data: uploadData, error: uploadError } = await supabase.storage
             .from("documentos-parceiros")
-            .upload(fileName, file);
+            .upload(fileName, fileUp, { contentType: fileUp.type || undefined });
 
           if (!uploadError && uploadData) {
             const { data: pub } = supabase.storage

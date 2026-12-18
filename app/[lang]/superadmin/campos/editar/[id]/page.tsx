@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, use } from "react";
+import { optimizeImage } from "@/lib/imageOptimization";
 import { supabase } from "@/lib/supabase";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -631,10 +632,11 @@ export default function SuperAdminEditarOuCriarCampo({
       const uploadedImages = await Promise.all(
         images.map(async (img) => {
           if (!img.file) return { url: img.url || img.preview, isMain: img.isMain };
-          const fileName = `${Date.now()}-${sanitizeFileName(img.file.name)}`;
+          const fileUp = await optimizeImage(img.file);
+          const fileName = `${Date.now()}-${sanitizeFileName(fileUp.name)}`;
           const { error } = await supabase.storage
             .from("campos-imagens")
-            .upload(fileName, img.file);
+            .upload(fileName, fileUp, { contentType: fileUp.type || undefined });
           if (error) throw error;
           const { data: publicUrlData } = supabase.storage
             .from("campos-imagens")

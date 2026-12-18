@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, use } from "react";
+import { optimizeImage, AVATAR_MAX_SIDE } from "@/lib/imageOptimization";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -208,13 +209,14 @@ export default function PortalMonitorPerfilPage({
     if (tipo === "auth") setUploadingAuth(true);
 
     try {
-      const ext = file.name.split(".").pop();
+      const fileUp = tipo === "foto" ? await optimizeImage(file, { maxSide: AVATAR_MAX_SIDE }) : await optimizeImage(file);
+      const ext = fileUp.name.split(".").pop();
       const bucket = tipo === "foto" ? "campos-imagens" : "campos-documentos";
       const fileName = `monitor_${monitorId}_${tipo}_${Date.now()}.${ext}`;
 
       const { error: upErr } = await supabase.storage
         .from(bucket)
-        .upload(fileName, file, { upsert: true });
+        .upload(fileName, fileUp, { upsert: true, contentType: fileUp.type || undefined });
 
       if (upErr) throw upErr;
 
