@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
+import { buildMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -58,23 +59,18 @@ export async function generateMetadata({
   const concelhos = Array.from(
     new Set(iniciativas.map((i: any) => i.concelho).filter(Boolean))
   ).slice(0, 10) as string[];
-
   const listaConcelhos =
     concelhos.length > 0 ? concelhos.join(", ") : nomeDistrito;
 
-  const title = isEn
-    ? `Municipal Holiday Camps in ${nomeDistrito} | City Councils | HelloCamp`
-    : `Campos de Férias Municipais em ${nomeDistrito} (${iniciativas.length} Programas) | HelloCamp`;
-
-  const description = isEn
-    ? `Explore official municipal holiday camps in ${nomeDistrito} (${listaConcelhos}). Dates, ages, prices, and direct registration portals.`
-    : `Descubra os campos de férias das Câmaras Municipais e Juntas de Freguesia no distrito de ${nomeDistrito}: ${listaConcelhos}. Consulte datas de Verão, Páscoa e Natal e links oficiais de inscrição.`;
-
-  const canonical = `https://www.hellocamp.pt/${lang}/institucional/distrito/${slug}`;
-
-  return {
-    title,
-    description,
+  return buildMetadata({
+    lang,
+    path: `/institucional/distrito/${slug}`,
+    title: isEn
+      ? `Municipal Camps in ${nomeDistrito}`
+      : `Campos Municipais em ${nomeDistrito}`,
+    description: isEn
+      ? `Official municipal holiday camps in ${nomeDistrito} (${listaConcelhos}): dates, ages, prices and registration links.`
+      : `Campos de férias de câmaras municipais e juntas no distrito de ${nomeDistrito} (${listaConcelhos}): datas, idades e inscrições.`,
     keywords: [
       `campos de férias em ${nomeDistrito}`,
       `campos de férias municipais ${nomeDistrito}`,
@@ -82,22 +78,7 @@ export async function generateMetadata({
       ...concelhos.map((c) => `férias desportivas ${c}`),
       `câmaras municipais ${nomeDistrito} férias`,
     ],
-    alternates: {
-      canonical,
-      languages: {
-        "pt-PT": `https://www.hellocamp.pt/pt/institucional/distrito/${slug}`,
-        "en-US": `https://www.hellocamp.pt/en/institucional/distrito/${slug}`,
-      },
-    },
-    openGraph: {
-      title,
-      description,
-      url: canonical,
-      siteName: "HelloCamp",
-      type: "website",
-    },
-    robots: { index: true, follow: true },
-  };
+  });
 }
 
 export default async function InstitucionalDistritoPage({

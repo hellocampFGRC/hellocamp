@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Metadata } from "next";
+import { buildMetadata } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -8,15 +9,16 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { lang } = await params;
   const isEn = lang === "en";
-
-  return {
+  return buildMetadata({
+    lang,
+    path: "/guia-pais",
     title: isEn
-      ? "Parents Guide | How to Book & Prepare | HelloCamp"
-      : "Guia de Pais | Como Reservar e Preparar as Férias | HelloCamp",
+      ? "Parents Guide: Booking & Preparing"
+      : "Guia de Pais: Reservar e Preparar as Férias",
     description: isEn
-      ? "Everything parents need to know about booking summer camps, flexible payments, safety standards, and packing checklists."
-      : "Tudo o que os pais precisam de saber sobre como escolher e reservar campos de férias, pagamentos faseados, segurança e lista do que levar.",
-  };
+      ? "Everything parents need to know about booking holiday camps, flexible payments, safety standards and packing checklists."
+      : "Tudo o que os pais precisam de saber para escolher e reservar campos de férias: pagamentos faseados, segurança e lista do que levar.",
+  });
 }
 
 export default async function GuiaPaisPage({
