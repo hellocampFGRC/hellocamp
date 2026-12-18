@@ -14,6 +14,8 @@ export default function DashboardCliente({
   const isEn = lang === "en";
 
   const [loading, setLoading] = useState(true);
+  const [erroCarregamento, setErroCarregamento] = useState("");
+  const [totalCriancas, setTotalCriancas] = useState(0);
   const [loadingStripe, setLoadingStripe] = useState<string | null>(null);
 
   const [perfilPai, setPerfilPai] = useState<any>(null);
@@ -73,8 +75,8 @@ export default function DashboardCliente({
     const userId = session.user.id;
 
     const [
-      { data: perfilData },
-      { data: reservasData },
+      { data: perfilData, error: perfilErr },
+      { data: reservasData, error: reservasErr },
       { data: camposData },
       { data: criancasData },
       { data: wishData },
@@ -99,6 +101,17 @@ export default function DashboardCliente({
         .eq("user_id", userId)
         .order("created_at", { ascending: false }),
     ]);
+
+    if (perfilErr || reservasErr) {
+      setErroCarregamento(
+        isEn
+          ? "We could not load your bookings right now."
+          : "Não foi possível carregar as suas reservas neste momento."
+      );
+    } else {
+      setErroCarregamento("");
+    }
+    setTotalCriancas((criancasData || []).length);
 
     if (perfilData) {
       setPerfilPai(perfilData);
@@ -321,8 +334,12 @@ export default function DashboardCliente({
 
   if (loading) {
     return (
-      <div className="p-16 text-center font-bold text-slate-400 text-xs uppercase tracking-widest animate-pulse">
-        {isEn ? "Loading your bookings..." : "A carregar as suas reservas..."}
+      <div className="space-y-4" aria-busy="true">
+        <div className="h-8 w-56 rounded-md bg-slate-200 animate-pulse" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="h-64 rounded-lg bg-white border border-slate-200 animate-pulse" />
+          <div className="h-64 rounded-lg bg-white border border-slate-200 animate-pulse" />
+        </div>
       </div>
     );
   }
@@ -331,7 +348,7 @@ export default function DashboardCliente({
     <div className="font-sans space-y-10">
       {/* BANNER ALERTA: DADOS DE SEGURANÇA / EMERGÊNCIA EM FALTA */}
       {dadosEmFalta.length > 0 && (
-        <div className="bg-amber-50 border-2 border-amber-200 p-6 rounded-3xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
+        <div className="bg-amber-50 border-2 border-amber-200 p-6 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
           <div className="flex items-start gap-4">
             <span className="text-3xl"><ShieldCheck className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
             <div>
@@ -362,7 +379,7 @@ export default function DashboardCliente({
           <span className="inline-block text-[10px] font-black uppercase tracking-widest text-[#0E3A68] bg-blue-50 border border-blue-200 px-3 py-1 rounded-full mb-2">
             {isEn ? "Family Area" : "Espaço da Família"}
           </span>
-          <h1 className="text-3xl md:text-4xl font-black text-slate-900 m-0 tracking-tight">
+          <h1 className="text-2xl md:text-3xl font-bold text-slate-900 m-0 tracking-tight">
             {isEn
               ? `Hello, ${perfilPai?.nome_completo?.split(" ")[0] || "Parent"}!`
               : `Olá, ${
@@ -378,21 +395,49 @@ export default function DashboardCliente({
 
         <Link
           href={`/${lang}/pesquisa`}
-          className="bg-[#0E3A68] hover:bg-[#0b2b4d] text-white font-black uppercase tracking-widest text-xs px-6 py-3.5 rounded-xl no-underline shadow-md transition-all"
+          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-5 py-2.5 rounded-md no-underline shadow-md transition-all"
         >
           + {isEn ? "Explore New Camps" : "Explorar Novos Campos"}
         </Link>
       </div>
 
+      {erroCarregamento && (
+        <div role="alert" className="bg-rose-50 border border-rose-200 text-rose-800 rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm font-medium m-0">{erroCarregamento}</p>
+          <button type="button" onClick={fetchData} className="rounded-md border border-rose-300 bg-white px-4 py-2 text-sm font-semibold cursor-pointer">
+            {isEn ? "Try again" : "Tentar novamente"}
+          </button>
+        </div>
+      )}
+
+      {/* PRÓXIMOS PASSOS */}
+      <section aria-label={isEn ? "Next steps" : "Próximos passos"} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Link href={`/${lang}/cliente/dashboard`} className="rounded-lg bg-white border border-slate-200 p-4 no-underline hover:border-blue-300">
+          <span className="block text-xs font-semibold uppercase tracking-wide text-slate-400">{isEn ? "Bookings" : "Reservas"}</span>
+          <span className="block mt-1 text-xl font-bold text-slate-900">{reservas.length}</span>
+          <span className="block text-sm text-slate-500">{reservas.some((r) => Number(r.valor_em_falta) > 0 || r.status_pagamento === "Sinal Pago") ? (isEn ? "Balance payment pending" : "Pagamento em falta por liquidar") : (isEn ? "Nothing to pay right now" : "Sem pagamentos pendentes")}</span>
+        </Link>
+        <Link href={`/${lang}/cliente/criancas`} className="rounded-lg bg-white border border-slate-200 p-4 no-underline hover:border-emerald-300">
+          <span className="block text-xs font-semibold uppercase tracking-wide text-slate-400">{isEn ? "Children profiles" : "Perfis dos filhos"}</span>
+          <span className="block mt-1 text-xl font-bold text-slate-900">{totalCriancas}</span>
+          <span className="block text-sm text-slate-500">{totalCriancas === 0 ? (isEn ? "Add a profile to book faster" : "Adicione um perfil para reservar mais rápido") : (isEn ? "Reusable at checkout" : "Reutilizáveis na reserva")}</span>
+        </Link>
+        <Link href={`/${lang}/cliente/perfil`} className="rounded-lg bg-white border border-slate-200 p-4 no-underline hover:border-amber-300">
+          <span className="block text-xs font-semibold uppercase tracking-wide text-slate-400">{isEn ? "Family profile" : "Perfil da família"}</span>
+          <span className="block mt-1 text-xl font-bold text-slate-900">{dadosEmFalta.length === 0 ? (isEn ? "Complete" : "Completo") : `${dadosEmFalta.length} ${isEn ? "missing" : "em falta"}`}</span>
+          <span className="block text-sm text-slate-500">{dadosEmFalta.length === 0 ? (isEn ? "Billing and emergency details ready" : "Faturação e emergência prontos") : dadosEmFalta.join(", ")}</span>
+        </Link>
+      </section>
+
       {/* SECÇÃO 1: AS MINHAS RESERVAS */}
       <section>
-        <h2 className="text-lg font-black text-slate-900 uppercase tracking-widest mb-5">
+        <h2 className="text-lg font-bold text-slate-900 mb-5">
            {isEn ? "My Bookings & Enrollments" : "As Minhas Inscrições"} (
           {reservas.length})
         </h2>
 
         {reservas.length === 0 ? (
-          <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center shadow-sm">
+          <div className="bg-white rounded-lg border border-slate-200 p-12 text-center shadow-sm">
             <span className="text-5xl block mb-4"><Tent className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
             <h3 className="text-xl font-black text-slate-900 m-0 mb-2">
               {isEn
@@ -406,7 +451,7 @@ export default function DashboardCliente({
             </p>
             <Link
               href={`/${lang}/pesquisa`}
-              className="inline-block bg-[#e2a41d] hover:bg-[#d4991b] text-slate-900 font-black uppercase tracking-widest text-xs px-8 py-4 rounded-xl no-underline shadow-md"
+              className="inline-block bg-amber-400 hover:bg-amber-500 text-slate-900 font-semibold text-sm px-6 py-3 rounded-md no-underline shadow-md"
             >
               {isEn ? "Find a Camp" : "Procurar Campos de Férias"}
             </Link>
@@ -443,7 +488,7 @@ export default function DashboardCliente({
               return (
                 <div
                   key={res.id}
-                  className={`bg-white rounded-3xl border overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col ${
+                  className={`bg-white rounded-lg border overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col ${
                     valorFaltaCobrar > 0 && !isReembolsado
                       ? "border-amber-300"
                       : "border-slate-200"
@@ -481,7 +526,7 @@ export default function DashboardCliente({
                       {nomeCampo}
                     </h3>
 
-                    <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 mb-4 space-y-1 text-xs">
+                    <div className="bg-slate-50 p-3.5 rounded-lg border border-slate-100 mb-4 space-y-1 text-xs">
                       <p className="m-0 font-bold text-slate-800">
                          {isEn ? "Participant:" : "Participante:"}{" "}
                         <span className="text-[#0E3A68] font-black">
@@ -502,7 +547,7 @@ export default function DashboardCliente({
 
                     {/* ALERTA DE PAGAMENTO PENDENTE (2ª TRANCHE OU EXTRA APROVADO) */}
                     {valorFaltaCobrar > 0 && !isReembolsado && (
-                      <div className="bg-amber-50 border border-amber-200 p-4 rounded-2xl mb-4 flex items-center justify-between gap-3">
+                      <div className="bg-amber-50 border border-amber-200 p-4 rounded-lg mb-4 flex items-center justify-between gap-3">
                         <div>
                           <span className="block text-[10px] font-black uppercase tracking-widest text-amber-800">
                             {res.status_pagamento ===
@@ -537,7 +582,7 @@ export default function DashboardCliente({
 
                     {temPedidoPendente && (
                       <div className="bg-blue-50 border border-blue-200 p-3 rounded-xl mb-4 text-xs font-bold text-blue-900">
-                        ⏳{" "}
+                        {" "}
                         {isEn
                           ? "Change request sent to organizer:"
                           : "Pedido de alteração em análise pelo campo:"}{" "}
@@ -577,14 +622,14 @@ export default function DashboardCliente({
       {/* SECÇÃO 2: LISTAS PARTILHÁVEIS (WISHLISTS) */}
       {wishlists.length > 0 && (
         <section className="pt-6 border-t border-slate-200">
-          <h2 className="text-lg font-black text-slate-900 uppercase tracking-widest mb-4">
+          <h2 className="text-lg font-bold text-slate-900 mb-4">
              {isEn ? "My Shared Wishlists" : "As Minhas Listas de Favoritos"}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {wishlists.map((w) => (
               <div
                 key={w.id}
-                className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-3"
+                className="bg-white p-5 rounded-lg border border-slate-200 shadow-sm flex items-center justify-between gap-3"
               >
                 <div>
                   <h4 className="m-0 text-sm font-black text-slate-900">
@@ -614,7 +659,7 @@ export default function DashboardCliente({
       {/* SECÇÃO 3: SUGESTÕES PARA AS PRÓXIMAS FÉRIAS */}
       {sugestoesAzuis.length > 0 && (
         <section className="pt-6 border-t border-slate-200">
-          <h2 className="text-lg font-black text-slate-900 uppercase tracking-widest mb-5">
+          <h2 className="text-lg font-bold text-slate-900 mb-5">
              {isEn ? "Recommended Programs" : "Sugestões para as Próximas Férias"}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
@@ -624,7 +669,7 @@ export default function DashboardCliente({
                 <Link
                   key={c.id}
                   href={`/${lang}/campo/${c.id}`}
-                  className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-all no-underline text-inherit flex flex-col group"
+                  className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-all no-underline text-inherit flex flex-col group"
                 >
                   <div className="h-40 bg-slate-100 overflow-hidden">
                     <img
@@ -667,7 +712,7 @@ export default function DashboardCliente({
           onClick={fecharReservaModal}
         >
           <div
-            className="bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 md:p-8 shadow-2xl border border-slate-200"
+            className="bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 md:p-8 shadow-2xl border border-slate-200"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4 pb-5 border-b border-slate-100">
@@ -696,7 +741,7 @@ export default function DashboardCliente({
               {/* BROCHURAS / PDF DO CAMPO (SE EXISTIREM) */}
               {Array.isArray(reservaModal.campos?.programas_pdf) &&
                 reservaModal.campos.programas_pdf.length > 0 && (
-                  <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl">
+                  <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-lg">
                     <h4 className="text-xs font-black uppercase tracking-widest text-[#167524] m-0 mb-2">
                       {" "}
                       {isEn
@@ -722,7 +767,7 @@ export default function DashboardCliente({
                 )}
 
               {/* POLÍTICA DE CANCELAMENTO ACORDADA */}
-              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs">
+              <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 text-xs">
                 <strong className="block text-slate-900 uppercase tracking-wider mb-1">
                   {" "}
                   {isEn
@@ -737,7 +782,7 @@ export default function DashboardCliente({
 
               {/* PEDIR ALTERAÇÃO OU ADICIONAR EXTRA */}
               {reservaModal.status_pagamento !== "Reembolsado" && (
-                <div className="bg-blue-50/60 border border-blue-200 p-5 rounded-2xl">
+                <div className="bg-blue-50/60 border border-blue-200 p-5 rounded-lg">
                   <div className="flex items-center justify-between">
                     <div>
                       <h4 className="m-0 text-sm font-black text-[#0E3A68]">
@@ -838,7 +883,7 @@ export default function DashboardCliente({
                         : "Cancelar Inscrição / Solicitar Reembolso"}
                     </button>
                   ) : (
-                    <div className="bg-red-50 border border-red-200 p-4 rounded-2xl">
+                    <div className="bg-red-50 border border-red-200 p-4 rounded-lg">
                       <p className="text-xs font-bold text-red-900 m-0 mb-3">
                         {" "}
                         {isEn
@@ -884,7 +929,7 @@ export default function DashboardCliente({
           onClick={() => setIsPerfilModalOpen(false)}
         >
           <div
-            className="bg-white rounded-3xl w-full max-w-lg p-6 md:p-8 shadow-2xl border border-slate-200"
+            className="bg-white rounded-lg w-full max-w-lg p-6 md:p-8 shadow-2xl border border-slate-200"
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-xl font-black text-slate-900 m-0 mb-4">
@@ -987,7 +1032,7 @@ export default function DashboardCliente({
           onClick={() => setIsShareModalOpen(false)}
         >
           <div
-            className="bg-white rounded-3xl max-w-md w-full p-6 text-center shadow-2xl"
+            className="bg-white rounded-lg max-w-md w-full p-6 text-center shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-lg font-black text-slate-900 m-0 mb-2">

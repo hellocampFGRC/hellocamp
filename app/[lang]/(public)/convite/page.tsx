@@ -72,7 +72,7 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
     // ==========================================
     // PASSO 1: CRIAR UTILIZADOR (Auth)
     // ==========================================
-    console.log("⏳ [PASSO 1] A criar utilizador no Supabase Auth...");
+    console.log(" [PASSO 1] A criar utilizador no Supabase Auth...");
     const { data: authData, error: authError } = await supabase.auth.signUp({
       email: auth.emailAcesso,
       password: auth.passwordAcesso,
@@ -101,7 +101,7 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
     // ==========================================
     // PASSO 2: GUARDAR DADOS NO PERFIL
     // ==========================================
-    console.log("⏳ [PASSO 2] A gravar os dados na tabela 'perfis'...");
+    console.log(" [PASSO 2] A gravar os dados na tabela 'perfis'...");
 
     // O JSON mantém-se para histórico documental do contrato tal como foi assinado
     const payloadJSON = {
@@ -157,7 +157,7 @@ export default function ConviteParceiroPage({ params }: { params: Promise<{ lang
     // ==========================================
     // PASSO 3: DISPARAR EMAILS DE NOTIFICAÇÃO
     // ==========================================
-    console.log("⏳ [PASSO 3] A enviar emails de confirmação através da API...");
+    console.log(" [PASSO 3] A enviar emails de confirmação através da API...");
 
     try {
       const emailRes = await fetch('/api/notificacoes/novo-contrato', {
