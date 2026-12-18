@@ -1,5 +1,7 @@
 "use client";
 
+import { Clock } from "lucide-react";
+
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -1097,7 +1099,7 @@ export function SeletorOpcoes() {
         id="reserva"
       >
         <span className="inline-block bg-amber-500 text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md">
-          ⏳ {ctx.isEn ? "Registrations Opening Soon" : "Inscrições em Breve"}
+           {ctx.isEn ? "Registrations Opening Soon" : "Inscrições em Breve"}
         </span>
         <h2 className="text-xl md:text-2xl font-black text-slate-900 m-0">
           {ctx.isEn
@@ -1140,7 +1142,7 @@ export function SeletorOpcoes() {
     >
       {ctx.isEmBreve && (
         <div className="bg-amber-50 border border-amber-300 rounded-xl p-4 flex items-center gap-3">
-          <span className="text-xl">⏳</span>
+          <Clock className="h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
           <p className="text-xs font-bold text-amber-950 m-0">
             {ctx.isEn
               ? "Preview Mode: Registrations are not open yet. You can explore the program details and save it to your favorites."
@@ -1644,15 +1646,15 @@ export function CaixaResumo() {
       : "Ir para Formulário Oficial ↗";
   if (ctx.isEmBreve)
     textoBotao = ctx.isEn
-      ? "⏳ Registrations Opening Soon"
-      : "⏳ Inscrições em Breve";
+      ? "Registrations Opening Soon"
+      : "Inscrições em Breve";
 
   return (
     <div className="bg-white p-6 md:p-8 rounded-[2rem] shadow-lg border border-slate-200">
       {ctx.isEmBreve && (
         <div className="bg-amber-50 border border-amber-300 rounded-2xl p-3.5 mb-5">
           <span className="block text-[10px] font-black uppercase tracking-widest text-amber-800 mb-0.5">
-            ⏳ {ctx.isEn ? "Coming Soon" : "Pré-Lançamento"}
+             {ctx.isEn ? "Coming Soon" : "Pré-Lançamento"}
           </span>
           <p className="text-xs font-bold text-amber-950 m-0">
             {ctx.isEn
