@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, use } from "react";
+import { optimizeImage, AVATAR_MAX_SIDE } from "@/lib/imageOptimization";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -290,11 +291,12 @@ export default function AdminDashboardPage({
 
     setUploadingLogo(true);
     try {
-      const ext = file.name.split(".").pop();
+      const fileUp = await optimizeImage(file, { maxSide: AVATAR_MAX_SIDE });
+      const ext = fileUp.name.split(".").pop();
       const fileName = `logo_${userId}_${Date.now()}.${ext}`;
       const { error: uploadError } = await supabase.storage
         .from("campos-imagens")
-        .upload(fileName, file, { upsert: true });
+        .upload(fileName, fileUp, { upsert: true, contentType: fileUp.type || undefined });
 
       if (uploadError) throw uploadError;
 
