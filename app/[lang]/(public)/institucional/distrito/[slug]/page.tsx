@@ -140,7 +140,7 @@ export default async function InstitucionalDistritoPage({
       />
 
       <div className="bg-[#0F172A] pt-14 pb-14 px-6 text-center border-b-4 border-[#16A34A]">
-        <span className="inline-block bg-[#F59E0B] text-[#0F172A] text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md mb-3">
+        <span className="inline-block bg-[#F59E0B] text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md mb-3">
           🏛️ {isEn ? "Municipal Directory" : "Diretório Autárquico"}
         </span>
         <h1 className="text-3xl md:text-5xl font-black text-white mb-3">

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import AuthButton from "./AuthButton";
 import LanguageSwitcher from "./LanguageSwitcher";
+import { lerCarrinho, CART_EVENT } from "@/lib/cart";
 
 export interface HeaderProps {
   dict?: any;
@@ -19,6 +20,14 @@ export default function Header({ dict, lang }: HeaderProps) {
   const [menuAberto, setMenuAberto] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [termoPesquisa, setTermoPesquisa] = useState("");
+  const [itensCarrinho, setItensCarrinho] = useState(0);
+
+  useEffect(() => {
+    const atualizar = () => setItensCarrinho(lerCarrinho().length);
+    atualizar();
+    window.addEventListener(CART_EVENT, atualizar);
+    return () => window.removeEventListener(CART_EVENT, atualizar);
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -154,6 +163,19 @@ export default function Header({ dict, lang }: HeaderProps) {
             <div className="hidden sm:block">
               <LanguageSwitcher lang={lang} />
             </div>
+
+            <Link
+              href={`/${lang}/carrinho`}
+              className="relative inline-flex items-center text-[11px] font-black uppercase tracking-wider text-[#0F172A] hover:text-[#2563EB] px-2 py-2 no-underline whitespace-nowrap"
+              aria-label={isEn ? "Cart" : "Carrinho"}
+            >
+              {isEn ? "Cart" : "Carrinho"}
+              {itensCarrinho > 0 && (
+                <span className="ml-1 bg-[#16A34A] text-white text-[10px] font-black rounded-full px-1.5 py-0.5">
+                  {itensCarrinho}
+                </span>
+              )}
+            </Link>
 
             <AuthButton dict={dict} lang={lang} />
 

@@ -260,7 +260,7 @@ export default function InstitucionalClient({
               onClick={() => setApenasGratuitos((prev) => !prev)}
               className={`px-3.5 py-2 rounded-md text-xs font-black cursor-pointer border transition-colors ${
                 apenasGratuitos
-                  ? "bg-[#F59E0B] text-[#0F172A] border-[#F59E0B]"
+                  ? "bg-[#F59E0B] text-white border-[#F59E0B]"
                   : "bg-[#F8FAFC] text-slate-600 border-slate-200 hover:border-[#F59E0B]"
               }`}
             >

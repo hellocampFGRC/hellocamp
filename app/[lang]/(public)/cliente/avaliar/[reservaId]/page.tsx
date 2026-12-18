@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, use } from "react";
-import { supabase } from "@/lib/supabase";
+import { supabase, authHeaders } from "@/lib/supabase";
 import Link from "next/link";
 
 export default function AvaliarExperienciaPage({
@@ -15,9 +15,10 @@ export default function AvaliarExperienciaPage({
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState("");
   const [reserva, setReserva] = useState<any>(null);
-  const [nomePai, setNomePai] = useState("Encarregado de Educação");
+  const [, setNomePai] = useState("Encarregado de Educação");
 
   const [rating, setRating] = useState(0);
+  const [subNotas, setSubNotas] = useState<Record<string, number>>({});
   const [hoverRating, setHoverRating] = useState(0);
   const [comentario, setComentario] = useState("");
   const [submetendo, setSubmetendo] = useState(false);
@@ -80,36 +81,20 @@ export default function AvaliarExperienciaPage({
     setSubmetendo(true);
 
     try {
-      const { error } = await supabase.from("reviews").insert([
-        {
-          campo_id: reserva.campo_id,
-          reserva_id: reserva.id,
-          nome_pai: nomePai,
-          rating: rating,
+      // Review verificada: validação server-side (reserva confirmada,
+      // terminada, do próprio utilizador, uma por reserva).
+      const res = await fetch("/api/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(await authHeaders()) },
+        body: JSON.stringify({
+          reservaId: reserva.id,
+          rating,
           comentario: comentario.trim(),
-        },
-      ]);
-      if (error) throw error;
-
-      // Recalcula e atualiza automaticamente o rating_score e total_reviews do campo!
-      const { data: todasReviews } = await supabase
-        .from("reviews")
-        .select("rating")
-        .eq("campo_id", reserva.campo_id);
-
-      if (todasReviews && todasReviews.length > 0) {
-        const total = todasReviews.length;
-        const soma = todasReviews.reduce(
-          (acc, curr) => acc + (Number(curr.rating) || 0),
-          0
-        );
-        const media = Number((soma / total).toFixed(2));
-
-        await supabase
-          .from("campos")
-          .update({ rating_score: media, total_reviews: total })
-          .eq("id", reserva.campo_id);
-      }
+          subNotas,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || (isEn ? "Could not publish the review." : "Não foi possível publicar a avaliação."));
 
       setSucesso(true);
     } catch (err: any) {
@@ -181,6 +166,9 @@ export default function AvaliarExperienciaPage({
               {reserva.criancas?.nome}
             </span>
           </p>
+          <p className="text-[11px] font-bold text-emerald-600 mt-2">
+            ✓ {isEn ? "Verified booking review" : "Avaliação de reserva verificada"}
+          </p>
         </div>
 
         <form onSubmit={submeterAvaliacao} className="flex flex-col gap-8">
@@ -206,6 +194,38 @@ export default function AvaliarExperienciaPage({
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="flex flex-col gap-3 bg-slate-50 p-6 rounded-2xl border border-slate-100">
+            <span className="text-xs font-black text-slate-400 uppercase tracking-widest text-center">
+              {isEn ? "In detail (optional)" : "Em detalhe (opcional)"}
+            </span>
+            {[
+              ["seguranca", isEn ? "Safety & organisation" : "Segurança e organização"],
+              ["monitores", isEn ? "Staff / monitors" : "Monitores e equipa"],
+              ["atividades", isEn ? "Activities" : "Atividades"],
+              ["comunicacao", isEn ? "Communication with parents" : "Comunicação com os pais"],
+            ].map(([chave, rotulo]) => (
+              <div key={chave} className="flex items-center justify-between gap-4">
+                <span className="text-sm font-bold text-slate-600">{rotulo}</span>
+                <div className="flex gap-1" role="radiogroup" aria-label={rotulo}>
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      role="radio"
+                      aria-checked={subNotas[chave] === star}
+                      aria-label={`${rotulo}: ${star}`}
+                      onClick={() => setSubNotas((prev) => ({ ...prev, [chave]: star }))}
+                      className="text-2xl bg-transparent border-0 cursor-pointer leading-none p-0.5"
+                      style={{ color: star <= (subNotas[chave] || 0) ? "#e2a41d" : "#e2e8f0" }}
+                    >
+                      ★
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
 
           <div className="flex flex-col gap-2">

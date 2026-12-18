@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { SENDERS } from '@/lib/email';
 import { requireUser } from '@/lib/apiAuth';
 import { createClient } from '@supabase/supabase-js';
 import { Resend } from 'resend';
@@ -66,7 +67,7 @@ export async function POST(req: Request) {
 
     if (organizador?.email) {
       const htmlContent = `
-        <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 25px; border: 1px solid #e2e8f0; border-radius: 8px; color: #0f172a; line-height: 1.6;">
+        <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: auto; padding: 25px; border: 1px solid #e2e8f0; border-radius: 8px; color: #0f172a; line-height: 1.6;">
           <h2 style="color: #0f172a; margin-top: 0;">${isEn ? 'New Change Request (HelloCamp)' : 'Novo Pedido de Alteração (HelloCamp)'}</h2>
           <p>${isEn
             ? `The parent/guardian for booking <strong>#${reservaId.split('-')[0]}</strong> sent a change or extra request for the program <strong>${campoNome}</strong>:`
@@ -87,7 +88,7 @@ export async function POST(req: Request) {
       `;
 
       await resend.emails.send({
-        from: 'HelloCamp Notificações <info@hellocamp.pt>',
+        from: SENDERS.geral,
         to: organizador.email,
         subject: assunto,
         html: htmlContent

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { SENDERS } from '@/lib/email';
 import { Resend } from 'resend';
 import { createClient } from '@supabase/supabase-js';
 
@@ -100,13 +101,13 @@ export async function POST(req: Request) {
 
     // 4. DISPARAR O EMAIL VIA RESEND
     await resend.emails.send({
-      from: 'HelloCamp Inbox <info@hellocamp.pt>',
+      from: SENDERS.geral,
       to: emailOrganizador,
       cc: 'info@hellocamp.pt',
       replyTo: emailPai,
       subject: subject || 'Nova Dúvida de Cliente - HelloCamp',
       html: `
-        <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 25px; border: 1px solid #e2e8f0; border-radius: 10px; color: #0f172a;">
+        <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 25px; border: 1px solid #e2e8f0; border-radius: 10px; color: #0f172a;">
           <h2 style="color: #167524; margin-top: 0;">Nova Mensagem Recebida</h2>
           <p>Olá <strong>${nomeOrganizador}</strong>,</p>
           <p>Tem uma nova dúvida de um potencial cliente pendente no seu painel HelloCamp.</p>

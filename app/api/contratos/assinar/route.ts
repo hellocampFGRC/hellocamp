@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { SENDERS } from '@/lib/email';
 import { createClient } from "@supabase/supabase-js";
 import { requireUser } from "@/lib/apiAuth";
 
@@ -290,7 +291,7 @@ export async function POST(req: Request) {
 
       // A) E-mail de alerta para a equipa HelloCamp
       const htmlAdmin = `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 640px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; overflow: hidden; color: #0F172A;">
+        <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 640px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; overflow: hidden; color: #0F172A;">
           <div style="background: #0F172A; padding: 22px 26px; border-bottom: 4px solid #16A34A;">
             <span style="display: inline-block; background: #16A34A; color: #FFFFFF; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; padding: 4px 10px; border-radius: 4px; margin-bottom: 8px;">
               ✅ Contrato Assinado & Campos Ativados
@@ -346,7 +347,7 @@ export async function POST(req: Request) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          from: "HelloCamp Contratos <parceiros@hellocamp.pt>",
+          from: SENDERS.parceiros,
           to: ["info@hellocamp.pt"],
           subject: `✅ [Contrato Assinado] ${nomeEmpresaFinal} (${taxaFinal}% • ${camposOrg?.length || 0} programas)`,
           html: htmlAdmin,
@@ -362,7 +363,7 @@ export async function POST(req: Request) {
       if (destinatariosParceiro.length > 0) {
         const htmlParceiro = isPt
           ? `
-            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 640px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; overflow: hidden; color: #0F172A;">
+            <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 640px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; overflow: hidden; color: #0F172A;">
               <div style="background: #0F172A; padding: 24px 28px; border-bottom: 4px solid #F59E0B;">
                 <span style="display: inline-block; background: #16A34A; color: #FFFFFF; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; padding: 4px 10px; border-radius: 4px; margin-bottom: 8px;">
                   Parceria Ativada com Sucesso
@@ -406,7 +407,7 @@ export async function POST(req: Request) {
             </div>
           `
           : `
-            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 640px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; overflow: hidden; color: #0F172A;">
+            <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 640px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; overflow: hidden; color: #0F172A;">
               <div style="background: #0F172A; padding: 24px 28px; border-bottom: 4px solid #F59E0B;">
                 <span style="display: inline-block; background: #16A34A; color: #FFFFFF; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; padding: 4px 10px; border-radius: 4px; margin-bottom: 8px;">
                   Partnership Successfully Activated
@@ -457,7 +458,7 @@ export async function POST(req: Request) {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            from: "HelloCamp Parceiros <parceiros@hellocamp.pt>",
+            from: SENDERS.parceiros,
             to: destinatariosParceiro,
             subject: isPt
               ? `✅ Contrato Assinado & Conta Ativada — ${nomeEmpresaFinal} | HelloCamp`

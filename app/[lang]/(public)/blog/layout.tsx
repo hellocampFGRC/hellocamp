@@ -16,6 +16,9 @@ export async function generateMetadata({
     description: isEn
       ? "Articles and guides about holiday camps: choosing, preparing and booking for parents, and promoting and managing programs for organizers."
       : "Artigos e guias sobre campos de férias: como escolher, preparar e reservar, e como divulgar e gerir programas para organizadores.",
+    keywords: isEn
+      ? ["holiday camps guide", "summer camps portugal", "choosing a camp for children", "camp preparation parents"]
+      : ["campos de férias guia pais", "como escolher campo de férias", "preparar criança campo de férias", "colónias de férias portugal"],
   });
 }
 

@@ -17,13 +17,26 @@ export default function RecuperarPassword({ params }: { params: Promise<{ lang: 
     setLoading(true);
     setMensagem(null);
 
-    // O Supabase envia o email e redireciona o utilizador para a página de atualizar password
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/${lang}/atualizar-password`,
-    });
+    // Email de recuperação na marca HelloCamp, via API (Resend).
+    // Resposta sempre genérica, sem revelar se o email existe.
+    let error: Error | null = null;
+    try {
+      const res = await fetch('/api/auth/acesso', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'password_reset', email, lang }),
+      });
+      if (!res.ok) throw new Error('reset failed');
+    } catch {
+      // Fallback: fluxo nativo do Supabase Auth.
+      const { error: fallbackError } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/${lang}/atualizar-password`,
+      });
+      error = fallbackError;
+    }
 
     if (error) {
-      setMensagem({ tipo: 'erro', texto: error.message });
+      setMensagem({ tipo: 'erro', texto: isEn ? 'Something went wrong. Please try again.' : 'Algo correu mal. Tente novamente.' });
     } else {
       setMensagem({ 
         tipo: 'sucesso', 

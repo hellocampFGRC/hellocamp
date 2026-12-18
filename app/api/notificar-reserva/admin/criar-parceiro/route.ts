@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { SENDERS } from '@/lib/email';
 import { requireSuperadmin } from '@/lib/apiAuth';
 import { createClient } from "@supabase/supabase-js";
 
@@ -199,7 +200,7 @@ export async function POST(req: Request) {
         : "Rever Contrato & Definir Password";
 
       const htmlFormatado = `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 640px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 6px; overflow: hidden; color: #0F172A;">
+        <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 640px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 6px; overflow: hidden; color: #0F172A;">
           <div style="background: #0F172A; padding: 24px 28px; color: #FFFFFF;">
             <span style="display: inline-block; background: #F59E0B; color: #FFFFFF; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; padding: 4px 10px; border-radius: 4px; margin-bottom: 8px;">
               ${isAutarquia ? "HelloCamp Autarquias" : "Portal de Parceiros HelloCamp"}
@@ -234,7 +235,7 @@ export async function POST(req: Request) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          from: "HelloCamp Parceiros <parceiros@hellocamp.pt>",
+          from: SENDERS.parceiros,
           to: [email],
           cc: ["info@hellocamp.pt"],
           subject: assunto,

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { SENDERS } from '@/lib/email';
 import { requireSuperadmin } from '@/lib/apiAuth';
 import { Resend } from 'resend';
 
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
 
     const safeLang = lang === 'en' ? 'en' : 'pt';
     const isEn = safeLang === 'en';
-    const remetenteOficial = 'HelloCamp Parceiros <info@hellocamp.pt>';
+    const remetenteOficial = SENDERS.parceiros;
 
     // ==========================================
     // FLUXO 1: CONTRATO REJEITADO
@@ -33,7 +34,7 @@ export async function POST(req: Request) {
           ? `[HelloCamp] Contract Review Required: ${nomeCampo}`
           : `[HelloCamp] Revisão do Contrato: ${nomeCampo}`,
         html: `
-          <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6; border: 1px solid #e2e8f0; border-radius: 8px; padding: 25px;">
+          <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6; border: 1px solid #e2e8f0; border-radius: 8px; padding: 25px;">
             <h2 style="color: #b91c1c; margin-top: 0;">${isEn ? 'Hello!' : 'Olá!'}</h2>
             <p>${isEn
               ? `We reviewed the submitted contract for your program <strong>${nomeCampo}</strong>, but found some discrepancies in the provided details.`
@@ -69,9 +70,9 @@ export async function POST(req: Request) {
           ? `[HelloCamp] Contract Approved - Your camp is now live! 🎉`
           : `[HelloCamp] Contrato Aprovado - O seu campo está online! 🎉`,
         html: `
-          <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
+          <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
             <div style="background-color: #0f172a; padding: 25px; border-radius: 8px 8px 0 0; text-align: center;">
-              <h1 style="color: white; margin: 0; font-size: 22px; font-family: Arial, sans-serif;">
+              <h1 style="color: white; margin: 0; font-size: 22px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
                 ${isEn ? 'Congratulations, your contract is approved!' : 'Parabéns, o contrato foi validado!'}
               </h1>
             </div>

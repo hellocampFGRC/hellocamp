@@ -84,7 +84,7 @@ export default function BlogIndexPage({
         .order("created_at", { ascending: false });
 
       const bdPosts = data || [];
-      const temParceirosNaBD = bdPosts.some((p) => p.audiencia === "parceiros");
+      const temParceirosNaBD = bdPosts.some((p) => (p.audiencia || p.destinatario) === "parceiros");
 
       if (!temParceirosNaBD) {
         setPosts([...bdPosts, ...ARTIGOS_B2B_GARANTIDOS]);
@@ -98,8 +98,8 @@ export default function BlogIndexPage({
 
   const postsDaAudiencia = posts.filter((p) =>
     audiencia === "parceiros"
-      ? p.audiencia === "parceiros"
-      : p.audiencia !== "parceiros"
+      ? (p.audiencia || p.destinatario) === "parceiros"
+      : (p.audiencia || p.destinatario) !== "parceiros"
   );
 
   const categorias = [

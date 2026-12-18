@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { SENDERS } from '@/lib/email';
 import { requireUser } from '@/lib/apiAuth';
 import Stripe from 'stripe';
 import { Resend } from 'resend';
@@ -180,11 +181,11 @@ export async function POST(req: Request) {
 
     if (emailPai) {
       await resend.emails.send({
-        from: 'HelloCamp Finanças <info@hellocamp.pt>',
+        from: SENDERS.reservas,
         to: emailPai,
         subject: `Confirmação de Cancelamento - ${campoNome}`,
         html: `
-          <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 30px 20px; color: #0f172a;">
+          <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 30px 20px; color: #0f172a;">
             <h1 style="font-size: 24px; font-weight: 900; text-align: center; margin-bottom: 30px; color: #0f172a;">HelloCamp</h1>
             <div style="background-color: #fef2f2; border: 1px solid #fca5a5; border-radius: 12px; padding: 25px; text-align: center;">
               <h2 style="font-size: 18px; font-weight: 700; margin-top: 0; color: #991b1b;">Inscrição Cancelada com Sucesso</h2>
@@ -206,11 +207,11 @@ export async function POST(req: Request) {
     }
 
     await resend.emails.send({
-      from: 'HelloCamp Parceiros <info@hellocamp.pt>',
+      from: SENDERS.parceiros,
       to: emailCampo,
       subject: `Atualização de Ocupação: Cancelamento - ${campoNome}`,
       html: `
-        <div style="font-family: Arial, sans-serif; padding: 20px; color: #0f172a; max-width: 600px; margin: 0 auto;">
+        <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; padding: 20px; color: #0f172a; max-width: 600px; margin: 0 auto;">
           <h2 style="color: #b91c1c; border-bottom: 2px solid #b91c1c; padding-bottom: 10px; font-size: 20px;">Vaga Libertada - Cancelamento</h2>
           <p>Caro parceiro da entidade <strong>${nomeOrganizador}</strong>,</p>
           <p>Informamos que uma vaga para o seu programa foi cancelada por iniciativa do cliente.</p>
@@ -225,11 +226,11 @@ export async function POST(req: Request) {
     });
 
     await resend.emails.send({
-      from: 'HelloCamp Control <info@hellocamp.pt>',
+      from: SENDERS.geral,
       to: 'info@hellocamp.pt',
       subject: `[Cancelamento Auto] ${valorStr}€ Devolvidos - ${campoNome}`,
       html: `
-        <div style="font-family: monospace; font-size: 13px; color: #1e293b; padding: 30px; background-color: #fdfdfd; border: 1px solid #cbd5e1; border-radius: 8px; max-width: 650px; margin: 0 auto;">
+        <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 13px; color: #1e293b; padding: 30px; background-color: #fdfdfd; border: 1px solid #cbd5e1; border-radius: 8px; max-width: 650px; margin: 0 auto;">
           <h2 style="color: #0f172a; margin-top: 0;">🚨 RELATÓRIO DE CANCELAMENTO</h2>
           <p><strong>ID da Reserva:</strong> ${reservaId}</p>
           <p><strong>Programa:</strong> ${campoNome}</p>
