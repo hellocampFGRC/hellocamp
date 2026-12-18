@@ -2,14 +2,19 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { requireUser } from "@/lib/apiAuth";
 import { PLANO_DESTAQUE, precoDestaqueMensal } from "@/lib/campoFlexivel";
+import {
+  construirCheckoutDestaque,
+  MAX_CAMPOS_DESTAQUE,
+} from "@/lib/stripeDestaque";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Plano Destaque: subscrição mensal Stripe (mensalidade opcional além da
- * comissão). Só parceiro autenticado, só campos próprios — validação no
+ * Plano Destaque: subscrição mensal no Stripe da HelloCamp (conta
+ * plataforma — sem Connect/transfer_data: a mensalidade é receita
+ * HelloCamp). Só parceiro autenticado, só campos próprios — validação no
  * servidor, preço da configuração central (lib/campoFlexivel).
- * A ativação acontece no webhook (checkout.session.completed).
+ * A ativação/renovação acontece no webhook.
  */
 export async function POST(req: Request) {
   const auth = await requireUser(req);
@@ -38,7 +43,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Pedido inválido." }, { status: 400 });
   }
   const campoIds = Array.isArray(body.campoIds)
-    ? body.campoIds.filter((x): x is string => typeof x === "string").slice(0, 20)
+    ? [...new Set(body.campoIds.filter((x): x is string => typeof x === "string"))]
+        .slice(0, MAX_CAMPOS_DESTAQUE)
     : [];
   if (!campoIds.length) {
     return NextResponse.json(
@@ -65,40 +71,31 @@ export async function POST(req: Request) {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.hellocamp.pt";
   const stripe = new Stripe(stripeKey);
 
-  const session = await stripe.checkout.sessions.create({
-    mode: "subscription",
-    customer_email: user.email || undefined,
-    line_items: [
-      {
-        price_data: {
-          currency: PLANO_DESTAQUE.moeda,
-          recurring: { interval: "month" },
-          product_data: {
-            name:
-              lang === "en"
-                ? "HelloCamp Featured Plan"
-                : "Plano Destaque HelloCamp",
-            description:
-              lang === "en"
-                ? `Top of search for ${campoIds.length} camp(s) + Instagram marketing. Cancel anytime.`
-                : `Topo das pesquisas para ${campoIds.length} campo(s) + marketing no Instagram. Cancele quando quiser.`,
-          },
-          unit_amount: Math.round(preco * 100),
-        },
-        quantity: 1,
-      },
-    ],
-    success_url: `${siteUrl}/${lang}/admin/destaque?estado=sucesso`,
-    cancel_url: `${siteUrl}/${lang}/admin/destaque?estado=cancelado`,
-    metadata: {
-      tipo: "plano_destaque",
-      parceiro_id: user.id,
-      campo_ids: JSON.stringify(campoIds),
-    },
-    subscription_data: {
-      metadata: { tipo: "plano_destaque", parceiro_id: user.id },
-    },
-  });
+  // Reutilizar o customer Stripe do parceiro se já existir (coluna da
+  // migration do Destaque; sem ela, degrada para customer_email).
+  let customerId: string | null = null;
+  const { data: perfil } = await admin
+    .from("perfis")
+    .select("plano_destaque_stripe_customer")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (perfil?.plano_destaque_stripe_customer) {
+    customerId = perfil.plano_destaque_stripe_customer;
+  }
+
+  const session = await stripe.checkout.sessions.create(
+    construirCheckoutDestaque({
+      parceiroId: user.id,
+      campoIds,
+      lang,
+      siteUrl,
+      precoMensal: preco,
+      moeda: PLANO_DESTAQUE.moeda,
+      customerId,
+      email: user.email,
+      logoUrl: process.env.STRIPE_CHECKOUT_LOGO_URL || null,
+    })
+  );
 
   return NextResponse.json({ url: session.url, precoMensal: preco });
 }
