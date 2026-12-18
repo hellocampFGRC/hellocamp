@@ -193,7 +193,7 @@ export default function Footer({ dict, lang }: FooterProps) {
               <li className="pt-2">
                 <Link
                   href={`/${lang}/parceiro`}
-                  className="inline-flex items-center justify-center bg-[#F59E0B] hover:bg-[#d97706] text-[#0F172A] px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-wider transition-all shadow-sm no-underline"
+                  className="inline-flex items-center justify-center bg-[#F59E0B] hover:bg-[#d97706] text-white px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-wider transition-all shadow-sm no-underline"
                 >
                   {dict?.footer?.info_parceiro || (isEn ? "Become a Partner →" : "Seja Nosso Parceiro →")}
                 </Link>

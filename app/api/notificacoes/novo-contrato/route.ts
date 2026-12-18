@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { SENDERS } from '@/lib/email';
 import { Resend } from 'resend';
 
 export const dynamic = 'force-dynamic';
@@ -15,7 +16,7 @@ export async function POST(req: Request) {
     // 1. E-MAIL PARA A EQUIPA HELLOCAMP (Admin)
     // ==========================================
     const adminHtml = `
-      <div style="font-family: sans-serif; color: #333; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
+      <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #333; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
         <h2 style="color: #0f172a;">Novo Contrato Assinado!</h2>
         <p>Um novo parceiro acabou de assinar o contrato B2B e criou conta na plataforma.</p>
         
@@ -44,7 +45,7 @@ export async function POST(req: Request) {
     const parceiroSubject = isEn ? 'Welcome to HelloCamp! ⛺️ Contract Received' : 'Bem-vindo à HelloCamp! ⛺️ Contrato Recebido';
 
     const parceiroHtml = `
-      <div style="font-family: sans-serif; color: #333; max-width: 600px; margin: auto; padding: 25px; border: 1px solid #e2e8f0; border-radius: 8px;">
+      <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #333; max-width: 600px; margin: auto; padding: 25px; border: 1px solid #e2e8f0; border-radius: 8px;">
         <div style="font-size: 24px; font-weight: 900; letter-spacing: -1px; margin-bottom: 20px; text-align: center;">
           <span style="color: #0f172a;">Hello</span><span style="color: #EBA914;">Camp</span>
         </div>
@@ -75,7 +76,7 @@ export async function POST(req: Request) {
       </div>
     `;
 
-    const remetenteOficial = 'HelloCamp Sistema <info@hellocamp.pt>';
+    const remetenteOficial = SENDERS.geral;
 
     await Promise.all([
       resend.emails.send({

@@ -11,8 +11,8 @@ const supabaseAdmin = createClient(
 
 const BREVO_API_KEY = process.env.BREVO_API_KEY;
 const BREVO_ENDPOINT = 'https://api.brevo.com/v3/smtp/email';
-const SENDER_EMAIL = 'info@hellocamp.pt';
-const SENDER_NAME = 'Rodrigo | HelloCamp';
+const SENDER_EMAIL = 'parceiros@hellocamp.pt';
+const SENDER_NAME = 'HelloCamp Parceiros';
 const BASE_URL = 'https://www.hellocamp.pt';
 const CALENDLY_URL = 'https://calendly.com/hellocamp-info/new-meeting';
 
@@ -400,7 +400,7 @@ const TEMPLATES: Record<string, Template[]> = {
 
 function getTemplateHTML(mensagem: string, assinatura: string, footerText: string) {
   return `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.6; color: #1E293B; max-width: 620px;">
+    <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.6; color: #1E293B; max-width: 620px;">
       ${mensagem}
       ${assinatura}
       <div style="margin-top: 36px; padding-top: 14px; border-top: 1px solid #F1F5F9;">

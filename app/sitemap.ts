@@ -46,25 +46,34 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const { supabase } = await import("@/lib/supabase");
+    // Timeout curto: sem DB acessível (CI/build), degrada para estáticas
+    // em vez de bloquear a geração do sitemap.
+    const comTimeout = <T,>(p: PromiseLike<T>) =>
+      Promise.race([
+        Promise.resolve(p),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error("sitemap timeout")), 8000)
+        ),
+      ]);
     const resultados = await Promise.allSettled([
-      supabase
+      comTimeout(supabase
         .from("campos")
         .select(
           'id, slug, slug_en, nome, nome_en, created_at, categoria, "Distrito", local, pais'
         )
-        .eq("ativo", true),
-      supabase
+        .eq("ativo", true)),
+      comTimeout(supabase
         .from("perfis")
         .select("id, created_at")
-        .eq("role", "organizador"),
-      supabase
+        .eq("role", "organizador")),
+      comTimeout(supabase
         .from("institucional_iniciativas")
         .select("id, slug, distrito, concelho, created_at")
-        .eq("is_active", true),
-      supabase
+        .eq("is_active", true)),
+      comTimeout(supabase
         .from("blog_posts")
         .select("slug, created_at")
-        .eq("publicado", true),
+        .eq("publicado", true)),
     ]);
 
     const dados = resultados.map((r) =>

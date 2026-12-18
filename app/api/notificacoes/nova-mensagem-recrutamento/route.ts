@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { SENDERS } from '@/lib/email';
 import { requireUser } from '@/lib/apiAuth';
 import { Resend } from 'resend';
 
@@ -69,7 +70,7 @@ export async function POST(request: Request) {
         <meta charset="utf-8">
         <title>${assunto}</title>
       </head>
-      <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 20px;">
+      <body style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 20px;">
         <div style="max-width: 600px; margin: 20px auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
           <div style="background-color: #0f172a; padding: 24px; text-align: center;">
             <h1 style="margin: 0; color: #ffffff; font-size: 24px; font-weight: 900; letter-spacing: -0.5px;">Hello<span style="color: #fbbf24;">Camp</span></h1>
@@ -104,7 +105,7 @@ export async function POST(request: Request) {
 
     // 4. Disparo via Resend
     const { error } = await resend.emails.send({
-      from: 'HelloCamp Recrutamento <info@hellocamp.pt>',
+      from: SENDERS.geral,
       to: destinatarioEmail,
       subject: assunto,
       html: emailHTML

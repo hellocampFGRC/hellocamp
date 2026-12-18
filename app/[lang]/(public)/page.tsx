@@ -60,6 +60,10 @@ export async function generateMetadata({
           "campos de férias lisboa porto algarve cascais",
           "campos de férias no estrangeiro",
           "campos de férias gratuitos autarquias",
+          "atividades para crianças nas férias",
+          "campos de férias natureza e aventura",
+          "campos de férias surf desporto línguas",
+          "férias escolares atividades crianças",
         ],
     ogImageAlt: isEn
       ? "HelloCamp — Holiday Camps in Portugal and Abroad"
@@ -521,7 +525,7 @@ export default async function HomePage({
                   className="group w-full md:w-64 bg-[#F59E0B] hover:bg-amber-500 rounded-md flex items-center justify-center gap-3 py-4 md:py-5 shadow-xl shadow-amber-500/30 transition-all hover:-translate-y-1 cursor-pointer border-0"
                 >
                   <svg
-                    className="w-5 h-5 text-[#0F172A]"
+                    className="w-5 h-5 text-white"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -532,7 +536,7 @@ export default async function HomePage({
                     <circle cx="11" cy="11" r="8"></circle>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                   </svg>
-                  <span className="text-[#0F172A] text-xs font-black uppercase tracking-widest">
+                  <span className="text-white text-xs font-black uppercase tracking-widest">
                     {isEn ? "Search Camps" : "Pesquisar Campos"}
                   </span>
                 </button>
@@ -818,6 +822,37 @@ export default async function HomePage({
           </div>
         </section>
       )}
+
+      {/* TEXTO DE APOIO SEO + LINKS INTERNOS */}
+      <section className="bg-white py-14 md:py-16 border-t border-slate-200/80">
+        <div className="max-w-4xl mx-auto px-4 md:px-6 text-slate-600 font-medium leading-relaxed">
+          <h2 className="text-2xl md:text-3xl font-black text-[#0F172A] tracking-tight mb-4">
+            {isEn
+              ? "Holiday camps and activities for children, all in one place"
+              : "Campos de férias e atividades para crianças, num só lugar"}
+          </h2>
+          <p>
+            {isEn ? (
+              <>
+                Compare <Link href={`/${lang}/verao`} className="text-[#2563EB] font-bold">summer camps</Link>,{" "}
+                <Link href={`/${lang}/natal`} className="text-[#2563EB] font-bold">Christmas holiday programmes</Link> and{" "}
+                <Link href={`/${lang}/pascoa`} className="text-[#2563EB] font-bold">Easter camps</Link> — nature and adventure,
+                surf and sport, languages and technology — in Portugal and abroad, with prices, ages and dates upfront.
+                Read our <Link href={`/${lang}/blog`} className="text-[#2563EB] font-bold">guides for parents</Link> before booking.
+              </>
+            ) : (
+              <>
+                Compare <Link href={`/${lang}/verao`} className="text-[#2563EB] font-bold">campos de férias de verão</Link>,{" "}
+                <Link href={`/${lang}/natal`} className="text-[#2563EB] font-bold">programas de Natal</Link> e{" "}
+                <Link href={`/${lang}/pascoa`} className="text-[#2563EB] font-bold">campos da Páscoa</Link> — natureza e aventura,
+                surf e desporto, línguas e tecnologia — em Portugal e no estrangeiro, com preços, idades e datas claros.
+                Antes de reservar, leia os nossos <Link href={`/${lang}/blog`} className="text-[#2563EB] font-bold">guias para pais</Link> e o{" "}
+                <Link href={`/${lang}/guia-pais`} className="text-[#2563EB] font-bold">guia de pais</Link>.
+              </>
+            )}
+          </p>
+        </div>
+      </section>
 
       {/* BLOCO DE SEO PROGRAMÁTICO */}
       <section className="bg-white py-14 md:py-16 border-t border-slate-200/80">

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { SENDERS } from '@/lib/email';
 import { Resend } from 'resend';
 
 export const dynamic = 'force-dynamic';
@@ -21,13 +22,13 @@ export async function POST(req: Request) {
     }
 
     const { data, error } = await resend.emails.send({
-      from: 'HelloCamp <info@hellocamp.pt>',
+      from: SENDERS.geral,
       to: emailCampo,
       cc: 'info@hellocamp.pt',
       replyTo: emailCliente,
       subject: `Nova Pergunta de um Pai - ${nomeCampo}`,
       html: `
-        <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 25px; border: 1px solid #e2e8f0; border-radius: 10px; color: #0f172a;">
+        <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 25px; border: 1px solid #e2e8f0; border-radius: 10px; color: #0f172a;">
           <h2 style="color: #167524; margin-top: 0;">Tem uma nova mensagem via HelloCamp!</h2>
           <p style="color: #475569;"><strong>Programa:</strong> ${nomeCampo}</p>
           <p style="color: #475569;"><strong>De:</strong> ${nome || 'Encarregado de Educação'} (${emailCliente})</p>

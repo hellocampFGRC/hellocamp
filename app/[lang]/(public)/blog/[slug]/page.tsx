@@ -42,6 +42,9 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
       descriptionFallback: isEn
         ? "Guides and articles about holiday camps for parents and organizers on the HelloCamp blog."
         : "Guias e artigos sobre campos de férias para pais e organizadores no blog da HelloCamp.",
+      keywords: isEn
+        ? ["holiday camps", "summer camps portugal", "guide for parents"]
+        : ["campos de férias", "colónias de férias", "guia para pais"],
       ogType: "article",
       ogImage: post.imagem_url || FALLBACK_COVER,
       publishedTime: post.created_at || undefined,
@@ -183,6 +186,21 @@ export default async function BlogPostPage({ params }: { params: Promise<{ lang:
         </div>
       </div>
 
+      {/* LINKS INTERNOS */}
+      <nav className="max-w-4xl mx-auto px-4 md:px-6 mt-10 flex flex-wrap gap-2.5" aria-label={isEn ? "Related pages" : "Páginas relacionadas"}>
+        {[
+          [`/${lang}/verao`, isEn ? "Summer camps" : "Campos de verão"],
+          [`/${lang}/natal`, isEn ? "Christmas programmes" : "Programas de Natal"],
+          [`/${lang}/pascoa`, isEn ? "Easter camps" : "Campos da Páscoa"],
+          [`/${lang}/pesquisa`, isEn ? "Search all camps" : "Pesquisar todos os campos"],
+          [`/${lang}/blog`, isEn ? "More guides for parents" : "Mais guias para pais"],
+        ].map(([href, label]) => (
+          <Link key={href} href={href} className="bg-[#F8FAFC] border border-slate-200 hover:border-[#2563EB] text-slate-700 hover:text-[#2563EB] text-xs font-bold px-4 py-2.5 rounded-md no-underline transition-colors">
+            {label}
+          </Link>
+        ))}
+      </nav>
+
       {/* BOTTOM CROSS-SELLING */}
       <div className="max-w-4xl mx-auto px-4 md:px-6 mt-10 pt-16 border-t border-slate-200">
         <div className="bg-[#0E3A68] rounded-[2.5rem] p-10 md:p-14 text-center shadow-2xl relative overflow-hidden">
@@ -201,7 +219,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ lang:
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link 
                 href={`/${lang}/pesquisa${categoria ? `?categoria=${encodeURIComponent(categoria)}` : ''}`} 
-                className="bg-[#e2a41d] hover:bg-[#d4991b] text-slate-900 font-black px-10 py-5 rounded-2xl transition-all shadow-xl shadow-[#e2a41d]/20 uppercase tracking-widest text-sm"
+                className="bg-[#e2a41d] hover:bg-[#d4991b] text-white font-black px-10 py-5 rounded-2xl transition-all shadow-xl shadow-[#e2a41d]/20 uppercase tracking-widest text-sm"
               >
                 {isEn ? 'Search Camps Now' : 'Pesquisar Campos Agora'}
               </Link>

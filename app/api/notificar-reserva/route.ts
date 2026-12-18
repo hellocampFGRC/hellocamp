@@ -57,7 +57,7 @@ export async function POST(req: Request) {
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
       </head>
-      <body style="margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: #f8fafc;">
+      <body style="margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc;">
         <table width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; padding: 40px 20px;">
           <tr>
             <td align="center">
@@ -151,7 +151,7 @@ export async function POST(req: Request) {
         'accept': 'application/json'
       },
       body: JSON.stringify({
-        sender: { name: 'Equipa HelloCamp', email: emailHelloCamp },
+        sender: { name: 'HelloCamp Reservas', email: emailHelloCamp },
         to: [{ email: parceiroEmail }],
         cc: [{ email: emailHelloCamp, name: 'Auditoria HelloCamp' }],
         replyTo: { email: lead.email, name: lead.nome },

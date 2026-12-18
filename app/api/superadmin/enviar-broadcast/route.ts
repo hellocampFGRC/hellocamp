@@ -91,7 +91,7 @@ export async function POST(req: Request) {
           <!DOCTYPE html>
           <html>
           <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
-          <body style="margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: #f8fafc;">
+          <body style="margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc;">
             <table width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; padding: 40px 20px;">
               <tr>
                 <td align="center">
@@ -114,7 +114,7 @@ export async function POST(req: Request) {
                                 <table border="0" cellspacing="0" cellpadding="0">
                                   <tr>
                                     <td align="center" bgcolor="#0f172a" style="border-radius: 6px;">
-                                      <a href="${linkBotao}" target="_blank" style="display: inline-block; padding: 16px 32px; font-family: Arial, sans-serif; font-size: 16px; color: #ffffff; text-decoration: none; font-weight: bold; border-radius: 6px;">
+                                      <a href="${linkBotao}" target="_blank" style="display: inline-block; padding: 16px 32px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; color: #ffffff; text-decoration: none; font-weight: bold; border-radius: 6px;">
                                         ${textoBotao}
                                       </a>
                                     </td>
@@ -134,7 +134,7 @@ export async function POST(req: Request) {
                         <table border="0" cellspacing="0" cellpadding="0">
                           <tr>
                             <td align="center" bgcolor="#f1f5f9" style="border-radius: 4px; border: 1px solid #e2e8f0;">
-                              <a href="https://www.hellocamp.pt/pt/unsubscribe?email=${encodeURIComponent(dest.email)}" target="_blank" style="display: inline-block; padding: 8px 16px; font-family: Arial, sans-serif; font-size: 11px; color: #64748b; text-decoration: none; font-weight: bold; border-radius: 4px;">
+                              <a href="https://www.hellocamp.pt/pt/unsubscribe?email=${encodeURIComponent(dest.email)}" target="_blank" style="display: inline-block; padding: 8px 16px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11px; color: #64748b; text-decoration: none; font-weight: bold; border-radius: 4px;">
                                 Cancelar Subscrição / Unsubscribe
                               </a>
                             </td>
@@ -158,7 +158,7 @@ export async function POST(req: Request) {
             'accept': 'application/json'
           },
           body: JSON.stringify({
-            sender: { name: 'Equipa HelloCamp', email: 'info@hellocamp.pt' },
+            sender: { name: 'HelloCamp', email: 'info@hellocamp.pt' },
             to: [{ email: dest.email, name: dest.nome }],
             subject: assunto,
             htmlContent: htmlContent,

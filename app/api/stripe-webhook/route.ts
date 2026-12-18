@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { SENDERS } from '@/lib/email';
 import Stripe from 'stripe';
 import { Resend } from 'resend';
 import { createClient } from '@supabase/supabase-js';
@@ -317,11 +318,11 @@ export async function POST(req: Request) {
         // A. E-MAIL PARA O PAI
         if (emailPai) {
           await resend.emails.send({
-            from: 'HelloCamp Reservas <info@hellocamp.pt>',
+            from: SENDERS.reservas,
             to: emailPai,
             subject: tituloEmailPai,
             html: `
-              <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 30px 20px; color: #0f172a; border: 1px solid #e2e8f0; border-radius: 12px;">
+              <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 30px 20px; color: #0f172a; border: 1px solid #e2e8f0; border-radius: 12px;">
                 <h1 style="font-size: 24px; font-weight: 900; text-align: center; margin-bottom: 30px; color: #0f172a;">
                   Hello<span style="color: #EBA914;">Camp</span>
                 </h1>
@@ -360,11 +361,11 @@ export async function POST(req: Request) {
         // B. E-MAIL PARA O PARCEIRO
         if (isPagamentoFinal) {
           await resend.emails.send({
-            from: 'HelloCamp Parceiros <info@hellocamp.pt>',
+            from: SENDERS.parceiros,
             to: emailCampo,
             subject: `Liquidação Recebida - ${campoNome}`,
             html: `
-              <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 25px; color: #0f172a; border: 1px solid #e2e8f0; border-radius: 10px;">
+              <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 25px; color: #0f172a; border: 1px solid #e2e8f0; border-radius: 10px;">
                 <h2 style="margin-top: 0; color: #167524;">Pagamento Final Recebido</h2>
                 <p>O encarregado de educação <strong>${nomePai}</strong> liquidou a segunda parcela de <strong>${valorCobradoAgora.toFixed(
                   2
@@ -379,11 +380,11 @@ export async function POST(req: Request) {
           });
         } else {
           await resend.emails.send({
-            from: 'HelloCamp Parceiros <info@hellocamp.pt>',
+            from: SENDERS.parceiros,
             to: emailCampo,
             subject: `Nova Inscrição Processada - ${campoNome}`,
             html: `
-              <div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 650px; margin: 0 auto; padding: 30px 20px; color: #0f172a; border: 1px solid #e2e8f0; border-radius: 12px;">
+              <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 650px; margin: 0 auto; padding: 30px 20px; color: #0f172a; border: 1px solid #e2e8f0; border-radius: 12px;">
                 <h2 style="font-size: 22px; font-weight: 700; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-top: 0;">Nova Inscrição Processada</h2>
                 <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; margin: 25px 0;">
                   <table width="100%" style="font-size: 14px; color: #334155; border-collapse: collapse;">
@@ -412,11 +413,11 @@ export async function POST(req: Request) {
         } | ${campoNome}`;
 
         await resend.emails.send({
-          from: 'HelloCamp Control <info@hellocamp.pt>',
+          from: SENDERS.geral,
           to: 'info@hellocamp.pt',
           subject: assuntoAdmin,
           html: `
-            <div style="font-family: monospace; font-size: 14px; padding: 20px; border: 1px solid #cbd5e1; border-radius: 8px; max-width: 600px; margin: 0 auto;">
+            <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14px; padding: 20px; border: 1px solid #cbd5e1; border-radius: 8px; max-width: 600px; margin: 0 auto;">
               <h2 style="margin-top: 0;">Transação HelloCamp</h2>
               <p><strong>Campo:</strong> ${campoNome}</p>
               <p><strong>Cliente:</strong> ${nomePai} (${emailPai})</p>

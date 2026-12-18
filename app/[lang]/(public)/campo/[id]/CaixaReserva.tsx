@@ -3,6 +3,8 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { adicionarAoCarrinho } from "@/lib/cart";
+import PreReservaForm from "../../components/PreReservaForm";
 
 interface Variante {
   nome: string;
@@ -846,35 +848,7 @@ export function ReservaProvider({
     isEn,
   ]);
 
-  const handleReservar = () => {
-    if (disabledReserva || isEmBreve) return;
-
-    const janelaAtual = calcularJanelaLisboa(horaLimiteVespera);
-    setJanelaTempo(janelaAtual);
-
-    const algumDiaExpirou = diasSelecionados.some(
-      (d) => d < janelaAtual.dataMinimaReservavelISO
-    );
-    if (algumDiaExpirou) {
-      setDiasSelecionados((prev) =>
-        prev.filter((d) => d >= janelaAtual.dataMinimaReservavelISO)
-      );
-      return;
-    }
-
-    if (isExternalLinkMode) {
-      if (!externalLinkUrl) {
-        alert(
-          isEn
-            ? "External link not configured."
-            : "O organizador ainda não configurou o link externo."
-        );
-        return;
-      }
-      setShowLeadModal(true);
-      return;
-    }
-
+  const buildCheckoutParams = () => {
     const params = new URLSearchParams();
     params.set("quantidade_criancas", quantidade.toString());
     params.set(
@@ -886,7 +860,7 @@ export function ReservaProvider({
         data_inicio:
           diasSelecionados[0] ||
           calendario.data_inicio ||
-          janelaAtual.dataMinimaReservavelISO,
+          calcularJanelaLisboa(horaLimiteVespera).dataMinimaReservavelISO,
         preco: precoBase,
         tipo: pacoteSelecionado?.tipo,
         quantidade: totalUnidadesTempo,
@@ -920,74 +894,86 @@ export function ReservaProvider({
       params.set("opcoes_participantes", JSON.stringify(opcoesParticipantes));
     }
 
+    return params;
+  };
+
+  const [carrinhoAdicionado, setCarrinhoAdicionado] = useState(false);
+  const adicionarCarrinho = () => {
+    if (disabledReserva || isEmBreve || isExternalLinkMode) return;
+    adicionarAoCarrinho({
+      campoId: campo.id,
+      nome: isEn && campo.nome_en ? campo.nome_en : campo.nome,
+      imagem: campo.imagem || null,
+      precoTotal,
+      checkoutParams: buildCheckoutParams().toString(),
+    });
+    setCarrinhoAdicionado(true);
+  };
+
+  const handleReservar = () => {
+    if (disabledReserva || isEmBreve) return;
+
+    const janelaAtual = calcularJanelaLisboa(horaLimiteVespera);
+    setJanelaTempo(janelaAtual);
+
+    const algumDiaExpirou = diasSelecionados.some(
+      (d) => d < janelaAtual.dataMinimaReservavelISO
+    );
+    if (algumDiaExpirou) {
+      setDiasSelecionados((prev) =>
+        prev.filter((d) => d >= janelaAtual.dataMinimaReservavelISO)
+      );
+      return;
+    }
+
+    if (isExternalLinkMode) {
+      if (!externalLinkUrl) {
+        alert(
+          isEn
+            ? "External link not configured."
+            : "O organizador ainda não configurou o link externo."
+        );
+        return;
+      }
+      setShowLeadModal(true);
+      return;
+    }
+
+    const params = buildCheckoutParams();
     router.push(`/${lang}/checkout/${campo.id}?${params.toString()}`);
   };
 
   const submitExternalLead = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (
-      isEmBreve ||
-      !leadForm.nome ||
-      !leadForm.email ||
-      !leadForm.telefone ||
-      !externalLinkUrl
-    )
-      return;
-
+    if (isEmBreve || !leadForm.nome || !leadForm.email || !externalLinkUrl) return;
     setSubmittingLead(true);
     let newWindow: Window | null = null;
     try {
       newWindow = window.open("about:blank", "_blank");
     } catch {}
-
-    const datasStr =
-      resumoDatasSelecionadas.length > 0
-        ? resumoDatasSelecionadas.join(", ")
-        : null;
-
     try {
-      // 1. Grava diretamente em public.reservas para sincronização com o Portal Parceiro (Link Externo & Leads) e SuperAdmin
-      await supabase.from("reservas").insert([
-        {
-          campo_id: campo.id,
-          organizador_id: campo.organizador_id,
-          nome_pai: leadForm.nome.trim(),
-          email_pai: leadForm.email.trim().toLowerCase(),
-          telefone_pai: leadForm.telefone.trim(),
-          nome_crianca:
-            leadForm.nomeCrianca.trim() ||
-            (isEn ? "Participant (External Link)" : "Participante (Link Externo)"),
-          idade_crianca: leadForm.idadeCrianca
-            ? Number(leadForm.idadeCrianca)
-            : null,
-          datas_escolhidas: datasStr,
-          turno_escolhido: nomeProgramaCompleto,
-          preco_total: precoTotal,
-          origem: "link_externo",
-          metodo_pagamento: "Link Externo",
-          status: "Lead Externa",
-          status_lead_externo: "pendente_confirmacao",
-        },
-      ]);
-
-      // 2. Retrocompatibilidade com leads_externas (silencioso se a tabela não existir)
-      supabase
-        .from("leads_externas")
-        .insert([
-          {
-            campo_id: campo.id,
-            organizador_id: campo.organizador_id,
-            nome_cliente: leadForm.nome.trim(),
-            email_cliente: leadForm.email.trim().toLowerCase(),
-            telefone_cliente: leadForm.telefone.trim(),
-            turno_interesse: `${nomeProgramaCompleto}${
-              datasStr ? ` | Datas: ${datasStr}` : ""
-            }`,
-            preco_estimado: precoTotal,
-          },
-        ])
-        .then(() => {});
-
+      // Registo + validação forte server-side; só depois sai para fora.
+      const res = await fetch("/api/leads-externas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          campoId: campo.id,
+          nome: leadForm.nome,
+          email: leadForm.email,
+          telefone: leadForm.telefone,
+          turno: nomeProgramaCompleto,
+          datas: resumoDatasSelecionadas.join(", "),
+          dataFim: diasSelecionados[diasSelecionados.length - 1] || calendario.data_fim || undefined,
+          precoTotal,
+          lang,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (newWindow) newWindow.close();
+        alert(data.error || (isEn ? "Please check your details." : "Verifique os seus dados."));
+        return;
+      }
       fetch("/api/notificar-reserva", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -998,14 +984,13 @@ export function ReservaProvider({
           lang,
         }),
       }).catch(() => {});
-
-      if (newWindow) newWindow.location.href = externalLinkUrl;
-      else window.location.href = externalLinkUrl;
+      const destino = data.url || externalLinkUrl;
+      if (newWindow) newWindow.location.href = destino;
+      else window.location.href = destino;
       setShowLeadModal(false);
     } catch {
       if (newWindow) newWindow.close();
-      window.location.href = externalLinkUrl;
-      setShowLeadModal(false);
+      alert(isEn ? "Something went wrong. Please try again." : "Algo correu mal. Tente novamente.");
     } finally {
       setSubmittingLead(false);
     }
@@ -1057,6 +1042,9 @@ export function ReservaProvider({
         isEsgotado,
         disabledReserva,
         handleReservar,
+        adicionarCarrinho,
+        carrinhoAdicionado,
+        lang,
         isEmailMode,
         isExternalLinkMode,
         externalLinkUrl,
@@ -1121,6 +1109,7 @@ export function SeletorOpcoes() {
             ? "The organizer is currently finalizing the official schedule and fees for this program. Save this camp to your favorites or send a message below to be notified as soon as registrations open."
             : "A entidade organizadora está a ultimar os turnos e valores oficiais para esta edição. Guarde este campo nos seus favoritos ou envie uma mensagem no formulário abaixo para ser avisado assim que abrirem as inscrições."}
         </p>
+        <PreReservaForm campoId={ctx.campo.id} lang={ctx.lang} />
       </div>
     );
   }
@@ -1159,6 +1148,7 @@ export function SeletorOpcoes() {
           </p>
         </div>
       )}
+      {ctx.isEmBreve && <PreReservaForm campoId={ctx.campo.id} lang={ctx.lang} />}
 
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-5">
         <h2 className="text-2xl font-black text-slate-900 m-0 tracking-tight">
@@ -1875,7 +1865,7 @@ export function CaixaResumo() {
         type="button"
         disabled={ctx.disabledReserva}
         onClick={ctx.handleReservar}
-        className="w-full py-4 px-6 rounded-2xl font-black uppercase tracking-widest text-xs bg-[#e2a41d] hover:bg-[#d4991b] disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed text-slate-900 shadow-md cursor-pointer transition-all"
+        className="w-full py-4 px-6 rounded-2xl font-black uppercase tracking-widest text-xs bg-[#e2a41d] hover:bg-[#d4991b] disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed text-white shadow-md cursor-pointer transition-all"
       >
         {ctx.isEmBreve
           ? textoBotao
@@ -1889,6 +1879,23 @@ export function CaixaResumo() {
             : "Selecione as Datas no Calendário"
           : textoBotao}
       </button>
+
+      {!ctx.isEmBreve && !ctx.isExternalLinkMode && (
+        <button
+          type="button"
+          disabled={ctx.disabledReserva}
+          onClick={ctx.adicionarCarrinho}
+          className="w-full py-3.5 px-6 rounded-2xl font-black uppercase tracking-widest text-xs bg-white border-2 border-[#2563EB] text-[#2563EB] hover:bg-blue-50 disabled:opacity-40 cursor-pointer transition-all mt-3"
+        >
+          {ctx.carrinhoAdicionado
+            ? ctx.isEn
+              ? "✓ Added to cart"
+              : "✓ Adicionado ao carrinho"
+            : ctx.isEn
+              ? "Add to cart"
+              : "Adicionar ao carrinho"}
+        </button>
+      )}
 
       {/* MODAL PARA CAMPOS DE LINK EXTERNO */}
       {ctx.showLeadModal && !ctx.isEmBreve && (

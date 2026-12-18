@@ -1148,6 +1148,11 @@ export default async function DetalhesDoCampo({
                           <div>
                             <p className="font-black text-sm text-slate-900 m-0">
                               {rev.nome_pai || "Encarregado de Educação"}
+                              {rev.verificada && (
+                                <span className="ml-2 text-[10px] font-black text-emerald-600 uppercase tracking-widest">
+                                  ✓ {isEn ? "Verified booking" : "Reserva verificada"}
+                                </span>
+                              )}
                             </p>
                             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest m-0">
                               {new Date(rev.created_at).toLocaleDateString(

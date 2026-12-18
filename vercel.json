@@ -1,0 +1,16 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/pedidos-avaliacao",
+      "schedule": "0 10 * * *"
+    },
+    {
+      "path": "/api/cron/recuperacao-carrinho",
+      "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/cron/seguimento-leads",
+      "schedule": "30 10 * * *"
+    }
+  ]
+}

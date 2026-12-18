@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { SENDERS } from '@/lib/email';
 import { requireRole, secretMatches } from '@/lib/apiAuth';
 import { createClient } from "@supabase/supabase-js";
 
@@ -90,7 +91,7 @@ async function processarEnvioRelatorio(
     .join("");
 
   const html = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 720px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; overflow: hidden; color: #0F172A;">
+    <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 720px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; overflow: hidden; color: #0F172A;">
       <div style="background: #0F172A; padding: 24px 28px; border-bottom: 4px solid #F59E0B;">
         <span style="display: inline-block; background: #2563EB; color: #FFFFFF; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; padding: 4px 10px; border-radius: 4px; margin-bottom: 8px;">
           Reconciliação Mensal • Link Externo (${mesISO})
@@ -150,7 +151,7 @@ async function processarEnvioRelatorio(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      from: "HelloCamp Parceiros <parceiros@hellocamp.pt>",
+      from: SENDERS.parceiros,
       to: destinatarios,
       subject: `📋 [Reconciliação Mensal ${mesISO}] ${empresa} — ${leads.length} Encaminhados HelloCamp`,
       html,

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { SENDERS, wrapEmail } from '@/lib/email';
 import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { requireSuperadmin } from "@/lib/apiAuth";
@@ -105,47 +106,18 @@ export async function POST(req: Request) {
       if (resendApiKey) {
         const resend = new Resend(resendApiKey);
         await resend.emails.send({
-          from: "HelloCamp Acesso <info@hellocamp.pt>",
+          from: SENDERS.geral,
           to: cleanEmail,
           subject:
             lang === "en"
               ? "✨ Your Instant Login Link - HelloCamp"
               : "✨ O Seu Link de Acesso Direto - HelloCamp",
-          html: `
-            <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; overflow: hidden;">
-              <div style="background: #0F172A; padding: 24px; text-align: center; border-bottom: 4px solid #F59E0B;">
-                <span style="font-size: 26px; font-weight: 900; color: #ffffff;">Hello</span><span style="font-size: 26px; font-weight: 900; color: #F59E0B;">Camp</span>
-              </div>
-              <div style="padding: 32px 24px; color: #0F172A; line-height: 1.6;">
-                <h2 style="margin: 0 0 12px 0; font-size: 20px; font-weight: 900;">
-                  ${
-                    lang === "en"
-                      ? "Instant Access to Your Account"
-                      : "Acesso Direto à Sua Conta HelloCamp"
-                  }
-                </h2>
-                <p style="font-size: 14px; color: #475569; margin: 0 0 24px 0;">
-                  ${
-                    lang === "en"
-                      ? "Click the button below to sign in immediately without typing a password:"
-                      : "Clique no botão abaixo para entrar imediatamente na sua conta sem precisar de palavra-passe:"
-                  }
-                </p>
-                <div style="text-align: center; margin: 28px 0;">
-                  <a href="${magicUrl}" style="display: inline-block; background: #2563EB; color: #ffffff; font-weight: 900; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; padding: 16px 32px; border-radius: 6px; text-decoration: none;">
-                    ${
-                      lang === "en"
-                        ? "Sign In Now →"
-                        : "Entrar na Minha Conta Agora →"
-                    }
-                  </a>
-                </div>
-                <p style="font-size: 11px; color: #94a3b8; margin-top: 24px; word-break: break-all;">
-                  Link direto: ${magicUrl}
-                </p>
-              </div>
-            </div>
-          `,
+          html: wrapEmail({
+            lang: lang === "en" ? "en" : "pt",
+            title: lang === "en" ? "Instant access to your account" : "Acesso direto à sua conta HelloCamp",
+            bodyHtml: `<p>${lang === "en" ? "Click the button below to sign in immediately without typing a password." : "Clique no botão abaixo para entrar imediatamente na sua conta sem precisar de palavra-passe."}</p><p style="font-size:11px;color:#94a3b8;word-break:break-all;">${lang === "en" ? "Direct link" : "Link direto"}: ${magicUrl}</p>`,
+            cta: { href: magicUrl, label: lang === "en" ? "Sign in now" : "Entrar na minha conta" },
+          }),
         });
       }
 
@@ -153,6 +125,37 @@ export async function POST(req: Request) {
         success: true,
         sentViaResend: Boolean(resendApiKey),
       });
+    }
+
+    // =========================================================================
+    // AÇÃO 1B: RESET DE PASSWORD NA MARCA (link recovery via Resend)
+    // Resposta sempre genérica: não revela se o email existe.
+    // =========================================================================
+    if (action === "password_reset") {
+      const origin = req.headers.get("origin") || "https://www.hellocamp.pt";
+      if (authUser && resendApiKey) {
+        const { data: linkData } = await supabaseAdmin.auth.admin.generateLink({
+          type: "recovery",
+          email: cleanEmail,
+          options: { redirectTo: `${origin}/${lang}/atualizar-password` },
+        });
+        const resetUrl = linkData?.properties?.action_link;
+        if (resetUrl) {
+          const resend = new Resend(resendApiKey);
+          await resend.emails.send({
+            from: SENDERS.geral,
+            to: cleanEmail,
+            subject: lang === "en" ? "Reset your HelloCamp password" : "Recuperar a palavra-passe HelloCamp",
+            html: wrapEmail({
+              lang: lang === "en" ? "en" : "pt",
+              title: lang === "en" ? "Reset your password" : "Recuperar palavra-passe",
+              bodyHtml: `<p>${lang === "en" ? "We received a request to reset your HelloCamp password. Click below to choose a new one. If you did not ask for this, you can ignore this email." : "Recebemos um pedido para recuperar a sua palavra-passe HelloCamp. Clique abaixo para definir uma nova. Se não foi você, ignore este e-mail."}</p>`,
+              cta: { href: resetUrl, label: lang === "en" ? "Choose new password" : "Definir nova palavra-passe" },
+            }),
+          });
+        }
+      }
+      return NextResponse.json({ success: true });
     }
 
     // =========================================================================
