@@ -4,35 +4,53 @@ import React, { useEffect, useState, use } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
+import {
+  Compass,
+  Info,
+  LogOut,
+  MapPin,
+  MessageSquare,
+  Tent,
+  UserRound,
+} from "lucide-react";
+
+type MonitorResumo = {
+  nome_completo?: string | null;
+  fotografia_url?: string | null;
+  distrito_residencia?: string | null;
+  titulo_profissional?: string | null;
+  disponivel?: boolean | null;
+};
 
 function NavLink({
   href,
   active,
-  icon,
+  icon: Icon,
   text,
   badge,
 }: {
   href: string;
   active: boolean;
-  icon: string;
+  icon: React.ComponentType<{ className?: string }>;
   text: string;
   badge?: number;
 }) {
   return (
     <Link
       href={href}
-      className={`flex items-center justify-between px-4 py-3.5 rounded-xl font-black text-xs uppercase tracking-widest no-underline transition-all whitespace-nowrap ${
+      aria-current={active ? "page" : undefined}
+      className={`flex shrink-0 items-center gap-2.5 rounded-xl px-4 py-2.5 text-sm font-semibold no-underline transition-colors md:w-full md:justify-between ${
         active
-          ? "bg-[#2563eb] text-white shadow-md"
-          : "text-slate-600 hover:bg-slate-100"
+          ? "bg-blue-600 text-white"
+          : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
       }`}
     >
-      <span className="flex items-center gap-3">
-        <span className="text-base">{icon}</span>
+      <span className="flex items-center gap-2.5">
+        <Icon className="h-4.5 w-4.5 shrink-0" />
         <span>{text}</span>
       </span>
       {badge !== undefined && badge > 0 && (
-        <span className="bg-[#e2a41d] text-slate-900 text-[10px] font-black px-2 py-0.5 rounded-full ml-2">
+        <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-slate-900">
           {badge}
         </span>
       )}
@@ -51,110 +69,185 @@ export default function PortalMonitorLayout({
   const router = useRouter();
   const pathname = usePathname();
   const isEn = lang === "en";
+  const t = (pt: string, en: string) => (isEn ? en : pt);
 
   const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState<any>(null);
+  const [erro, setErro] = useState("");
+  const [email, setEmail] = useState("");
+  const [monitor, setMonitor] = useState<MonitorResumo | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
+    let cancelado = false;
     const verifyMonitor = async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
+      try {
+        const {
+          data: { session },
+          error,
+        } = await supabase.auth.getSession();
+        if (error) throw error;
+        if (!session) {
+          router.push(`/${lang}/monitores/login`);
+          return;
+        }
+        if (cancelado) return;
+        setEmail(session.user.email || "");
 
-      if (!session) {
-        router.push(`/${lang}/monitores/login`);
-        return;
+        // select * para degradar sem as colunas novas da migration
+        const [{ data: monData }, { count }] = await Promise.all([
+          supabase.from("monitores").select("*").eq("id", session.user.id).maybeSingle(),
+          supabase
+            .from("mensagens_recrutamento")
+            .select("*", { count: "exact", head: true })
+            .eq("monitor_id", session.user.id)
+            .eq("remetente", "parceiro")
+            .eq("lida", false),
+        ]);
+        if (cancelado) return;
+        setMonitor((monData as MonitorResumo) || null);
+        setUnreadCount(count || 0);
+      } catch {
+        if (!cancelado) {
+          setErro(
+            t(
+              "Não foi possível confirmar a tua sessão. Verifica a ligação e tenta novamente.",
+              "We could not confirm your session. Check your connection and try again."
+            )
+          );
+        }
+      } finally {
+        if (!cancelado) setLoading(false);
       }
-
-      setUser(session.user);
-
-      const { count } = await supabase
-        .from("mensagens_recrutamento")
-        .select("*", { count: "exact", head: true })
-        .eq("monitor_id", session.user.id)
-        .eq("remetente", "parceiro")
-        .eq("lida", false);
-
-      setUnreadCount(count || 0);
-      setLoading(false);
     };
-
     verifyMonitor();
+    return () => {
+      cancelado = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router, lang, pathname]);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
-    router.push(`/${lang}`);
+    router.push(`/${lang}/monitores`);
   };
 
   if (loading) {
     return (
-      <div className="flex-1 bg-slate-50 flex items-center justify-center min-h-screen">
-        <div className="w-10 h-10 border-4 border-blue-200 border-t-[#2563eb] rounded-full animate-spin"></div>
+      <div className="flex min-h-[60vh] flex-1 items-center justify-center bg-slate-50">
+        <div
+          className="h-10 w-10 animate-spin rounded-full border-4 border-blue-100 border-t-blue-600"
+          role="status"
+          aria-label={t("A carregar", "Loading")}
+        />
       </div>
     );
   }
 
+  if (erro) {
+    return (
+      <div className="flex min-h-[60vh] flex-1 items-center justify-center bg-slate-50 px-4">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+          <Info className="mx-auto h-8 w-8 text-amber-500" aria-hidden="true" />
+          <p className="mt-3 text-sm text-slate-700">{erro}</p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mt-5 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+          >
+            {t("Tentar novamente", "Try again")}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const nome = monitor?.nome_completo || t("Monitor HelloCamp", "HelloCamp monitor");
+
   return (
-    <div className="flex flex-1 flex-col md:flex-row w-full bg-slate-50 font-sans min-h-screen">
-      <aside className="w-full md:w-[280px] bg-white border-b md:border-b-0 md:border-r border-slate-200 flex flex-col flex-shrink-0 z-20 shadow-sm md:shadow-none">
-        <div className="p-6 md:p-8 border-b border-slate-100 hidden md:block">
-          <h2 className="text-xl font-black m-0 text-slate-900 tracking-tight">
-            Portal do <span className="text-[#2563eb]">Monitor</span>
-          </h2>
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1.5 mb-0">
-            Bolsa de Talentos
-          </p>
+    <div className="flex min-h-screen w-full flex-1 flex-col bg-slate-50 font-sans md:flex-row">
+      <aside className="z-20 w-full shrink-0 border-b border-slate-200 bg-white md:sticky md:top-0 md:flex md:h-screen md:w-72 md:flex-col md:border-b-0 md:border-r">
+        {/* Cartão de identidade (estilo LinkedIn) */}
+        <div className="hidden md:block">
+          <div className="h-16 bg-gradient-to-r from-blue-600 to-green-600" />
+          <div className="px-6 pb-5">
+            <div className="-mt-8 flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-blue-100 text-xl font-bold text-blue-700">
+              {monitor?.fotografia_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={monitor.fotografia_url} alt={nome} className="h-full w-full object-cover" />
+              ) : (
+                nome.charAt(0).toUpperCase()
+              )}
+            </div>
+            <p className="mt-2 truncate text-base font-bold text-slate-900">{nome}</p>
+            {monitor?.titulo_profissional && (
+              <p className="truncate text-sm text-slate-600">{monitor.titulo_profissional}</p>
+            )}
+            {monitor?.distrito_residencia && (
+              <p className="mt-0.5 flex items-center gap-1 text-sm text-slate-500">
+                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                {monitor.distrito_residencia}
+              </p>
+            )}
+            {monitor?.disponivel && (
+              <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700">
+                <span className="h-2 w-2 rounded-full bg-green-500" />
+                {t("Disponível para propostas", "Open to offers")}
+              </span>
+            )}
+          </div>
         </div>
 
-        <nav className="flex md:flex-col overflow-x-auto md:overflow-visible gap-2 p-3 md:p-6 no-scrollbar items-center md:items-stretch">
+        <nav
+          aria-label={t("Portal do monitor", "Monitor portal")}
+          className="flex items-center gap-2 overflow-x-auto p-3 md:flex-col md:items-stretch md:overflow-visible md:border-t md:border-slate-100 md:p-4"
+        >
+          <span className="flex shrink-0 items-center gap-2 px-2 text-sm font-bold text-slate-900 md:hidden">
+            <Tent className="h-5 w-5 text-blue-600" aria-hidden="true" />
+            {t("Portal do Monitor", "Monitor Portal")}
+          </span>
           <NavLink
             href={`/${lang}/monitores/portal/perfil`}
             active={pathname.includes("/perfil")}
-            icon=""
-            text={isEn ? "My Profile" : "O Meu Perfil"}
+            icon={UserRound}
+            text={t("O meu perfil", "My profile")}
           />
           <NavLink
             href={`/${lang}/monitores/portal/mensagens`}
             active={pathname.includes("/mensagens")}
-            icon=""
-            text={isEn ? "Job Offers" : "Propostas"}
+            icon={MessageSquare}
+            text={t("Propostas", "Offers")}
             badge={unreadCount}
           />
           <NavLink
             href={`/${lang}/pesquisa`}
             active={false}
-            icon=""
-            text={isEn ? "Explore Camps" : "Explorar Campos"}
+            icon={Compass}
+            text={t("Explorar campos", "Explore camps")}
           />
-
           <button
             type="button"
             onClick={handleLogout}
-            className="md:hidden flex-shrink-0 px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest text-red-500 bg-red-50 border border-red-100 ml-2 cursor-pointer"
+            className="ml-auto flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-red-50 hover:text-red-600 md:hidden"
           >
-            {isEn ? "Logout" : "Sair"}
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            {t("Sair", "Sign out")}
           </button>
         </nav>
 
-        <div className="p-6 border-t border-slate-100 hidden md:block mt-auto bg-slate-50/50">
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4 truncate">
-            {user?.email}
-          </p>
+        <div className="mt-auto hidden border-t border-slate-100 p-4 md:block">
+          {email && <p className="mb-3 truncate px-2 text-xs text-slate-500">{email}</p>}
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full p-3.5 bg-white border border-slate-200 text-slate-700 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors shadow-sm cursor-pointer"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
           >
-            {isEn ? "Logout" : "Terminar Sessão"}
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            {t("Terminar sessão", "Sign out")}
           </button>
         </div>
       </aside>
 
-      <main className="flex-1 p-4 md:p-8 w-full box-border overflow-y-auto">
-        {children}
-      </main>
+      <main className="w-full min-w-0 flex-1">{children}</main>
     </div>
   );
 }
