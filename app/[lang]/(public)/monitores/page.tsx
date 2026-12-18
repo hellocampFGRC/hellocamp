@@ -1,7 +1,23 @@
 import Link from "next/link";
 import { Metadata } from "next";
 import { buildMetadata } from "@/lib/seo";
-import { GraduationCap } from "lucide-react";
+import {
+  ArrowRight,
+  Award,
+  Briefcase,
+  Building,
+  CalendarDays,
+  Check,
+  ClipboardList,
+  Globe,
+  GraduationCap,
+  Languages,
+  MapPin,
+  MessageSquare,
+  ShieldCheck,
+  Tent,
+  Users,
+} from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +35,7 @@ export async function generateMetadata({
       ? "National Monitor Pool: Camp Jobs"
       : "Bolsa Nacional de Monitores",
     description: isEn
-      ? "Create your free monitor profile (ages 16-35), set your availability and receive job offers from verified camps, clubs and municipalities."
+      ? "Create your free monitor profile (ages 16-35), set your availability and receive job offers from camps, clubs and municipalities."
       : "Cria o teu perfil gratuito de monitor (16-35 anos), define a tua disponibilidade e recebe propostas de campos, clubes e autarquias.",
     keywords: [
       "bolsa de monitores campos de férias",
@@ -39,6 +55,7 @@ export default async function MonitoresLandingPage({
 }) {
   const { lang } = await params;
   const isEn = lang === "en";
+  const t = (pt: string, en: string) => (isEn ? en : pt);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -47,266 +64,291 @@ export default async function MonitoresLandingPage({
       ? "HelloCamp National Staff Pool"
       : "Bolsa Nacional de Monitores HelloCamp",
     description: isEn
-      ? "Free talent network connecting youth (16-35) with verified holiday camps, sports clubs, and municipalities in Portugal."
-      : "Rede gratuita que liga jovens monitores e coordenadores (16-35 anos) a campos de férias verificados, clubes e autarquias em Portugal.",
+      ? "Free talent network connecting youth (16-35) with holiday camps, sports clubs, and municipalities in Portugal."
+      : "Rede gratuita que liga jovens monitores e coordenadores (16-35 anos) a campos de férias, clubes e autarquias em Portugal.",
     url: `https://www.hellocamp.pt/${lang}/monitores`,
   };
 
+  const passos = [
+    {
+      icon: ClipboardList,
+      titulo: t("Cria o teu perfil", "Build your profile"),
+      texto: t(
+        "Título profissional, experiência, certificações (IPDJ, primeiros socorros, nadador salvador), línguas, foto e CV. Se tiveres 16 ou 17 anos, geras a minuta de autorização parental em PDF na própria página.",
+        "Professional headline, experience, certifications (IPDJ, first aid, lifeguard), languages, photo and CV. If you are 16 or 17, you can generate the parental authorisation PDF right on the page."
+      ),
+    },
+    {
+      icon: CalendarDays,
+      titulo: t("Define onde e quando trabalhas", "Set where and when you work"),
+      texto: t(
+        "Países e regiões, raio de deslocação, épocas e dias exatos no calendário, idades e modalidades que preferes — e o valor que esperas por dia.",
+        "Countries and regions, travel radius, seasons and exact days on the calendar, preferred age groups and camp types — plus your expected day rate."
+      ),
+    },
+    {
+      icon: MessageSquare,
+      titulo: t("Recebe propostas e responde", "Get offers and reply"),
+      texto: t(
+        "Os organizadores pesquisam a bolsa por região, disponibilidade e certificações e falam contigo diretamente nas mensagens do portal.",
+        "Organisers search the pool by region, availability and certifications and message you directly in the portal."
+      ),
+    },
+  ];
+
+  const funcoes = [
+    {
+      icon: Tent,
+      titulo: t("Monitores de campo", "Camp monitors"),
+      texto: t(
+        "Acompanhamento de grupos, jogos, dinâmicas de equipa, atividades na natureza e dormidas.",
+        "Group supervision, games, team dynamics, outdoor activities and overnight stays."
+      ),
+    },
+    {
+      icon: Award,
+      titulo: t("Instrutores desportivos", "Sports instructors"),
+      texto: t(
+        "Surf, desportos náuticos, futebol, escalada, arvorismo, dança e artes marciais.",
+        "Surf, watersports, football, climbing, treetop courses, dance and martial arts."
+      ),
+    },
+    {
+      icon: Users,
+      titulo: t("Coordenadores", "Coordinators"),
+      texto: t(
+        "Chefes de equipa e coordenadores certificados (IPDJ) para gerir equipas e logística.",
+        "Team leaders and certified coordinators (IPDJ) managing staff and logistics."
+      ),
+    },
+    {
+      icon: Languages,
+      titulo: t("Oficinas, línguas e apoio NEE", "Workshops, languages & SEN support"),
+      texto: t(
+        "Oficinas criativas, ciência, línguas, socorrismo e apoio a necessidades educativas especiais.",
+        "Creative workshops, science, languages, first aid and special educational needs support."
+      ),
+    },
+  ];
+
   return (
-    <main className="min-h-screen bg-[#F8FAFC] font-sans text-[#0F172A] pb-24">
+    <main className="min-h-screen bg-slate-50 font-sans text-slate-900">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      {/* HERO SECTION */}
-      <section className="relative overflow-hidden pt-16 pb-24 md:pt-24 md:pb-32 px-4 md:px-8 bg-[#2563EB] border-b-4 border-[#F59E0B] text-white">
-        <div className="max-w-5xl mx-auto text-center relative z-10">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-[#F59E0B] text-[#0F172A] rounded-md text-[11px] font-black uppercase tracking-widest mb-6 shadow-sm">
-            <span><GraduationCap className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
-            <span>
-              {isEn
-                ? "National Youth Staff Network (Ages 16–35)"
-                : "Bolsa Nacional de Monitores • Jovens 16–35 Anos"}
+      {/* HERO */}
+      <section className="border-b border-slate-200 bg-white">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 md:grid-cols-2 md:items-center md:px-8 md:py-20">
+          <div>
+            <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+              <GraduationCap className="h-4 w-4" aria-hidden="true" />
+              {t("Bolsa Nacional de Monitores · 16–35 anos", "National Monitor Pool · Ages 16–35")}
             </span>
+            <h1 className="mt-4 text-3xl font-bold leading-tight tracking-tight md:text-5xl">
+              {t(
+                "O LinkedIn dos campos de férias, para quem neles trabalha.",
+                "The LinkedIn of holiday camps, for the people who work in them."
+              )}
+            </h1>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-600 md:text-lg">
+              {t(
+                "Cria um perfil profissional gratuito, mostra as tuas certificações, línguas e disponibilidade — e deixa que campos de férias, clubes, associações e autarquias te encontrem e te façam propostas.",
+                "Create a free professional profile, showcase your certifications, languages and availability — and let holiday camps, clubs, associations and municipalities find you and send you offers."
+              )}
+            </p>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <Link
+                href={`/${lang}/monitores/registo`}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3.5 text-sm font-semibold text-white no-underline transition-colors hover:bg-blue-700"
+              >
+                {t("Criar perfil gratuito", "Create free profile")}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <Link
+                href={`/${lang}/monitores/login`}
+                className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-semibold text-slate-800 no-underline transition-colors hover:border-blue-600 hover:text-blue-700"
+              >
+                {t("Já tenho perfil — entrar", "I have a profile — sign in")}
+              </Link>
+            </div>
+            <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">
+              {[
+                t("Perfil gratuito", "Free profile"),
+                t("Carnaval, Páscoa, verão e Natal", "Carnival, Easter, summer & Christmas"),
+                t("Contacto direto com organizadores", "Direct contact with organisers"),
+              ].map((item) => (
+                <li key={item} className="flex items-center gap-1.5">
+                  <Check className="h-4 w-4 text-green-600" aria-hidden="true" />
+                  {item}
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-black tracking-tight mb-6 leading-[1.1] text-white">
-            {isEn
-              ? "Work in the best Holiday Camps in Portugal & Europe."
-              : "O teu próximo trabalho como Monitor começa aqui."}
-          </h1>
-
-          <p className="text-base md:text-xl text-blue-100 font-medium mb-10 max-w-3xl mx-auto leading-relaxed">
-            {isEn
-              ? "Create your free professional profile, highlight your certifications and availability, and receive direct job invitations from verified private camps, sports clubs, and municipalities."
-              : "Cria o teu perfil profissional gratuito, destaca as tuas certificações, línguas e disponibilidade, e recebe convites de trabalho diretos de campos privados, clubes desportivos, associações e autarquias."}
-          </p>
-
-          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-            <Link
-              href={`/${lang}/monitores/registo`}
-              className="w-full sm:w-auto bg-[#F59E0B] hover:bg-amber-500 text-[#0F172A] font-black uppercase tracking-widest text-xs md:text-sm px-8 py-4 rounded-md shadow-lg transition-all no-underline text-center"
-            >
-              {isEn ? "Create Free Monitor Profile" : "Criar Perfil de Monitor Grátis"}
-            </Link>
-            <Link
-              href={`/${lang}/monitores/portal/perfil`}
-              className="w-full sm:w-auto bg-[#0F172A] hover:bg-slate-800 text-white font-black uppercase tracking-widest text-xs md:text-sm px-8 py-4 rounded-md shadow-lg transition-all no-underline text-center"
-            >
-              {isEn ? "Monitor Portal (Profile & Offers)" : "Área do Monitor (Perfil & Propostas)"}
-            </Link>
-          </div>
-
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-3 md:gap-5 text-xs font-black uppercase tracking-wider text-white">
-            <span className="bg-white/15 px-3.5 py-2 rounded-md">
-              ✓ {isEn ? "100% Free for Youth" : "100% Gratuito para Monitores"}
-            </span>
-            <span className="bg-white/15 px-3.5 py-2 rounded-md">
-              ✓ {isEn ? "0% Salary Commission" : "0% Comissões sobre o Ordenado"}
-            </span>
-            <span className="bg-white/15 px-3.5 py-2 rounded-md">
-              ✓ {isEn ? "Private Camps, Clubs & Councils" : "Campos Privados, Clubes e Autarquias"}
-            </span>
-          </div>
-        </div>
-      </section>
-
-      {/* MÉTRICAS DE IMPACTO */}
-      <section className="max-w-5xl mx-auto px-4 -mt-10 relative z-20">
-        <div className="bg-white rounded-md shadow-xl border border-slate-200 p-6 md:p-8 grid grid-cols-1 sm:grid-cols-3 gap-6 text-center divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
-          <div className="pt-2 sm:pt-0">
-            <div className="text-3xl md:text-4xl font-black text-[#2563EB] mb-1">
-              {isEn ? "100% Direct" : "100% Direto"}
-            </div>
-            <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
-              {isEn
-                ? "Direct Contact with Camp Directors"
-                : "Contacto Direto com Diretores de Campo"}
-            </div>
-          </div>
-          <div className="pt-4 sm:pt-0">
-            <div className="text-3xl md:text-4xl font-black text-[#16A34A] mb-1">
-              {isEn ? "All Year Round" : "Todo o Ano"}
-            </div>
-            <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
-              {isEn
-                ? "Carnival, Easter, Summer & Christmas"
-                : "Carnaval, Páscoa, Verão e Natal"}
-            </div>
-          </div>
-          <div className="pt-4 sm:pt-0">
-            <div className="text-3xl md:text-4xl font-black text-[#F59E0B] mb-1">
-              {isEn ? "€0 Fees" : "0€ Custos"}
-            </div>
-            <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
-              {isEn
-                ? "Full Salary Negotiated Directly"
-                : "Ordenado Acordado 100% Contigo"}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* QUE PERFIS PROCURAM OS ORGANIZADORES? */}
-      <section className="max-w-6xl mx-auto px-4 md:px-8 py-16 md:py-24">
-        <div className="text-center mb-12">
-          <span className="inline-block bg-[#16A34A] text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md mb-3">
-            {isEn ? "Opportunities" : "Perfis Mais Procurados"}
-          </span>
-          <h2 className="text-2xl md:text-4xl font-black text-[#0F172A] m-0">
-            {isEn
-              ? "Who can join the HelloCamp Staff Pool?"
-              : "Que funções podes desempenhar nos Campos?"}
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {[
-            {
-              icon: "",
-              badge: "bg-[#16A34A]",
-              title: isEn ? "Camp Monitors" : "Monitores de Campo",
-              desc: isEn
-                ? "Dynamic monitors for daily group supervision, games, nature activities, and overnight stays."
-                : "Acompanhamento de grupos, jogos, dinâmicas de equipa, atividades outdoor e acampamentos.",
-            },
-            {
-              icon: "",
-              badge: "bg-[#2563EB]",
-              title: isEn ? "Sports & Surf Coaches" : "Instrutores Desportivos",
-              desc: isEn
-                ? "Surf, sailing, football, multi-sport, climbing, and adventure instructors."
-                : "Instrutores de surf, desportos náuticos, futebol, escalada, arvorismo, dança e artes marciais.",
-            },
-            {
-              icon: "",
-              badge: "bg-[#F59E0B]",
-              title: isEn ? "Camp Coordinators" : "Coordenadores Pedagógicos",
-              desc: isEn
-                ? "Experienced team leaders certified by IPDJ to coordinate staff schedules and logistics."
-                : "Chefes de equipa e coordenadores certificados (IPDJ) para gerir equipas de monitores e logística.",
-            },
-            {
-              icon: "",
-              badge: "bg-[#F43F5E]",
-              title: isEn
-                ? "Workshops, Tech & NEE"
-                : "Oficinas, Línguas & Apoio NEE",
-              desc: isEn
-                ? "Science, robotics, arts, foreign language teachers, lifeguards, and special needs support."
-                : "Monitores para oficinas criativas, ciência, línguas, socorrismo e apoio a necessidades educativas especiais.",
-            },
-          ].map((card, i) => (
-            <div
-              key={i}
-              className="bg-white p-6 rounded-md border border-slate-200 shadow-sm flex flex-col justify-between"
-            >
-              <div>
-                <div
-                  className={`w-12 h-12 ${card.badge} text-white rounded-md flex items-center justify-center text-2xl mb-4 font-black`}
-                >
-                  {card.icon}
+          {/* Cartão de perfil ilustrativo (exemplo, sem dados reais) */}
+          <div aria-hidden="true" className="mx-auto w-full max-w-md">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="h-20 bg-gradient-to-r from-blue-600 to-green-600" />
+              <div className="px-6 pb-6">
+                <div className="-mt-10 flex h-20 w-20 items-center justify-center rounded-full border-4 border-white bg-blue-100 text-2xl font-bold text-blue-700">
+                  M
                 </div>
-                <h3 className="text-base font-black text-[#0F172A] m-0 mb-2">
-                  {card.title}
-                </h3>
-                <p className="text-xs text-slate-600 leading-relaxed font-medium m-0">
-                  {card.desc}
+                <p className="mt-3 text-lg font-bold">{t("O teu nome", "Your name")}</p>
+                <p className="text-sm text-slate-600">
+                  {t("Monitor de campos de férias · IPDJ", "Holiday camp monitor · IPDJ")}
                 </p>
+                <p className="mt-1 flex items-center gap-1 text-sm text-slate-500">
+                  <MapPin className="h-4 w-4" /> Lisboa · Portugal
+                </p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {[t("Primeiros socorros", "First aid"), t("Inglês", "English"), t("Surf", "Surf")].map(
+                    (chip) => (
+                      <span
+                        key={chip}
+                        className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700"
+                      >
+                        {chip}
+                      </span>
+                    )
+                  )}
+                  <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
+                    {t("Disponível no verão", "Available in summer")}
+                  </span>
+                </div>
+                <div className="mt-5">
+                  <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+                    <span>{t("Força do perfil (exemplo)", "Profile strength (example)")}</span>
+                    <span className="text-green-700">80%</span>
+                  </div>
+                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100">
+                    <div className="h-full w-4/5 rounded-full bg-green-600" />
+                  </div>
+                </div>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* DUAS AUDIÊNCIAS */}
+      <section className="mx-auto max-w-6xl px-4 py-12 md:px-8 md:py-16">
+        <div className="grid gap-6 md:grid-cols-2">
+          <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
+            <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+              <Briefcase className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <h2 className="mt-4 text-xl font-bold">{t("Para monitores", "For monitors")}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              {t(
+                "Um só perfil para todas as épocas: define disponibilidade uma vez, mantém-na atualizada e recebe propostas sem enviar currículos campo a campo.",
+                "One profile for every season: set your availability once, keep it updated and receive offers without sending CVs camp by camp."
+              )}
+            </p>
+            <Link
+              href={`/${lang}/monitores/registo`}
+              className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 no-underline hover:underline"
+            >
+              {t("Criar o meu perfil", "Create my profile")}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </article>
+
+          <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
+            <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-green-50 text-green-700">
+              <Building className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <h2 className="mt-4 text-xl font-bold">{t("Para organizadores", "For organisers")}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              {t(
+                "Pesquisa monitores por região, épocas, certificações e línguas, vê a compatibilidade com o teu campo e envia propostas diretamente pelo portal de parceiro.",
+                "Search monitors by region, seasons, certifications and languages, see compatibility with your camp and send offers directly from the partner portal."
+              )}
+            </p>
+            <Link
+              href={`/${lang}/parceiro`}
+              className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-green-700 no-underline hover:underline"
+            >
+              {t("Recrutar na HelloCamp", "Recruit on HelloCamp")}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </article>
+        </div>
+      </section>
+
+      {/* COMO FUNCIONA */}
+      <section className="border-y border-slate-200 bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-12 md:px-8 md:py-16">
+          <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
+            {t("Como funciona", "How it works")}
+          </h2>
+          <ol className="mt-8 grid gap-6 md:grid-cols-3">
+            {passos.map((passo, i) => (
+              <li key={passo.titulo} className="rounded-2xl border border-slate-200 bg-slate-50 p-6">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white text-blue-700 shadow-sm">
+                    <passo.icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    {t("Passo", "Step")} {i + 1}
+                  </span>
+                </div>
+                <h3 className="mt-4 text-base font-bold">{passo.titulo}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">{passo.texto}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* FUNÇÕES */}
+      <section className="mx-auto max-w-6xl px-4 py-12 md:px-8 md:py-16">
+        <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
+          {t("Que funções podes desempenhar", "Roles you can take on")}
+        </h2>
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {funcoes.map((funcao) => (
+            <article key={funcao.titulo} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                <funcao.icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <h3 className="mt-3 text-sm font-bold">{funcao.titulo}</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{funcao.texto}</p>
+            </article>
           ))}
         </div>
-      </section>
 
-      {/* COMO FUNCIONA EM 3 PASSOS */}
-      <section className="bg-white border-y border-slate-200 py-16 md:py-24 px-4 md:px-8">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-14">
-            <span className="inline-block bg-[#2563EB] text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-md mb-3">
-              {isEn ? "Simple Process" : "Processo Simples"}
+        <div className="mt-10 flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:flex-row md:items-center md:justify-between md:p-8">
+          <div className="flex gap-4">
+            <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-700 sm:inline-flex">
+              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
             </span>
-            <h2 className="text-2xl md:text-4xl font-black text-[#0F172A] m-0">
-              {isEn ? "How it works" : "Como funciona a Bolsa de Monitores?"}
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
-            <div className="bg-[#F8FAFC] p-6 rounded-md border border-slate-200">
-              <span className="inline-block bg-[#2563EB] text-white text-xs font-black px-3 py-1 rounded-md mb-4">
-                {isEn ? "STEP 1" : "PASSO 1"}
-              </span>
-              <h3 className="text-lg font-black text-[#0F172A] m-0 mb-2">
-                {isEn
-                  ? "Build Your Complete Profile"
-                  : "Preenche o Teu Perfil Completo"}
+            <div>
+              <h3 className="text-base font-bold">
+                {t("O teu CV e contactos não são públicos", "Your CV and contacts are not public")}
               </h3>
-              <p className="text-xs text-slate-600 leading-relaxed font-medium m-0">
-                {isEn
-                  ? "Indicate your role, languages, certifications (IPDJ, First Aid, Lifeguard), upload your CV and photo. If you are 16 or 17, you can generate the Parental Authorization PDF right on the page."
-                  : "Indica a tua função, línguas faladas, certificações (IPDJ, Primeiros Socorros, Nadador Salvador), carrega o teu CV e foto. Se tiveres 16 ou 17 anos, geramos na hora a minuta PDF de Autorização Parental."}
+              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600">
+                {t(
+                  "O perfil não aparece nos motores de busca nem ao público geral. Só organizadores com conta de parceiro na HelloCamp acedem à bolsa de recrutamento.",
+                  "Your profile does not appear on search engines or to the general public. Only organisers with a HelloCamp partner account can access the recruitment pool."
+                )}
+              </p>
+              <p className="mt-2 flex items-center gap-1.5 text-sm text-slate-500">
+                <Globe className="h-4 w-4" aria-hidden="true" />
+                {t(
+                  "Queres trabalhar fora de Portugal? Indica os países no perfil.",
+                  "Want to work outside Portugal? Add the countries to your profile."
+                )}
               </p>
             </div>
-
-            <div className="bg-[#F8FAFC] p-6 rounded-md border border-slate-200">
-              <span className="inline-block bg-[#F59E0B] text-[#0F172A] text-xs font-black px-3 py-1 rounded-md mb-4">
-                {isEn ? "STEP 2" : "PASSO 2"}
-              </span>
-              <h3 className="text-lg font-black text-[#0F172A] m-0 mb-2">
-                {isEn
-                  ? "Mark Your Available Dates"
-                  : "Marca o Teu Calendário e Regiões"}
-              </h3>
-              <p className="text-xs text-slate-600 leading-relaxed font-medium m-0">
-                {isEn
-                  ? "Select the districts where you can work (or nationwide with accommodation) and click the exact days you are free on the interactive calendar."
-                  : "Escolhe os distritos onde podes trabalhar (ou em todo o país com alojamento incluído) e assinala no calendário interativo os dias e épocas em que estás disponível."}
-              </p>
-            </div>
-
-            <div className="bg-[#F8FAFC] p-6 rounded-md border border-slate-200">
-              <span className="inline-block bg-[#16A34A] text-white text-xs font-black px-3 py-1 rounded-md mb-4">
-                {isEn ? "STEP 3" : "PASSO 3"}
-              </span>
-              <h3 className="text-lg font-black text-[#0F172A] m-0 mb-2">
-                {isEn
-                  ? "Receive Direct Invitations"
-                  : "Recebe Convites no Chat e E-mail"}
-              </h3>
-              <p className="text-xs text-slate-600 leading-relaxed font-medium m-0">
-                {isEn
-                  ? "Verified camp directors filter our talent pool and send you direct interview invitations in your Monitor Portal and by email."
-                  : "Os diretores dos campos de férias filtram a nossa base de dados e enviam-te propostas diretas para o teu Portal de Monitor, e-mail ou WhatsApp."}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* PRIVACIDADE & CTA FINAL */}
-      <section className="max-w-4xl mx-auto px-4 md:px-8 pt-16">
-        <div className="bg-[#0F172A] text-white p-7 md:p-10 rounded-md border-l-4 border-[#16A34A] flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div>
-            <span className="bg-[#16A34A] text-white text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md inline-block mb-2">
-               Privacidade & Segurança RGPD
-            </span>
-            <h3 className="text-xl font-black text-white m-0 mb-2">
-              {isEn
-                ? "Your CV and contacts are strictly private."
-                : "O teu CV e contactos estão protegidos."}
-            </h3>
-            <p className="text-xs text-slate-300 m-0 leading-relaxed max-w-xl">
-              {isEn
-                ? "Your profile is never indexed on Google or visible to the general public. Only verified partner organizations with an approved contract can view your details."
-                : "O teu perfil nunca aparece no Google nem ao público geral. Apenas entidades organizadoras verificadas na HelloCamp têm acesso à Bolsa de Recrutamento."}
-            </p>
           </div>
           <Link
             href={`/${lang}/monitores/registo`}
-            className="w-full md:w-auto text-center bg-[#F59E0B] hover:bg-amber-500 text-[#0F172A] font-black text-xs uppercase tracking-widest px-7 py-4 rounded-md no-underline shrink-0"
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3.5 text-sm font-semibold text-white no-underline transition-colors hover:bg-blue-700"
           >
-            {isEn ? "Register Now →" : "Criar Perfil Agora →"}
+            {t("Começar agora", "Get started")}
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
       </section>

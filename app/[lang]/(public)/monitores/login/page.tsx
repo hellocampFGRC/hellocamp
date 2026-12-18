@@ -4,6 +4,7 @@ import React, { useState, use } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { ArrowLeft, Eye, EyeOff, Tent } from "lucide-react";
 
 export default function LoginMonitorPage({
   params,
@@ -12,80 +13,96 @@ export default function LoginMonitorPage({
 }) {
   const { lang } = use(params);
   const isEn = lang === "en";
+  const t = (pt: string, en: string) => (isEn ? en : pt);
   const router = useRouter();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [mostrarPassword, setMostrarPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    const emailLimpo = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailLimpo)) {
+      setErrorMsg(t("Introduz um e-mail válido.", "Enter a valid email address."));
+      return;
+    }
+    if (!password) {
+      setErrorMsg(t("Introduz a tua palavra-passe.", "Enter your password."));
+      return;
+    }
     setLoading(true);
     setErrorMsg("");
-
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
+        email: emailLimpo,
         password,
       });
-
       if (error || !data.user) {
         throw new Error(
-          isEn
-            ? "Invalid email or password."
-            : "E-mail ou palavra-passe incorretos."
+          t("E-mail ou palavra-passe incorretos.", "Incorrect email or password.")
         );
       }
-
       router.push(`/${lang}/monitores/portal/perfil`);
-    } catch (err: any) {
-      setErrorMsg(err.message);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : t("Não foi possível entrar. Tenta novamente.", "Could not sign in. Please try again."));
       setLoading(false);
     }
   };
 
   const inputClass =
-    "w-full p-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 outline-none focus:border-[#2563eb] focus:bg-white transition-colors";
+    "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100";
+  const labelClass = "mb-1.5 block text-sm font-semibold text-slate-700";
 
   return (
-    <main className="min-h-[calc(100vh-80px)] flex flex-col bg-slate-50 font-sans">
-      <div className="w-full max-w-md mx-auto pt-8 px-4 relative z-10 text-left">
+    <main className="flex min-h-[calc(100vh-80px)] flex-col bg-slate-50 font-sans">
+      <div className="mx-auto w-full max-w-md px-4 pt-6">
         <Link
           href={`/${lang}/monitores`}
-          className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-500 hover:text-slate-900 transition-colors bg-white px-5 py-2.5 rounded-full border border-slate-200 shadow-sm no-underline"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 no-underline hover:text-blue-700"
         >
-          &larr; {isEn ? "Back" : "Voltar Atrás"}
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          {t("Bolsa de Monitores", "Monitor Pool")}
         </Link>
       </div>
 
-      <div className="flex-1 flex items-center justify-center p-4 pb-20">
+      <div className="flex flex-1 items-start justify-center px-4 pb-16 pt-8 sm:items-center sm:pt-4">
         <div className="w-full max-w-md">
-          <div className="text-center mb-8">
-            <h1 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight mb-2">
-              {isEn ? "Monitor Portal" : "Portal do Monitor"}
+          <div className="mb-6 text-center">
+            <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white">
+              <Tent className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 md:text-3xl">
+              {t("Portal do Monitor", "Monitor Portal")}
             </h1>
-            <p className="text-sm font-medium text-slate-500">
-              {isEn
-                ? "Log in to manage your staff profile and job offers."
-                : "Inicie sessão para gerir a sua disponibilidade e propostas."}
+            <p className="mt-1.5 text-sm text-slate-600">
+              {t(
+                "Entra para gerir o teu perfil, disponibilidade e propostas.",
+                "Sign in to manage your profile, availability and offers."
+              )}
             </p>
           </div>
 
-          <div className="bg-white p-8 md:p-10 rounded-[2rem] border border-slate-200 shadow-2xl shadow-slate-200/50">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
             {errorMsg && (
-              <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 text-xs font-black uppercase tracking-widest rounded-xl text-center">
+              <div
+                role="alert"
+                className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+              >
                 {errorMsg}
               </div>
             )}
-
-            <form onSubmit={handleLogin} className="space-y-6">
+            <form onSubmit={handleLogin} className="space-y-5" noValidate>
               <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 block ml-1">
-                  Email
+                <label htmlFor="email" className={labelClass}>
+                  {t("E-mail", "Email")}
                 </label>
                 <input
+                  id="email"
                   type="email"
+                  autoComplete="email"
                   required
                   className={inputClass}
                   value={email}
@@ -94,69 +111,72 @@ export default function LoginMonitorPage({
                 />
               </div>
               <div>
-                <div className="flex justify-between items-center mb-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">
-                    {isEn ? "Password" : "Palavra-Passe"}
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label htmlFor="password" className="text-sm font-semibold text-slate-700">
+                    {t("Palavra-passe", "Password")}
                   </label>
                   <Link
                     href={`/${lang}/recuperar-password`}
-                    className="text-[10px] font-black text-[#2563eb] hover:underline"
+                    className="text-sm font-medium text-blue-700 no-underline hover:underline"
                   >
-                    {isEn ? "Forgot password?" : "Recuperar password"}
+                    {t("Recuperar palavra-passe", "Forgot password?")}
                   </Link>
                 </div>
-                <input
-                  type="password"
-                  required
-                  className={inputClass}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                />
+                <div className="relative">
+                  <input
+                    id="password"
+                    type={mostrarPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    required
+                    className={`${inputClass} pr-11`}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setMostrarPassword((v) => !v)}
+                    aria-label={
+                      mostrarPassword
+                        ? t("Ocultar palavra-passe", "Hide password")
+                        : t("Mostrar palavra-passe", "Show password")
+                    }
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                  >
+                    {mostrarPassword ? (
+                      <EyeOff className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-4 w-4" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
               </div>
-
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-[#2563eb] text-white font-black uppercase tracking-widest text-xs py-4 md:py-5 rounded-xl shadow-lg hover:bg-blue-700 transition-all mt-4 disabled:opacity-50 cursor-pointer"
+                className="w-full rounded-xl bg-blue-600 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {loading
-                  ? isEn
-                    ? "Entering..."
-                    : "A entrar..."
-                  : isEn
-                  ? "Sign In"
-                  : "Entrar no Portal"}
+                {loading ? t("A entrar…", "Signing in…") : t("Entrar no portal", "Sign in")}
               </button>
             </form>
           </div>
 
-          <div className="text-center mt-10 space-y-5">
-            <p className="text-sm font-medium text-slate-500">
-              {isEn
-                ? "Want to work in summer camps?"
-                : "Queres trabalhar em campos de férias?"}{" "}
-              <br />
-              <Link
-                href={`/${lang}/monitores/registo`}
-                className="text-[#2563eb] font-black hover:underline mt-1 inline-block"
-              >
-                {isEn
-                  ? "Create your profile here"
-                  : "Cria o teu perfil de monitor aqui"}
-              </Link>
-            </p>
-            <p className="text-[10px] text-slate-400 font-bold">
-              Ao entrar, aceitas os{" "}
-              <Link
-                href={`/${lang}/monitores/termos`}
-                className="underline hover:text-slate-600"
-              >
-                Termos e Condições
-              </Link>
-              .
-            </p>
-          </div>
+          <p className="mt-6 text-center text-sm text-slate-600">
+            {t("Queres trabalhar em campos de férias?", "Want to work in holiday camps?")}{" "}
+            <Link
+              href={`/${lang}/monitores/registo`}
+              className="font-semibold text-blue-700 no-underline hover:underline"
+            >
+              {t("Cria o teu perfil gratuito", "Create your free profile")}
+            </Link>
+          </p>
+          <p className="mt-3 text-center text-xs text-slate-500">
+            {t("Ao entrar, aceitas os", "By signing in, you accept the")}{" "}
+            <Link href={`/${lang}/monitores/termos`} className="underline hover:text-slate-700">
+              {t("Termos e Condições", "Terms and Conditions")}
+            </Link>
+            .
+          </p>
         </div>
       </div>
     </main>

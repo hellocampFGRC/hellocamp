@@ -5,6 +5,7 @@ import { supabase, authHeaders } from "@/lib/supabase";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lock, MessageCircle, Search } from "lucide-react";
+import { compatibilidadeMonitorCampo } from "@/lib/monitorMatching";
 
 const DISTRITOS_PT = [
   "Aveiro",
@@ -72,6 +73,10 @@ export default function RecrutamentoParceiroPage({
 
   // Dados dos Monitores, Favoritos e Conversas
   const [monitores, setMonitores] = useState<any[]>([]);
+  const [totalBolsa, setTotalBolsa] = useState<number | null>(null);
+  const [meusCampos, setMeusCampos] = useState<any[]>([]);
+  const [campoMatchingId, setCampoMatchingId] = useState<string>("");
+  const [erroCarregamento, setErroCarregamento] = useState("");
   const [guardadosIds, setGuardadosIds] = useState<string[]>([]);
   const [conversas, setConversas] = useState<any[]>([]);
   const [conversaAtiva, setConversaAtiva] = useState<any>(null);
@@ -113,7 +118,7 @@ export default function RecrutamentoParceiroPage({
     setParceiroId(userId);
 
     const [
-      { data: perfilData },
+      { data: perfilData, error: perfilErr },
       { data: camposData },
       { data: favsData },
       { data: msgData },
@@ -127,7 +132,7 @@ export default function RecrutamentoParceiroPage({
         .maybeSingle(),
       supabase
         .from("campos")
-        .select("status_aprovacao, ativo")
+        .select('id, nome, categoria, local, "Distrito", pais, idade_min, idade_max, linguas_faladas, status_aprovacao, ativo')
         .eq("organizador_id", userId),
       supabase
         .from("monitores_favoritos")
@@ -140,7 +145,15 @@ export default function RecrutamentoParceiroPage({
         .order("criado_at", { ascending: true }),
     ]);
 
+    if (perfilErr) {
+      setErroCarregamento(
+        isEn
+          ? "We could not load your partner profile. Please try again."
+          : "Não foi possível carregar o seu perfil de parceiro. Tente novamente."
+      );
+    }
     setParceiroPerfil(perfilData);
+    setMeusCampos(camposData || []);
 
     if (perfilData && !perfilData.termos_recrutamento_aceites) {
       setShowTermsModal(true);
@@ -170,15 +183,30 @@ export default function RecrutamentoParceiroPage({
         : perfilData?.status_contrato || "Pendente de Contrato"
     );
 
-    // Bolsa só é carregada para parceiros com acesso (contrato/campo aprovado)
+    // Bolsa só é carregada para parceiros com acesso (contrato/campo aprovado).
+    // Contactos e documentos NÃO vêm na lista: são pedidos ao abrir a ficha.
     if (acesso) {
-      const { data: monitoresData } = await supabase
+      const { data: monitoresData, error: monitoresErr } = await supabase
         .from("monitores")
-        .select("id, nome_completo, email, telefone, fotografia_url, distrito_residencia, data_nascimento, bio, areas_atuacao, certificacoes, outras_competencias, experiencia_anos, disponibilidade, calendario_disponibilidade, cv_url, autorizacao_parental_url, criado_at")
+        .select("id, nome_completo, fotografia_url, distrito_residencia, data_nascimento, bio, areas_atuacao, certificacoes, outras_competencias, experiencia_anos, disponibilidade, calendario_disponibilidade, criado_at")
         .order("criado_at", { ascending: false });
-      setMonitores(monitoresData || []);
+      if (monitoresErr) {
+        setErroCarregamento(
+          isEn
+            ? "We could not load the monitor pool right now. Please try again in a moment."
+            : "Não foi possível carregar a Bolsa de Monitores neste momento. Tente novamente dentro de instantes."
+        );
+        setMonitores([]);
+      } else {
+        setMonitores(monitoresData || []);
+        setTotalBolsa((monitoresData || []).length);
+      }
     } else {
       setMonitores([]);
+      const { count } = await supabase
+        .from("monitores")
+        .select("id", { count: "exact", head: true });
+      setTotalBolsa(count ?? null);
     }
     setGuardadosIds((favsData || []).map((f: any) => f.monitor_id));
 
@@ -242,6 +270,24 @@ export default function RecrutamentoParceiroPage({
     }
     setShowTermsModal(false);
     setSavingTerms(false);
+  };
+
+  const abrirMonitor = async (m: any) => {
+    setMonitorSelecionado(m);
+    if (!temAcesso || m.email !== undefined) return;
+    const { data } = await supabase
+      .from("monitores")
+      .select("email, telefone, cv_url, autorizacao_pais_url")
+      .eq("id", m.id)
+      .maybeSingle();
+    if (data) {
+      setMonitorSelecionado((atual: any) =>
+        atual && atual.id === m.id ? { ...atual, ...data } : atual
+      );
+      setMonitores((lista) =>
+        lista.map((x) => (x.id === m.id ? { ...x, ...data } : x))
+      );
+    }
   };
 
   const toggleGuardar = async (e: React.MouseEvent, idMonitor: string) => {
@@ -452,7 +498,14 @@ export default function RecrutamentoParceiroPage({
       return true;
     });
 
-  const monitoresExplorar = filtrarLista(monitores);
+  const campoMatching = meusCampos.find((c) => c.id === campoMatchingId) || null;
+  const monitoresExplorar = campoMatching
+    ? [...filtrarLista(monitores)].sort(
+        (a, b) =>
+          compatibilidadeMonitorCampo(b, campoMatching, isEn).score -
+          compatibilidadeMonitorCampo(a, campoMatching, isEn).score
+      )
+    : filtrarLista(monitores);
   const monitoresGuardados = filtrarLista(
     monitores.filter((m) => guardadosIds.includes(m.id))
   );
@@ -497,7 +550,7 @@ export default function RecrutamentoParceiroPage({
           return (
             <div
               key={m.id}
-              onClick={() => setMonitorSelecionado(m)}
+              onClick={() => abrirMonitor(m)}
               className="bg-white rounded-md border border-slate-200 shadow-sm hover:shadow-md transition-all p-6 flex flex-col justify-between cursor-pointer group"
             >
               <div>
@@ -521,8 +574,16 @@ export default function RecrutamentoParceiroPage({
                       <p className="text-xs font-bold text-slate-500 m-0 mt-0.5">
                          {m.distrito_residencia || "Portugal"} • {idade} anos
                       </p>
+                      {campoMatching && (
+                        <span
+                          className="inline-block bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold px-2 py-0.5 rounded-md mt-1 mr-1"
+                          title={compatibilidadeMonitorCampo(m, campoMatching, isEn).motivos.join(" · ")}
+                        >
+                          {compatibilidadeMonitorCampo(m, campoMatching, isEn).score}% {isEn ? "match" : "compatível"}
+                        </span>
+                      )}
                       <span className="inline-block bg-amber-50 border border-amber-200 text-[#0F172A] text-[10px] font-black px-2 py-0.5 rounded-md mt-1">
-                        ⭐ {m.experiencia_anos || 0}{" "}
+                        {m.experiencia_anos || 0}{" "}
                         {Number(m.experiencia_anos) === 1
                           ? "ano exp."
                           : "anos exp."}
@@ -580,11 +641,6 @@ export default function RecrutamentoParceiroPage({
                   {diasMarcados > 0 && (
                     <span className="bg-blue-50 text-[#2563EB] border border-blue-200 text-[9px] font-black uppercase px-2 py-0.5 rounded-md">
                        {diasMarcados} dias marcados
-                    </span>
-                  )}
-                  {m.cv_url && (
-                    <span className="bg-slate-800 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-md">
-                       CV PDF
                     </span>
                   )}
                 </div>
@@ -677,6 +733,37 @@ export default function RecrutamentoParceiroPage({
           </button>
         </div>
       </div>
+
+      {erroCarregamento && (
+        <div role="alert" className="bg-rose-50 border border-rose-200 text-rose-800 rounded-md p-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm font-semibold m-0">{erroCarregamento}</p>
+          <button type="button" onClick={() => carregarDadosRecrutamento()} className="bg-white border border-rose-300 text-rose-700 text-xs font-bold px-4 py-2 rounded-md cursor-pointer">
+            {isEn ? "Try again" : "Tentar novamente"}
+          </button>
+        </div>
+      )}
+
+      {!loading && !temAcesso && !erroCarregamento && (
+        <div className="bg-amber-50 border border-amber-200 rounded-md p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-base font-bold text-slate-900 m-0">
+              {isEn ? "Monitor pool locked" : "Bolsa de Monitores por desbloquear"}
+            </h2>
+            <p className="text-sm text-slate-600 mt-1 mb-0">
+              {totalBolsa !== null && totalBolsa > 0
+                ? isEn
+                  ? `There ${totalBolsa === 1 ? "is 1 monitor" : `are ${totalBolsa} monitors`} in the pool. To see profiles, CVs and contacts, your partnership agreement or at least one camp must be approved first.`
+                  : `Há ${totalBolsa} ${totalBolsa === 1 ? "monitor" : "monitores"} na Bolsa. Para ver perfis, CVs e contactos, o contrato de parceria ou pelo menos um campo têm de estar aprovados.`
+                : isEn
+                  ? "To see monitor profiles, CVs and contacts, your partnership agreement or at least one camp must be approved first."
+                  : "Para ver perfis, CVs e contactos de monitores, o contrato de parceria ou pelo menos um campo têm de estar aprovados."}
+            </p>
+          </div>
+          <Link href={`/${lang}/admin/contrato`} className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-5 py-2.5 rounded-md no-underline shrink-0 text-center">
+            {isEn ? "Review agreement" : "Ver contrato"}
+          </Link>
+        </div>
+      )}
 
       {/* BARRA DE FILTROS AVANÇADOS (APENAS NAS ABAS EXPLORAR E GUARDADOS) */}
       {activeTab !== "mensagens" && (
@@ -827,6 +914,21 @@ export default function RecrutamentoParceiroPage({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+            {meusCampos.length > 0 && (
+              <label className="flex items-center gap-2 text-xs font-bold text-slate-700">
+                <span>{isEn ? "Match for camp:" : "Compatibilidade para o campo:"}</span>
+                <select
+                  value={campoMatchingId}
+                  onChange={(e) => setCampoMatchingId(e.target.value)}
+                  className="h-10 rounded-md border border-slate-300 bg-white px-2 text-sm font-medium text-slate-800 max-w-[220px]"
+                >
+                  <option value="">{isEn ? "No camp selected" : "Sem campo selecionado"}</option>
+                  {meusCampos.map((c) => (
+                    <option key={c.id} value={c.id}>{c.nome}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700">
               <input
                 type="checkbox"
@@ -864,13 +966,23 @@ export default function RecrutamentoParceiroPage({
       {activeTab === "explorar" &&
         renderGrelhaMonitores(
           monitoresExplorar,
-          "Experimente ajustar os filtros de distrito, época ou certificação acima."
+          !temAcesso
+            ? isEn
+              ? "Profiles appear here once your agreement or a camp is approved."
+              : "Os perfis aparecem aqui assim que o contrato ou um campo estiver aprovado."
+            : monitores.length === 0
+              ? isEn
+                ? "The pool has no monitors yet. New profiles appear here as monitors register."
+                : "A Bolsa ainda não tem monitores. Novos perfis aparecem aqui à medida que os monitores se registam."
+              : isEn
+                ? "No monitor matches these filters. Try clearing district, season or certification."
+                : "Nenhum monitor corresponde a estes filtros. Experimente limpar distrito, época ou certificação."
         )}
 
       {activeTab === "guardados" &&
         renderGrelhaMonitores(
           monitoresGuardados,
-          "Ainda não guardou nenhum monitor nos seus favoritos. Clique no ícone  nos cartões da aba Explorar."
+          isEn ? "No saved monitors yet. Use the bookmark on a card in Explore." : "Ainda não guardou nenhum monitor. Use o marcador num cartão da aba Explorar."
         )}
 
       {activeTab === "mensagens" && (
@@ -1035,7 +1147,7 @@ export default function RecrutamentoParceiroPage({
                   </h2>
                   <p className="text-xs text-slate-300 m-0 mt-0.5">
                      Residência: {monitorSelecionado.distrito_residencia} •{" "}
-                    {calcularIdade(monitorSelecionado.data_nascimento)} anos • ⭐{" "}
+                    {calcularIdade(monitorSelecionado.data_nascimento)} anos • {" "}
                     {monitorSelecionado.experiencia_anos || 0} anos de
                     experiência
                   </p>
@@ -1088,9 +1200,9 @@ export default function RecrutamentoParceiroPage({
                          Descarregar Currículo (CV PDF) ↗
                       </a>
                     )}
-                    {monitorSelecionado.autorizacao_parental_url && (
+                    {monitorSelecionado.autorizacao_pais_url && (
                       <a
-                        href={monitorSelecionado.autorizacao_parental_url}
+                        href={monitorSelecionado.autorizacao_pais_url}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="bg-[#F59E0B] text-white font-black px-4 py-2 rounded-md no-underline"
