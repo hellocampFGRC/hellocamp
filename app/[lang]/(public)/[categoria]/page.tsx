@@ -5,8 +5,9 @@ import Link from "next/link";
 import { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import BotaoFavorito from "../components/BotaoFavorito";
-import { precoDoCampo, isCampoSoAdultos, textoIdades, temAvaliacoes } from "@/lib/preco";
-import { ordenarCampos, rotuloCategoria } from "@/lib/campos";
+import { precoDoCampo, textoIdades, temAvaliacoes } from "@/lib/preco";
+import { ordenarCampos, rotuloCategoria, campoTerminado } from "@/lib/campos";
+import { filtrarCamposTemporada, TEMPORADAS, type Temporada } from "@/lib/temporadas";
 import { ordenarComDestaque } from "@/lib/campoFlexivel";
 import { Search } from "lucide-react";
 import { camposReais, TEMPORADAS_SEO } from "@/lib/seoProgramatico";
@@ -20,8 +21,8 @@ const MAPA_TEMPORADAS: Record<
     en: string;
     descricaoPt: string;
     descricaoEn: string;
-    termosBusca: string[];
     icone: string;
+    termosBusca?: string[];
   }
 > = {
   verao: {
@@ -31,7 +32,6 @@ const MAPA_TEMPORADAS: Record<
       "Campos de férias de verão em Portugal e no estrangeiro: aventura, surf e desporto, em regime residencial ou externato. Compare preços e reserve online.",
     descricaoEn:
       "Discover summer camps in Portugal and abroad: adventure, surf and sports, residential or day camp. Compare prices and book online with HelloCamp.",
-    termosBusca: ["verao", "summer", "julho", "agosto", "junho", "setembro"],
     icone: "",
   },
   natal: {
@@ -41,7 +41,6 @@ const MAPA_TEMPORADAS: Record<
       "Campos de férias e ateliês de Natal para as pausas escolares: oficinas criativas, desporto e diversão para crianças e jovens. Compare e reserve online.",
     descricaoEn:
       "Christmas holiday camps and creative workshops for the school winter break, for children and teens. Compare prices and book online with HelloCamp.",
-    termosBusca: ["natal", "christmas", "dezembro", "inverno"],
     icone: "",
   },
   pascoa: {
@@ -51,7 +50,6 @@ const MAPA_TEMPORADAS: Record<
       "Campos de férias da Páscoa para crianças e jovens: desporto, ciência e artes na interrupção letiva. Compare preços, datas e reserve online.",
     descricaoEn:
       "Easter holiday camps for children and teenagers: sports, science and arts during the spring school break. Compare prices and book online.",
-    termosBusca: ["pascoa", "easter", "abril", "marco"],
     icone: "",
   },
   carnaval: {
@@ -61,7 +59,6 @@ const MAPA_TEMPORADAS: Record<
       "Campos de férias de Carnaval de curta duração para a pausa escolar: atividades e diversão para crianças e jovens. Compare preços e reserve online.",
     descricaoEn:
       "Short Carnival holiday camps and activities for the school break, for children and teenagers. Compare prices and book online with HelloCamp.",
-    termosBusca: ["carnaval", "fevereiro"],
     icone: "",
   },
   // Hubs de categoria principais (/pt/surf, /pt/futebol, ...): antes
@@ -277,25 +274,52 @@ export default async function TemporadaPage({
 
   const listaCampos = todosCampos || [];
 
-  // Campos reais da temporada/categoria (mesma regra do sitemap).
-  const camposDaTemporada = camposReais(listaCampos, tempNorm);
+  // Temporadas: só programas infantis reais da época (texto/datas da
+  // época, sem adultos 16+), sem fallback genérico. Categorias: campos
+  // reais da categoria (mesma regra do sitemap).
+  const ehTemporada = (TEMPORADAS_SEO as readonly string[]).includes(tempNorm);
+  const camposDaTemporada = ehTemporada
+    ? filtrarCamposTemporada(listaCampos, tempNorm as Temporada)
+    : camposReais(listaCampos, tempNorm);
 
   // Hub de categoria sem um único campo real: redirect sensato para a
   // categoria-mãe/pesquisa filtrada, em vez de 404 ou página fina.
   // Temporadas mantêm a página (sugestões + noindex). Sem dados da DB
   // não redirecionar: pode ser falha temporária.
-  const ehTemporada = (TEMPORADAS_SEO as readonly string[]).includes(tempNorm);
   if (!erroCampos && !ehTemporada && camposDaTemporada.length === 0) {
     redirect(`/${lang}${REDIRECT_SEM_OFERTA[tempNorm] ?? "/pesquisa"}`);
   }
 
+  // Destaque ativo primeiro (nunca um terminado), depois completude.
   const camposParaMostrar = ordenarComDestaque(
-    ordenarCampos(
-      camposDaTemporada.length > 0
-        ? camposDaTemporada
-        : listaCampos.filter((c) => !isCampoSoAdultos(c))
-    )
-  ).slice(0, camposDaTemporada.length > 0 ? undefined : 6);
+    ordenarCampos(camposDaTemporada),
+    campoTerminado
+  );
+
+  const semProgramas = camposParaMostrar.length === 0;
+
+  // Alternativas reais para o estado vazio: outras épocas que têm mesmo
+  // programas publicados (com contagem) e artigos reais do blog.
+  const outrasTemporadas = semProgramas
+    ? TEMPORADAS.filter((t) => t !== tempNorm)
+        .map((t) => ({
+          slug: t,
+          label: isEn ? MAPA_TEMPORADAS[t].en : MAPA_TEMPORADAS[t].pt,
+          total: filtrarCamposTemporada(listaCampos, t).length,
+        }))
+        .filter((t) => t.total > 0)
+    : [];
+
+  let artigosBlog: Array<{ slug: string; titulo: string; titulo_en?: string }> = [];
+  if (semProgramas) {
+    const { data: posts } = await supabase
+      .from("blog_posts")
+      .select("slug, titulo, titulo_en")
+      .eq("publicado", true)
+      .order("created_at", { ascending: false })
+      .limit(3);
+    artigosBlog = posts || [];
+  }
 
   let precoMinimo = 0;
   let precoMinimoTexto = "";
@@ -315,9 +339,10 @@ export default async function TemporadaPage({
         },
         {
           q: `What is the average price for ${dadosTemp.en.toLowerCase()}?`,
-          a: `Prices on HelloCamp start from ${
-            precoMinimo > 0 ? precoMinimoTexto : "competitive weekly rates"
-          }, including activities, qualified monitors, and insurance.`,
+          a:
+            precoMinimo > 0
+              ? `Prices on HelloCamp start from ${precoMinimoTexto}, including activities, qualified monitors, and insurance.`
+              : `We do not have ${dadosTemp.en.toLowerCase()} published yet, so there are no prices to show for this season. You can browse all available programs in the search.`,
         },
         {
           q: `How does registration work?`,
@@ -331,9 +356,10 @@ export default async function TemporadaPage({
         },
         {
           q: `Qual é o preço médio para estes campos de férias?`,
-          a: `Os valores na HelloCamp começam desde ${
-            precoMinimo > 0 ? precoMinimoTexto : "opções semanais acessíveis"
-          }, variando consoante o programa inclua alojamento e pensão completa ou apenas atividades diárias.`,
+          a:
+            precoMinimo > 0
+              ? `Os valores na HelloCamp começam desde ${precoMinimoTexto}, variando consoante o programa inclua alojamento e pensão completa ou apenas atividades diárias.`
+              : `Ainda não temos ${dadosTemp.pt.toLowerCase()} publicados, por isso não há preços para mostrar nesta época. Pode ver todos os programas disponíveis na pesquisa.`,
         },
         {
           q: `Como posso garantir a vaga para o meu filho?`,
@@ -452,12 +478,22 @@ export default async function TemporadaPage({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
           <div>
             <span className="text-xs font-black text-[#2563EB] uppercase tracking-widest block mb-1">
-              {isEn ? "Direct Registration" : "Inscrições Abertas"}
+              {semProgramas
+                ? isEn
+                  ? "No programs yet"
+                  : "Ainda sem programas"
+                : isEn
+                  ? "Direct Registration"
+                  : "Inscrições Abertas"}
             </span>
             <h2 className="text-2xl md:text-3xl font-black text-[#0F172A] m-0">
-              {isEn
-                ? `${camposParaMostrar.length} Programs Available`
-                : `${camposParaMostrar.length} Programas Disponíveis`}
+              {semProgramas
+                ? isEn
+                  ? `No ${dadosTemp.en} published yet`
+                  : `Ainda sem ${dadosTemp.pt.toLowerCase()} publicados`
+                : isEn
+                  ? `${camposParaMostrar.length} Program${camposParaMostrar.length === 1 ? "" : "s"} Available`
+                  : `${camposParaMostrar.length} Programa${camposParaMostrar.length === 1 ? "" : "s"} Disponíve${camposParaMostrar.length === 1 ? "l" : "is"}`}
             </h2>
           </div>
           <Link
@@ -468,8 +504,53 @@ export default async function TemporadaPage({
           </Link>
         </div>
 
+        {semProgramas ? (
+          <div className="bg-white border border-slate-200 rounded-md shadow-sm p-8 md:p-10 max-w-3xl">
+            <p className="text-base md:text-lg font-medium text-slate-600 leading-relaxed m-0 mb-6">
+              {isEn
+                ? `We do not have any children's programs for this season published on HelloCamp yet. Rather than showing camps from another season, here are the real alternatives available right now:`
+                : `Ainda não temos programas para crianças desta época publicados na HelloCamp. Em vez de mostrarmos campos de outra época, aqui ficam as alternativas reais disponíveis neste momento:`}
+            </p>
+            <div className="flex flex-wrap gap-3 mb-8">
+              <Link
+                href={`/${lang}/pesquisa`}
+                className="bg-[#2563EB] hover:bg-[#0F172A] text-white px-5 py-3 rounded-md text-xs font-black uppercase tracking-wider no-underline transition-colors"
+              >
+                {isEn ? "Search all programs" : "Pesquisar todos os programas"}
+              </Link>
+              {outrasTemporadas.map((t) => (
+                <Link
+                  key={t.slug}
+                  href={`/${lang}/${t.slug}`}
+                  className="bg-white border border-slate-200 hover:border-[#2563EB] text-[#0F172A] px-5 py-3 rounded-md text-xs font-black uppercase tracking-wider no-underline transition-colors"
+                >
+                  {t.label} ({t.total})
+                </Link>
+              ))}
+            </div>
+            {artigosBlog.length > 0 && (
+              <>
+                <h3 className="text-sm font-black uppercase tracking-widest text-[#0F172A] m-0 mb-3">
+                  {isEn ? "From the HelloCamp blog" : "Do blog da HelloCamp"}
+                </h3>
+                <ul className="m-0 p-0 list-none space-y-2">
+                  {artigosBlog.map((post) => (
+                    <li key={post.slug}>
+                      <Link
+                        href={`/${lang}/blog/${post.slug}`}
+                        className="text-sm font-bold text-[#2563EB] hover:underline no-underline"
+                      >
+                        {isEn && post.titulo_en ? post.titulo_en : post.titulo}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {camposParaMostrar.map((campo: any) => {
+          {camposParaMostrar.map((campo) => {
             const campoHref = getCampoUrl(campo, lang);
             const nome = isEn && campo.nome_en ? campo.nome_en : campo.nome;
             const cat = rotuloCategoria(campo, isEn);
@@ -549,6 +630,7 @@ export default async function TemporadaPage({
             );
           })}
         </div>
+        )}
       </section>
 
       {/* SEO FAQ SECTION */}
