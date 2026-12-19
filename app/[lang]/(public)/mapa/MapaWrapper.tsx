@@ -1,9 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { MapaMapLibreProps } from "./MapaMapLibre";
+import type { MapaLeafletProps } from "./MapaLeaflet";
 
-const MapaMapLibre = dynamic(() => import("./MapaMapLibre"), {
+const MapaLeaflet = dynamic(() => import("./MapaLeaflet"), {
   ssr: false,
   loading: () => (
     <div className="absolute inset-0 bg-slate-100 flex items-center justify-center">
@@ -17,6 +17,6 @@ const MapaMapLibre = dynamic(() => import("./MapaMapLibre"), {
   ),
 });
 
-export default function MapaWrapper(props: MapaMapLibreProps) {
-  return <MapaMapLibre {...props} />;
+export default function MapaWrapper(props: MapaLeafletProps) {
+  return <MapaLeaflet {...props} />;
 }
