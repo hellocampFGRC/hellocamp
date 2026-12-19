@@ -619,7 +619,7 @@ export default async function DetalhesDoCampo({
       "@type": "ListItem",
       position: 2,
       name: paisVisivel,
-      item: `${baseUrl}/${lang}/pesquisa/pais/${encodeURIComponent(paisReal)}`,
+      item: `${baseUrl}/${lang}/pesquisa/pais/${slugifyTexto(paisReal)}`,
     },
   ];
 
@@ -628,7 +628,7 @@ export default async function DetalhesDoCampo({
       "@type": "ListItem",
       position: 3,
       name: distritoVisivel || distritoReal,
-      item: `${baseUrl}/${lang}/distrito/${encodeURIComponent(distritoReal)}`,
+      item: `${baseUrl}/${lang}/distrito/${slugifyTexto(distritoReal)}`,
     });
   }
 
@@ -790,7 +790,7 @@ export default async function DetalhesDoCampo({
               </Link>
               <span>/</span>
               <Link
-                href={`/${lang}/pesquisa/pais/${encodeURIComponent(paisReal)}`}
+                href={`/${lang}/pesquisa/pais/${slugifyTexto(paisReal)}`}
                 className="hover:text-[#0E3A68] transition-colors no-underline text-slate-400"
               >
                 {paisVisivel}
@@ -799,9 +799,7 @@ export default async function DetalhesDoCampo({
                 <>
                   <span>/</span>
                   <Link
-                    href={`/${lang}/distrito/${encodeURIComponent(
-                      distritoReal
-                    )}`}
+                    href={`/${lang}/distrito/${slugifyTexto(distritoReal)}`}
                     className="hover:text-[#0E3A68] transition-colors no-underline text-slate-400"
                   >
                     {distritoVisivel || distritoReal}

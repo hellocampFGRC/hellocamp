@@ -3,24 +3,15 @@ import { supabase } from "@/lib/supabase";
 import { getCampoUrl } from "@/lib/campoSlug";
 import Link from "next/link";
 import { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import BotaoFavorito from "../components/BotaoFavorito";
 import { precoDoCampo, isCampoSoAdultos, textoIdades, temAvaliacoes } from "@/lib/preco";
 import { ordenarCampos, rotuloCategoria } from "@/lib/campos";
 import { ordenarComDestaque } from "@/lib/campoFlexivel";
 import { Search } from "lucide-react";
+import { camposReais, TEMPORADAS_SEO } from "@/lib/seoProgramatico";
 
 export const dynamic = "force-dynamic";
-
-function normalizeStr(str: string | null | undefined): string {
-  if (!str) return "";
-  return str
-    .toString()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
-}
 
 const MAPA_TEMPORADAS: Record<
   string,
@@ -73,15 +64,127 @@ const MAPA_TEMPORADAS: Record<
     termosBusca: ["carnaval", "fevereiro"],
     icone: "",
   },
+  // Hubs de categoria principais (/pt/surf, /pt/futebol, ...): antes
+  // davam 404 e só existia /pt/surf/<local>. Com campos reais são a
+  // página-hub da categoria; sem oferta real redirecionam (ver página).
+  aventura: {
+    pt: "Campos de Férias de Aventura e Natureza",
+    en: "Adventure & Nature Camps",
+    descricaoPt:
+      "Campos de férias de aventura e natureza para crianças e jovens: outdoor, escalada e vida ao ar livre. Compare preços, datas e reserve online.",
+    descricaoEn:
+      "Adventure and nature holiday camps for children and teens: outdoor activities and life in nature. Compare prices and dates and book online.",
+    termosBusca: ["aventura", "natureza"],
+    icone: "",
+  },
+  natureza: {
+    pt: "Campos de Férias na Natureza",
+    en: "Nature & Outdoor Camps",
+    descricaoPt:
+      "Campos de férias na natureza para crianças e jovens: aventura ao ar livre, floresta e atividades outdoor. Compare preços e reserve online.",
+    descricaoEn:
+      "Nature and outdoor holiday camps for children and teens: adventure, forest and outdoor activities. Compare prices and book online.",
+    termosBusca: ["natureza", "aventura"],
+    icone: "",
+  },
+  linguas: {
+    pt: "Campos de Línguas no Estrangeiro",
+    en: "Language Camps Abroad",
+    descricaoPt:
+      "Campos de férias de línguas e cursos no estrangeiro para crianças e jovens: inglês, espanhol e imersão cultural. Compare e reserve online.",
+    descricaoEn:
+      "Language holiday camps and courses abroad for children and teens: English, Spanish and cultural immersion. Compare prices and book online.",
+    termosBusca: ["linguas", "ingles"],
+    icone: "",
+  },
+  ingles: {
+    pt: "Campos de Férias de Inglês",
+    en: "English Holiday Camps",
+    descricaoPt:
+      "Campos de férias de inglês para crianças e jovens em Portugal e no estrangeiro, com imersão e atividades. Compare preços e reserve online.",
+    descricaoEn:
+      "English holiday camps for children and teens in Portugal and abroad, with immersion and activities. Compare prices and book online.",
+    termosBusca: ["ingles", "english"],
+    icone: "",
+  },
+  surf: {
+    pt: "Campos de Férias de Surf",
+    en: "Surf Camps for Kids & Teens",
+    descricaoPt:
+      "Campos e aulas de surf para crianças e jovens: iniciação e aperfeiçoamento com monitores certificados. Compare preços, praias e reserve online.",
+    descricaoEn:
+      "Surf camps and lessons for children and teens: beginner to advanced with certified instructors. Compare prices and beaches and book online.",
+    termosBusca: ["surf"],
+    icone: "",
+  },
+  desporto: {
+    pt: "Campos de Férias Desportivos",
+    en: "Multi-Sports Holiday Camps",
+    descricaoPt:
+      "Campos de férias desportivos para crianças e jovens: futebol, judo e multi-desporto com monitores qualificados. Compare e reserve online.",
+    descricaoEn:
+      "Multi-sports holiday camps for children and teens: football, judo and more with qualified coaches. Compare prices and book online.",
+    termosBusca: ["desporto"],
+    icone: "",
+  },
+  futebol: {
+    pt: "Campos de Férias de Futebol",
+    en: "Football Camps for Kids & Teens",
+    descricaoPt:
+      "Campos de férias de futebol para crianças e jovens: treinos, técnica e jogos com treinadores qualificados. Compare preços e reserve online.",
+    descricaoEn:
+      "Football holiday camps for children and teens: training, technique and matches with qualified coaches. Compare prices and book online.",
+    termosBusca: ["futebol", "football"],
+    icone: "",
+  },
+  tecnologia: {
+    pt: "Campos de Tecnologia e Robótica",
+    en: "Tech, Science & Robotics Camps",
+    descricaoPt:
+      "Campos de férias de tecnologia, ciência e robótica para crianças e jovens: programação e projetos práticos. Compare preços e reserve online.",
+    descricaoEn:
+      "Technology, science and robotics holiday camps for children and teens: coding and hands-on projects. Compare prices and book online.",
+    termosBusca: ["tecnologia", "robotica"],
+    icone: "",
+  },
+  artes: {
+    pt: "Campos de Artes e Criatividade",
+    en: "Arts & Creative Holiday Camps",
+    descricaoPt:
+      "Campos de férias de artes, teatro e criatividade para crianças e jovens: música, dança e oficinas. Compare preços, datas e reserve online.",
+    descricaoEn:
+      "Arts, theatre and creative holiday camps for children and teens: music, dance and workshops. Compare prices and dates and book online.",
+    termosBusca: ["artes", "criatividade"],
+    icone: "",
+  },
 };
 
-// Só estes 4 slugs PT existem (em /pt e /en, como o sitemap gera).
-// Qualquer outro segmento único é 404, não uma landing inventada.
-const TEMPORADAS_VALIDAS = new Set(Object.keys(MAPA_TEMPORADAS));
+// Só estes slugs PT existem (em /pt e /en): temporadas + hubs de
+// categoria. Qualquer outro segmento único é 404, não uma landing
+// inventada. "campos-de-ferias" é a intenção genérica da pesquisa.
+const TEMPORADAS_VALIDAS = new Set([
+  ...Object.keys(MAPA_TEMPORADAS),
+  "campos-de-ferias",
+]);
+
+const REDIRECT_SEM_OFERTA: Record<string, string> = {
+  futebol: "/desporto",
+  tecnologia: "/pesquisa?categoria=tecnologia",
+  artes: "/pesquisa?categoria=artes",
+};
 
 function dadosTemporadaOu404(temporada: string) {
   if (!TEMPORADAS_VALIDAS.has(temporada)) notFound();
-  return MAPA_TEMPORADAS[temporada];
+  return (
+    MAPA_TEMPORADAS[temporada] ?? {
+      pt: "Campos de Férias",
+      en: "Holiday Camps",
+      descricaoPt: "Compare e reserve campos de férias na HelloCamp.",
+      descricaoEn: "Compare and book holiday camps on HelloCamp.",
+      termosBusca: [],
+      icone: "",
+    }
+  );
 }
 
 export async function generateMetadata({
@@ -104,15 +207,33 @@ export async function generateMetadata({
 
   const metaDesc = isEn ? dadosTemp.descricaoEn : dadosTemp.descricaoPt;
 
+  // Natureza é alias de aventura (mesmos campos): uma só URL canónica.
+  const slugCanonico = tempNorm === "natureza" ? "aventura" : tempNorm;
+
+  // Hub/temporada só indexa com pelo menos 1 campo real; sem oferta a
+  // página redireciona (categorias) ou mostra sugestões noindex.
+  // Se a DB falhar, não noindexar em massa.
+  let indexable = tempNorm !== "campos-de-ferias";
+  if (indexable) {
+    const { data, error } = await supabase
+      .from("campos")
+      .select(
+        'nome, nome_en, categoria, categoria_en, "Distrito", local, local_en, pais, pais_en, idade, idade_min, descricao, pacotes, calendario_funcionamento'
+      )
+      .eq("ativo", true);
+    if (!error) indexable = camposReais(data || [], slugCanonico).length >= 1;
+  }
+
   return {
     title: metaTitle,
     description: metaDesc,
+    robots: { index: indexable, follow: true },
     alternates: {
-      canonical: `https://www.hellocamp.pt/${lang}/${tempNorm}`,
+      canonical: `https://www.hellocamp.pt/${lang}/${slugCanonico}`,
       languages: {
-        "pt-PT": `https://www.hellocamp.pt/pt/${tempNorm}`,
-        "en-US": `https://www.hellocamp.pt/en/${tempNorm}`,
-        "x-default": `https://www.hellocamp.pt/pt/${tempNorm}`,
+        "pt-PT": `https://www.hellocamp.pt/pt/${slugCanonico}`,
+        "en-US": `https://www.hellocamp.pt/en/${slugCanonico}`,
+        "x-default": `https://www.hellocamp.pt/pt/${slugCanonico}`,
       },
     },
     openGraph: {
@@ -146,23 +267,27 @@ export default async function TemporadaPage({
   const tempNorm = temporada;
   const dadosTemp = dadosTemporadaOu404(temporada);
 
-  const { data: todosCampos } = await supabase
+  // A intenção genérica "campos de férias" é a pesquisa.
+  if (tempNorm === "campos-de-ferias") redirect(`/${lang}/pesquisa`);
+
+  const { data: todosCampos, error: erroCampos } = await supabase
     .from("campos")
     .select("*")
     .eq("ativo", true);
 
   const listaCampos = todosCampos || [];
 
-  const camposDaTemporada = listaCampos.filter((c) => {
-    if (isCampoSoAdultos(c)) return false;
-    if (tempNorm === "verao") return true;
-    const texto = normalizeStr(
-      `${c.nome || ""} ${c.categoria || ""} ${c.descricao || ""} ${JSON.stringify(
-        c.pacotes || ""
-      )}`
-    );
-    return dadosTemp.termosBusca.some((termo) => texto.includes(termo));
-  });
+  // Campos reais da temporada/categoria (mesma regra do sitemap).
+  const camposDaTemporada = camposReais(listaCampos, tempNorm);
+
+  // Hub de categoria sem um único campo real: redirect sensato para a
+  // categoria-mãe/pesquisa filtrada, em vez de 404 ou página fina.
+  // Temporadas mantêm a página (sugestões + noindex). Sem dados da DB
+  // não redirecionar: pode ser falha temporária.
+  const ehTemporada = (TEMPORADAS_SEO as readonly string[]).includes(tempNorm);
+  if (!erroCampos && !ehTemporada && camposDaTemporada.length === 0) {
+    redirect(`/${lang}${REDIRECT_SEM_OFERTA[tempNorm] ?? "/pesquisa"}`);
+  }
 
   const camposParaMostrar = ordenarComDestaque(
     ordenarCampos(
@@ -283,7 +408,7 @@ export default async function TemporadaPage({
 
           <div className="inline-flex items-center gap-2 bg-[#2563EB] text-white text-[11px] font-black uppercase tracking-widest px-3.5 py-1.5 rounded-md mb-4">
             <span>{dadosTemp.icone}</span>
-            {isEn ? `Season ${anoAtual}` : `Edição ${anoAtual}`}
+            {ehTemporada ? (isEn ? `Season ${anoAtual}` : `Edição ${anoAtual}`) : isEn ? "Verified programs" : "Programas verificados"}
           </div>
 
           <h1 className="text-3xl md:text-5xl lg:text-6xl font-black tracking-tight text-white mb-6 leading-[1.1]">
@@ -300,8 +425,11 @@ export default async function TemporadaPage({
               { slug: "natal", label: isEn ? "Christmas" : "Natal" },
               { slug: "pascoa", label: isEn ? "Easter" : "Páscoa" },
               { slug: "carnaval", label: isEn ? "Carnival" : "Carnaval" },
-              { slug: "aventura/portugal", label: isEn ? "Adventure" : "Aventura" },
-              { slug: "surf/portugal", label: "Surf" },
+              { slug: "aventura", label: isEn ? "Adventure" : "Aventura" },
+              { slug: "surf", label: "Surf" },
+              { slug: "linguas", label: isEn ? "Languages" : "Línguas" },
+              { slug: "ingles", label: isEn ? "English" : "Inglês" },
+              { slug: "desporto", label: isEn ? "Sports" : "Desporto" },
             ].map((e) => (
               <Link
                 key={e.slug}

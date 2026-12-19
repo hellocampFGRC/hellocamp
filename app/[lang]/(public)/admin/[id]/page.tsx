@@ -49,6 +49,9 @@ export async function generateMetadata({
       ? `Discover all holiday camps and programs by ${nomeReal} on HelloCamp.`
       : `Descubra todos os campos de férias e programas de ${nomeReal} na HelloCamp.`,
     ogType: "profile",
+    // Duplicado do perfil de parceiro com UUID no URL: noindex
+    // (admin/* também está bloqueado no robots.txt).
+    indexable: false,
   });
 }
 
