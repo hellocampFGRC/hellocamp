@@ -16,7 +16,7 @@ import {
 } from "@/lib/campos";
 import {
   filtrarCamposMapa, filtrosDeQuery, queryDeFiltros, temFiltrosAtivos,
-  opcoesDistrito, coordenadasValidas, FAIXAS_IDADE, TETOS_PRECO,
+  opcoesDistrito, coordenadasDoCampo, FAIXAS_IDADE, TETOS_PRECO,
   type FiltrosMapa,
 } from "@/lib/mapaFiltros";
 
@@ -170,7 +170,7 @@ function MapaConteudo({ lang }: { lang: string }) {
     [campos, filtros]
   );
   const comCoordenadas = useMemo(
-    () => camposFiltrados.filter((c) => coordenadasValidas(c)).length,
+    () => camposFiltrados.filter((c) => coordenadasDoCampo(c)).length,
     [camposFiltrados]
   );
   const filtrosAtivos = temFiltrosAtivos(filtros);
@@ -452,7 +452,7 @@ function MapaConteudo({ lang }: { lang: string }) {
               const preco = precoDoCampo(c, isEn);
               const idades = textoIdades(c, isEn);
               const selecionado = String(c.id) === String(selecionadoId);
-              const semPin = !coordenadasValidas(c);
+              const semPin = !coordenadasDoCampo(c);
 
               return (
                 <article

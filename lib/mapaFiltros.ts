@@ -249,3 +249,94 @@ export function coordenadasValidas(campo: CampoLike): { lat: number; lng: number
   if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
   return { lat, lng };
 }
+
+// --- Coordenadas aproximadas (fallback) + enquadramento inicial ---
+
+// Centroides de cidades/distritos/países frequentes. Usados SÓ quando o
+// campo ativo não tem latitude/longitude na BD, para não desaparecer do
+// mapa; o pin fica na cidade/localidade indicada no próprio campo.
+const CENTROIDES: Array<[RegExp, number, number]> = [
+  [/alges|miraflores|oeiras|carcavelos|cascais|lisboa/i, 38.7223, -9.1393],
+  [/porto|matosinhos|gaia/i, 41.1579, -8.6291],
+  [/braga/i, 41.5454, -8.4265],
+  [/coimbra/i, 40.2033, -8.4103],
+  [/faro|algarve|albufeira|lagos/i, 37.0194, -7.9322],
+  [/aveiro/i, 40.6405, -8.6538],
+  [/setubal|sesimbra|caparica|almada/i, 38.5244, -8.8882],
+  [/barcelona/i, 41.3874, 2.1686],
+  [/madri|madrid/i, 40.4168, -3.7038],
+  [/tarragona/i, 41.1189, 1.2445],
+  [/alicante/i, 38.3452, -0.4815],
+  [/valencia/i, 39.4699, -0.3763],
+  [/londres|london/i, 51.5074, -0.1278],
+  [/cambridge/i, 52.2053, 0.1218],
+  [/liverpool/i, 53.4084, -2.9916],
+  [/edimburgo|edinburgh/i, 55.9533, -3.1883],
+  [/milao|milan/i, 45.4642, 9.19],
+  [/verona/i, 45.4384, 10.9916],
+  [/florenca|florence/i, 43.7696, 11.2558],
+  [/larnaca|larnaca|limassol|troodos|chipre|cyprus/i, 34.9229, 33.6233],
+  [/malta|valeta|valletta/i, 35.8989, 14.5146],
+  [/cidade do cabo|cape town/i, -33.9249, 18.4241],
+  [/paris/i, 48.8566, 2.3522],
+  [/berlim|berlin/i, 52.52, 13.405],
+  [/munique|munich/i, 48.1351, 11.582],
+  [/zurique|zurich/i, 47.3769, 8.5417],
+  [/marrocos|morocco|agadir|marraquexe|marrakech/i, 31.6295, -7.9811],
+];
+
+const CENTROIDE_PAIS: Record<string, [number, number]> = {
+  portugal: [39.6, -8.5],
+  espanha: [40.2, -3.6],
+  spain: [40.2, -3.6],
+  "reino unido": [54.0, -2.5],
+  "united kingdom": [54.0, -2.5],
+  italia: [42.8, 12.8],
+  italy: [42.8, 12.8],
+  chipre: [35.1, 33.4],
+  cyprus: [35.1, 33.4],
+  malta: [35.9, 14.45],
+  franca: [46.6, 2.5],
+  france: [46.6, 2.5],
+  alemanha: [51.1, 10.4],
+  germany: [51.1, 10.4],
+  suica: [46.8, 8.2],
+  switzerland: [46.8, 8.2],
+  marrocos: [31.8, -6.0],
+  morocco: [31.8, -6.0],
+  "africa do sul": [-29.0, 25.0],
+  "south africa": [-29.0, 25.0],
+};
+
+/** Coordenadas reais ou, em falta, centroide aproximado do local/país. */
+export function coordenadasDoCampo(
+  campo: CampoLike
+): { lat: number; lng: number; aproximada: boolean } | null {
+  const pais = normalizarTextoMapa(campo?.pais || campo?.Pais || campo?.pais_en);
+  if (pais === "online") return null; // programa online não tem pin físico
+  const reais = coordenadasValidas(campo);
+  if (reais) return { ...reais, aproximada: false };
+  // Local primeiro (mais específico), depois distrito/nome.
+  for (const parte of [campo?.local, campo?.local_en, campo?.Distrito, campo?.nome]) {
+    const texto = normalizarTextoMapa(parte);
+    if (!texto) continue;
+    for (const [re, lat, lng] of CENTROIDES) {
+      if (re.test(texto)) return { lat, lng, aproximada: true };
+    }
+  }
+  const doPais = CENTROIDE_PAIS[pais];
+  if (doPais) return { lat: doPais[0], lng: doPais[1], aproximada: true };
+  return null;
+}
+
+/**
+ * Pins a enquadrar na vista inicial: os europeus (maioria da oferta).
+ * Sem isto, um pin na África do Sul encolhia a Europa a um canto; com
+ * filtro de país, o enquadramento passa a ser o dos resultados.
+ */
+export function pinsParaEnquadrar<T extends PontoMapa>(pins: T[]): T[] {
+  const europeus = pins.filter(
+    (p) => p.latitude >= 34 && p.latitude <= 62 && p.longitude >= -13 && p.longitude <= 36
+  );
+  return europeus.length >= 2 ? europeus : pins;
+}

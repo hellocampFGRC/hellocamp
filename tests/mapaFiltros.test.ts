@@ -8,6 +8,8 @@ import {
   queryDeFiltros,
   agruparPins,
   coordenadasValidas,
+  coordenadasDoCampo,
+  pinsParaEnquadrar,
   opcoesDistrito,
   FILTROS_VAZIOS,
 } from "../lib/mapaFiltros.ts";
@@ -132,4 +134,23 @@ test("coordenadas e distritos", () => {
     opcoesDistrito([campo(), campo({ Distrito: "Porto" }), campo({ Distrito: "lisboa" }), campo({ Distrito: "" })]),
     ["Lisboa", "Porto"]
   );
+});
+
+test("coordenadas aproximadas e enquadramento inicial", () => {
+  // Sem coords na BD: centroide da localidade indicada no campo.
+  const alges = coordenadasDoCampo(campo({ latitude: null, longitude: null, local: "Miraflores, Algés", pais: "Portugal" }));
+  assert.ok(alges && alges.aproximada && alges.lat > 38 && alges.lat < 39.5);
+  const chipre = coordenadasDoCampo(campo({ latitude: null, longitude: null, local: "Larnaca", pais: "Chipre" }));
+  assert.ok(chipre && chipre.lng > 32);
+  // Online nunca tem pin, mesmo com coords herdadas.
+  assert.equal(coordenadasDoCampo(campo({ pais: "Online" })), null);
+  // Reais têm prioridade.
+  assert.deepEqual(coordenadasDoCampo(campo()), { lat: 38.7, lng: -9.3, aproximada: false });
+  // Enquadramento inicial europeu ignora outlier intercontinental.
+  const pins = [
+    { id: 1, latitude: 38.7, longitude: -9.3 },
+    { id: 2, latitude: 52.2, longitude: 0.13 },
+    { id: 3, latitude: -33.9, longitude: 18.4 },
+  ];
+  assert.equal(pinsParaEnquadrar(pins).length, 2);
 });
