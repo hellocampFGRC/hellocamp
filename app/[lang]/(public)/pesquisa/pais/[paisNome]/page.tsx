@@ -9,6 +9,7 @@ import BotaoFavorito from "../../../../(public)/components/BotaoFavorito";
 import { unstable_cache } from "next/cache";
 import { buildMetadata } from "@/lib/seo";
 import { Tent } from "lucide-react";
+import { camposReais, slugifySeo, MIN_CAMPOS_INDEXAVEL } from "@/lib/seoProgramatico";
 
 export const dynamic = "force-dynamic";
 
@@ -59,7 +60,13 @@ const PAISES_SINONIMOS: Record<string, { pt: string; en: string; termos: string[
 
 function resolverPaisNomes(raw: string) {
   const clean = decodeURIComponent(raw).replace(/[%_]/g, "").trim();
-  const key = clean.toLowerCase();
+  // Aceita nome ("Reino Unido", "África do Sul") e slug canónico
+  // minúsculo ("reino-unido", "africa-do-sul").
+  const key = clean
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/-/g, " ");
   const encontrado = PAISES_SINONIMOS[key];
   if (encontrado) return encontrado;
   return { pt: clean, en: clean, termos: [clean] };
@@ -120,12 +127,22 @@ export async function generateMetadata({
     ? pais?.nome_en || info.en
     : pais?.nome || info.pt;
 
+  // Só indexa com oferta real suficiente no país (mesma regra do
+  // sitemap); país com 0-1 campos fica noindex.
+  const camposPais = await getCamposPorPaisCache(info.pt);
+  const indexable =
+    camposReais(camposPais, "campos-de-ferias", slugifySeo(info.pt)).length >=
+    MIN_CAMPOS_INDEXAVEL;
+
   // seo_titulo/seo_descricao da BD podem ser longos ou já trazer a marca:
   // buildMetadata trunca para <=60/<=160 e remove "HelloCamp" duplicado.
   return buildMetadata({
     lang,
-    // A rota resolve pelo nome PT nas duas línguas.
-    path: `/pesquisa/pais/${info.pt}`,
+    // Canonical minúsculo com slug, igual nas duas línguas: é a única
+    // URL da intenção "campos neste país" (campos-de-ferias/<país>
+    // canonicaliza para aqui).
+    path: `/pesquisa/pais/${slugifySeo(info.pt)}`,
+    indexable,
     title:
       (isEn ? pais?.seo_titulo_en : pais?.seo_titulo) ||
       (isEn
@@ -251,7 +268,7 @@ export default async function PesquisaPorPais({
   ];
 
   const baseUrl = "https://www.hellocamp.pt";
-  const pageUrl = `${baseUrl}/${lang}/pesquisa/pais/${encodeURIComponent(
+  const pageUrl = `${baseUrl}/${lang}/pesquisa/pais/${slugifySeo(
     nomePaisInicial
   )}`;
 
@@ -343,9 +360,7 @@ export default async function PesquisaPorPais({
       <section className="bg-white border-b border-slate-200 py-4 px-4 md:px-6 sticky top-[72px] md:top-[80px] z-30 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
         <div className="max-w-[1100px] mx-auto">
           <form
-            action={`/${lang}/pesquisa/pais/${encodeURIComponent(
-              nomePaisInicial
-            )}`}
+            action={`/${lang}/pesquisa/pais/${slugifySeo(nomePaisInicial)}`}
             method="GET"
             className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3 items-center"
           >
@@ -407,9 +422,7 @@ export default async function PesquisaPorPais({
 
             {(categoriaParam || distritoParam || idadeParam || dataParam) && (
               <Link
-                href={`/${lang}/pesquisa/pais/${encodeURIComponent(
-                  nomePaisInicial
-                )}`}
+                href={`/${lang}/pesquisa/pais/${slugifySeo(nomePaisInicial)}`}
                 className="text-xs font-bold text-red-500 hover:text-red-600 text-center sm:text-left transition-colors lg:col-span-5 uppercase tracking-widest bg-red-50 w-max px-3 py-1.5 rounded-lg border border-red-100 no-underline"
               >
                 ✕ {isEn ? "Clear filters" : "Limpar filtros"}
@@ -432,9 +445,7 @@ export default async function PesquisaPorPais({
                 : "Não encontrámos resultados exatos. Tente remover o filtro da data ou pesquisar noutra categoria."}
             </p>
             <Link
-              href={`/${lang}/pesquisa/pais/${encodeURIComponent(
-                nomePaisInicial
-              )}`}
+              href={`/${lang}/pesquisa/pais/${slugifySeo(nomePaisInicial)}`}
               className="mt-4 bg-slate-900 text-white font-bold px-6 py-3 rounded-xl hover:bg-slate-800 transition-colors shadow-lg no-underline"
             >
               {isEn ? "Clear all filters" : "Ver todos os programas"}
@@ -572,9 +583,7 @@ export default async function PesquisaPorPais({
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <Link
-              href={`/${lang}/pesquisa/pais/${encodeURIComponent(
-                nomePaisInicial
-              )}?categoria=Desporto`}
+              href={`/${lang}/pesquisa/pais/${slugifySeo(nomePaisInicial)}?categoria=Desporto`}
               className="p-6 bg-slate-50 border border-slate-200 rounded-2xl hover:border-slate-900 transition-colors text-base font-black text-slate-800 no-underline flex items-center justify-between group shadow-sm hover:shadow-lg"
             >
               <span className="flex items-center gap-3">
@@ -585,9 +594,7 @@ export default async function PesquisaPorPais({
               </span>
             </Link>
             <Link
-              href={`/${lang}/pesquisa/pais/${encodeURIComponent(
-                nomePaisInicial
-              )}?categoria=Línguas`}
+              href={`/${lang}/pesquisa/pais/${slugifySeo(nomePaisInicial)}?categoria=Línguas`}
               className="p-6 bg-slate-50 border border-slate-200 rounded-2xl hover:border-slate-900 transition-colors text-base font-black text-slate-800 no-underline flex items-center justify-between group shadow-sm hover:shadow-lg"
             >
               <span className="flex items-center gap-3">
@@ -598,9 +605,7 @@ export default async function PesquisaPorPais({
               </span>
             </Link>
             <Link
-              href={`/${lang}/pesquisa/pais/${encodeURIComponent(
-                nomePaisInicial
-              )}?categoria=Aventura`}
+              href={`/${lang}/pesquisa/pais/${slugifySeo(nomePaisInicial)}?categoria=Aventura`}
               className="p-6 bg-slate-50 border border-slate-200 rounded-2xl hover:border-slate-900 transition-colors text-base font-black text-slate-800 no-underline flex items-center justify-between group shadow-sm hover:shadow-lg"
             >
               <span className="flex items-center gap-3">

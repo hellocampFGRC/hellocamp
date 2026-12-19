@@ -4,6 +4,7 @@ import { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
 import { buildMetadata } from "@/lib/seo";
 import { Landmark } from "lucide-react";
+import { slugifySeo } from "@/lib/seoProgramatico";
 
 export const dynamic = "force-dynamic";
 
@@ -169,7 +170,7 @@ export default async function InstitucionalDistritoPage({
           </Link>
 
           <Link
-            href={`/${lang}/distrito/${encodeURIComponent(nomeDistrito)}`}
+            href={`/${lang}/distrito/${slugifySeo(nomeDistrito)}`}
             className="text-xs font-black uppercase tracking-widest text-white bg-[#2563EB] hover:bg-blue-700 px-4 py-2.5 rounded-md inline-flex items-center gap-2 no-underline"
           >
              Ver Campos Privados em {nomeDistrito} &rarr;

@@ -3,11 +3,17 @@ import { supabase } from "@/lib/supabase";
 import { getCampoUrl } from "@/lib/campoSlug";
 import Link from "next/link";
 import { ordenarCampos, rotuloCategoria } from "@/lib/campos";
-import { isCampoSoAdultos } from "@/lib/preco";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import BotaoFavorito from "@/app/[lang]/(public)/components/BotaoFavorito";
 import { buildMetadata } from "@/lib/seo";
+import {
+  caminhoCanonicoCombinacao,
+  camposReais,
+  combinacaoIndexavel,
+  MIN_CAMPOS_INDEXAVEL,
+} from "@/lib/seoProgramatico";
+import { ordenarComDestaque } from "@/lib/campoFlexivel";
 import { Map, Tent } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -242,51 +248,13 @@ function obterDadosLocal(locSlug: string) {
 }
 
 function filtrarCamposSEO(camposBrutos: any[], catSlug: string, locSlug: string) {
-  const campos = camposBrutos.filter((c) => !isCampoSoAdultos(c));
-  const infoCat = obterDadosCategoria(catSlug);
-  const normLoc = normalizeStr(decodeURIComponent(locSlug).replace(/-/g, " "));
-
-  const matchesCategoria = (c: any) => {
-    if (infoCat.isGenerico) return true;
-    const textoCampo = normalizeStr(
-      `${c.nome || ""} ${c.nome_en || ""} ${c.categoria || ""} ${c.categoria_en || ""} ${
-        c.descricao || ""
-      } ${JSON.stringify(c.pacotes || "")}`
-    );
-    if (infoCat.isEpoca && normalizeStr(catSlug) === "verao") {
-      return true;
-    }
-    return infoCat.termos.some((termo) => textoCampo.includes(termo));
-  };
-
-  const matchesLocal = (c: any) => {
-    if (normLoc === "todos" || normLoc === "europa" || normLoc === "mundo") return true;
-    const textoLocal = normalizeStr(
-      `${c.local || ""} ${c.local_en || ""} ${c.Distrito || ""} ${c.pais || ""} ${c.Pais || ""} ${c.nome || ""} ${
-        c.descricao || ""
-      }`
-    );
-    if (normLoc === "algarve") {
-      return textoLocal.includes("algarve") || textoLocal.includes("faro") || textoLocal.includes("portimao") || textoLocal.includes("lagos");
-    }
-    if (normLoc === "anadia") {
-      return textoLocal.includes("anadia") || textoLocal.includes("aveiro") || textoLocal.includes("bairrada") || textoLocal.includes("curia");
-    }
-    if (normLoc === "cascais") {
-      return textoLocal.includes("cascais") || textoLocal.includes("estoril") || textoLocal.includes("carcavelos") || textoLocal.includes("guincho");
-    }
-    if (normLoc === "reino unido") {
-      return textoLocal.includes("reino unido") || textoLocal.includes("united kingdom") || textoLocal.includes("cambridge") || textoLocal.includes("uk");
-    }
-    if (normLoc === "africa do sul") {
-      return textoLocal.includes("africa do sul") || textoLocal.includes("south africa") || textoLocal.includes("cape town") || textoLocal.includes("cidade do cabo");
-    }
-    return textoLocal.includes(normLoc);
-  };
-
-  const exatos = campos.filter((c) => matchesCategoria(c) && matchesLocal(c));
-  const mesmaLocalizacao = campos.filter((c) => matchesLocal(c));
-  const mesmaCategoria = campos.filter((c) => matchesCategoria(c));
+  // "Exatos" = oferta real da combinação (mesma regra do sitemap):
+  // categoria e local reais, sem programas só de adultos. Sem exatos
+  // suficientes a página continua a responder 200 com sugestões, mas
+  // sai noindex (ver generateMetadata) em vez de fingir oferta local.
+  const exatos = camposReais(camposBrutos, catSlug, locSlug);
+  const mesmaLocalizacao = camposReais(camposBrutos, "campos-de-ferias", locSlug);
+  const mesmaCategoria = camposReais(camposBrutos, catSlug);
 
   return {
     exatos,
@@ -297,7 +265,7 @@ function filtrarCamposSEO(camposBrutos: any[], catSlug: string, locSlug: string)
         ? mesmaLocalizacao.slice(0, 6)
         : mesmaCategoria.length > 0
         ? mesmaCategoria.slice(0, 6)
-        : campos.slice(0, 6),
+        : camposBrutos.slice(0, 6),
   };
 }
 
@@ -325,11 +293,42 @@ export async function generateMetadata({
   const cleanCat = normalizeStr(categoria).replace(/\s+/g, "-");
   const cleanLoc = normalizeStr(localizacao).replace(/\s+/g, "-");
 
+  // Indexável só com oferta real suficiente (>= 2 campos da categoria
+  // neste local), a mesma regra do sitemap. Aliases (natureza, verao/<local>,
+  // campos-de-ferias em distrito/país, slugs EN) canonicalizam para a
+  // única URL da intenção. Se a DB falhar, não noindexar em massa.
+  const { data: camposData, error: erroCampos } = await supabase
+    .from("campos")
+    .select(
+      'nome, nome_en, categoria, categoria_en, "Distrito", local, local_en, pais, pais_en, idade, idade_min, descricao, pacotes, calendario_funcionamento'
+    )
+    .eq("ativo", true);
+  const listaCampos = camposData || [];
+  const canonico = caminhoCanonicoCombinacao(cleanCat, cleanLoc);
+  let indexable = true;
+  if (!erroCampos) {
+    if (canonico) {
+      const locCanonico = canonico.split("/").pop() || cleanLoc;
+      const catCanonica = canonico.startsWith("/aventura/")
+        ? "aventura"
+        : canonico.startsWith("/distrito/") ||
+          canonico.startsWith("/pesquisa/")
+        ? "campos-de-ferias"
+        : cleanCat;
+      indexable = combinacaoIndexavel(listaCampos, catCanonica, locCanonico);
+    } else {
+      indexable =
+        camposReais(listaCampos, cleanCat, cleanLoc).length >=
+        MIN_CAMPOS_INDEXAVEL;
+    }
+  }
+
   return buildMetadata({
     lang,
     title: metaTitle,
     description: metaDescription,
-    path: `/${cleanCat}/${cleanLoc}`,
+    path: canonico ?? `/${cleanCat}/${cleanLoc}`,
+    indexable,
     keywords: isEn
       ? [
           `${infoCat.en} ${infoLoc.en}`,
@@ -382,7 +381,7 @@ export default async function CategoriaLocalizacaoPage({
     notFound();
   }
   const { exatos, sugeridos } = filtrarCamposSEO(listaCompleta, categoria, localizacao);
-  const camposParaMostrar = ordenarCampos(exatos.length > 0 ? exatos : sugeridos);
+  const camposParaMostrar = ordenarComDestaque(ordenarCampos(exatos.length > 0 ? exatos : sugeridos));
 
   let precoMinimoGlobal = 0;
   camposParaMostrar.forEach((c) => {
@@ -456,7 +455,7 @@ export default async function CategoriaLocalizacaoPage({
             "@type": "ListItem",
             position: 2,
             name: isEn ? infoCat.en : infoCat.pt,
-            item: `${baseUrl}/${lang}/${cleanCat}/portugal`,
+            item: `${baseUrl}/${lang}/${cleanCat === "campos-de-ferias" ? "pesquisa" : cleanCat === "natureza" ? "aventura" : cleanCat}`,
           },
           {
             "@type": "ListItem",
@@ -512,7 +511,7 @@ export default async function CategoriaLocalizacaoPage({
             </Link>
             <span>/</span>
             <Link
-              href={`/${lang}/${cleanCat}/portugal`}
+              href={`/${lang}/${cleanCat === "campos-de-ferias" ? "pesquisa" : cleanCat === "natureza" ? "aventura" : cleanCat}`}
               className="hover:text-[#F59E0B] text-slate-300 no-underline"
             >
               {isEn ? infoCat.en : infoCat.pt}
@@ -786,21 +785,21 @@ export default async function CategoriaLocalizacaoPage({
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
             {[
-              { href: `/${lang}/campos-de-ferias/portugal`, label: "Campos de Férias em Portugal" },
-              { href: `/${lang}/campos-de-ferias/lisboa`, label: "Campos de Férias em Lisboa" },
+              { href: `/${lang}/pesquisa/pais/portugal`, label: "Campos de Férias em Portugal" },
+              { href: `/${lang}/distrito/lisboa`, label: "Campos de Férias em Lisboa" },
               { href: `/${lang}/campos-de-ferias/cascais`, label: "Campos de Férias em Cascais" },
-              { href: `/${lang}/campos-de-ferias/porto`, label: "Campos de Férias no Porto" },
+              { href: `/${lang}/distrito/porto`, label: "Campos de Férias no Porto" },
               { href: `/${lang}/campos-de-ferias/anadia`, label: "Campos de Férias na Anadia" },
-              { href: `/${lang}/verao/portugal`, label: "Campos de Férias de Verão" },
-              { href: `/${lang}/natal/portugal`, label: "Campos de Férias de Natal" },
-              { href: `/${lang}/pascoa/portugal`, label: "Campos de Férias da Páscoa" },
-              { href: `/${lang}/aventura/portugal`, label: "Campos de Férias de Aventura" },
-              { href: `/${lang}/surf/portugal`, label: "Campos de Férias de Surf" },
-              { href: `/${lang}/ingles/reino-unido`, label: "Campos de Inglês no Reino Unido" },
+              { href: `/${lang}/verao`, label: "Campos de Férias de Verão" },
+              { href: `/${lang}/natal`, label: "Campos de Férias de Natal" },
+              { href: `/${lang}/pascoa`, label: "Campos de Férias da Páscoa" },
+              { href: `/${lang}/aventura`, label: "Campos de Férias de Aventura" },
+              { href: `/${lang}/surf`, label: "Campos de Férias de Surf" },
+              { href: `/${lang}/linguas/reino-unido`, label: "Campos de Línguas no Reino Unido" },
               { href: `/${lang}/ingles/malta`, label: "Campos de Inglês em Malta" },
-              { href: `/${lang}/campos-de-ferias/espanha`, label: "Campos de Férias em Espanha" },
-              { href: `/${lang}/campos-de-ferias/marrocos`, label: "Surf Camp em Marrocos" },
-              { href: `/${lang}/campos-de-ferias/africa-do-sul`, label: "Safari Camp África do Sul" },
+              { href: `/${lang}/pesquisa/pais/espanha`, label: "Campos de Férias em Espanha" },
+              { href: `/${lang}/pesquisa/pais/marrocos`, label: "Surf Camp em Marrocos" },
+              { href: `/${lang}/pesquisa/pais/africa-do-sul`, label: "Safari Camp África do Sul" },
               { href: `/${lang}/institucional`, label: "Campos Gratuitos Autarquias" },
             ].map((item) => (
               <Link

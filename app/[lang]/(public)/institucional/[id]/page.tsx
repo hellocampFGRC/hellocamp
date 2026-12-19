@@ -662,7 +662,7 @@ export default async function DetalheIniciativaPage({
                 : `Campos de Férias em ${concelho} →`}
             </Link>
             <Link
-              href={`/${lang}/distrito/${encodeURIComponent(distrito)}`}
+              href={`/${lang}/distrito/${slugifyDistrito(distrito)}`}
               className="block w-full text-center bg-slate-100 hover:bg-slate-200 text-[#0F172A] border border-slate-300 font-black uppercase tracking-widest text-[11px] py-3 rounded-md no-underline transition-colors"
             >
               {isEn

@@ -140,7 +140,10 @@ export async function generateMetadata({
     ogImageAlt: nome,
     ogImageWidth: 800,
     ogImageHeight: 800,
-    indexable: isPublico,
+    // UUID no URL = página fina sem keywords: fora do sitemap e
+    // noindex até os parceiros terem slug próprio. Segue links para
+    // os campos do organizador continuarem descobríveis.
+    indexable: false,
     follow: isPublico,
   });
 }

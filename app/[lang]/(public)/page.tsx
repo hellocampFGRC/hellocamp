@@ -10,6 +10,7 @@ import { buildMetadata } from "@/lib/seo";
 import { precoDoCampo, isCampoSoAdultos, textoIdades, temAvaliacoes } from "@/lib/preco";
 import { ordenarCampos, rotuloCategoria, } from "@/lib/campos";
 import { Map, Search } from "lucide-react";
+import { slugifySeo } from "@/lib/seoProgramatico";
 
 export const dynamic = "force-dynamic";
 
@@ -306,22 +307,22 @@ export default async function HomePage({
   ];
 
   const LINKS_SEO_PROGRAMATICOS = [
-    { url: "campos-de-ferias/portugal", pt: "Campos de Férias em Portugal", en: "Holiday Camps in Portugal" },
-    { url: "campos-de-ferias/lisboa", pt: "Campos de Férias em Lisboa", en: "Summer Camps in Lisbon" },
+    { url: "pesquisa/pais/portugal", pt: "Campos de Férias em Portugal", en: "Holiday Camps in Portugal" },
+    { url: "distrito/lisboa", pt: "Campos de Férias em Lisboa", en: "Summer Camps in Lisbon" },
     { url: "campos-de-ferias/cascais", pt: "Campos de Férias em Cascais", en: "Summer Camps in Cascais" },
-    { url: "campos-de-ferias/porto", pt: "Campos de Férias no Porto", en: "Summer Camps in Porto" },
+    { url: "distrito/porto", pt: "Campos de Férias no Porto", en: "Summer Camps in Porto" },
     { url: "campos-de-ferias/anadia", pt: "Campos de Férias na Anadia", en: "Summer Camps in Anadia" },
     { url: "campos-de-ferias/alvados", pt: "Campos de Férias em Alvados", en: "Holiday Camps in Alvados" },
-    { url: "verao/portugal", pt: "Campos de Férias de Verão", en: "Summer Holiday Camps" },
+    { url: "verao", pt: "Campos de Férias de Verão", en: "Summer Holiday Camps" },
     { url: "natal/portugal", pt: "Campos de Férias de Natal", en: "Christmas Holiday Camps" },
     { url: "pascoa/portugal", pt: "Campos de Férias da Páscoa", en: "Easter Holiday Camps" },
     { url: "aventura/portugal", pt: "Campos de Férias de Aventura", en: "Adventure Camps in Portugal" },
     { url: "linguas/portugal", pt: "Campos de Férias de Línguas", en: "Language Camps" },
-    { url: "surf/portugal", pt: "Campos de Férias de Surf", en: "Surf Camps in Portugal" },
+    { url: "surf", pt: "Campos de Férias de Surf", en: "Surf Camps in Portugal" },
     { url: "ingles/reino-unido", pt: "Cursos de Inglês no Reino Unido", en: "English Camps in the UK" },
     { url: "ingles/malta", pt: "Cursos de Inglês em Malta", en: "English Camps in Malta" },
-    { url: "campos-de-ferias/espanha", pt: "Campos de Férias em Espanha", en: "Summer Camps in Spain" },
-    { url: "campos-de-ferias/africa-do-sul", pt: "Campos de Férias na África do Sul", en: "Safari Camps in South Africa" },
+    { url: "pesquisa/pais/espanha", pt: "Campos de Férias em Espanha", en: "Summer Camps in Spain" },
+    { url: "pesquisa/pais/africa-do-sul", pt: "Campos de Férias na África do Sul", en: "Safari Camps in South Africa" },
     { url: "institucional", pt: "Campos Gratuitos de Autarquias", en: "Free Municipal Camps" },
     { url: "monitores", pt: "Bolsa Nacional de Monitores", en: "Camp Staff Pool" },
   ];
@@ -749,7 +750,7 @@ export default async function HomePage({
                 const nomeDistrito = isEn ? distrito.nome_en : distrito.nome;
                 return (
                   <Link
-                    href={`/${lang}/distrito/${encodeURIComponent(distrito.nome)}`}
+                    href={`/${lang}/distrito/${slugifySeo(distrito.nome)}`}
                     key={distrito.nome}
                     className="group relative block h-[200px] md:h-[220px] w-full overflow-hidden rounded-md bg-slate-900 shadow-sm hover:shadow-xl transition-all duration-300"
                   >
@@ -789,7 +790,7 @@ export default async function HomePage({
                 const nomePais = isEn ? pais.nome_en : pais.nome;
                 return (
                   <Link
-                    href={`/${lang}/pesquisa/pais/${encodeURIComponent(pais.nome)}`}
+                    href={`/${lang}/pesquisa/pais/${slugifySeo(pais.nome)}`}
                     key={pais.nome}
                     className="group relative block h-[220px] md:h-[240px] w-full overflow-hidden rounded-md bg-slate-900 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                   >

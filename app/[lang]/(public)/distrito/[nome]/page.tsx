@@ -9,10 +9,9 @@ import { getCampoUrl } from "@/lib/campoSlug";
 import { unstable_cache } from "next/cache";
 import { buildMetadata } from "@/lib/seo";
 import { Tent } from "lucide-react";
+import { camposReais, slugifySeo, MIN_CAMPOS_INDEXAVEL } from "@/lib/seoProgramatico";
 
 export const dynamic = 'force-dynamic';
-
-const escapeOr = (str: string) => str.replace(/[,()]/g, ' ').trim();
 
 const IMAGENS_DISTRITOS: Record<string, string> = {
   "Lisboa": "https://images.unsplash.com/photo-1585208798174-6cedd86e019a?auto=format&fit=crop&q=80&w=1200",
@@ -29,8 +28,16 @@ const IMAGEM_GENERICA = "https://images.unsplash.com/photo-1596464716127-f2a8298
 
 const getDistritoCache = unstable_cache(
   async (nomeLimpo: string) => {
-    const { data } = await supabase.from('distritos').select('*').ilike('nome', nomeLimpo).single();
-    return data;
+    // Aceita nome ("Lisboa", "Castelo Branco") e slug canónico
+    // minúsculo ("lisboa", "castelo-branco", "evora" sem acento):
+    // compara por slug em JS, o ilike do Postgres é sensível a acentos.
+    const { data } = await supabase.from('distritos').select('*');
+    const alvo = slugifySeo(nomeLimpo);
+    return (
+      (data || []).find(
+        (d: { nome?: string; nome_en?: string }) => slugifySeo(d.nome) === alvo || slugifySeo(d.nome_en) === alvo
+      ) || null
+    );
   },
   ['cache-distrito-detalhe'],
   { revalidate: 86400 } // 24h
@@ -64,7 +71,7 @@ export async function generateMetadata({
   if (!distrito) {
     return buildMetadata({
       lang,
-      path: `/distrito/${nomeLimpo}`,
+      path: `/distrito/${slugifySeo(nomeLimpo)}`,
       title: isEn ? "District Not Found" : "Distrito não encontrado",
       indexable: false,
       follow: false,
@@ -74,12 +81,21 @@ export async function generateMetadata({
   const nomeDistrito = isEn
     ? distrito.nome_en || distrito.nome
     : distrito.nome;
+  // Só indexa com oferta real suficiente no distrito (mesma regra do
+  // sitemap); abaixo disso é guia fino e fica noindex.
+  const camposDistrito = await getCamposNoDistritoCache(distrito.nome);
+  const indexable =
+    camposReais(camposDistrito, "campos-de-ferias", slugifySeo(distrito.nome))
+      .length >= MIN_CAMPOS_INDEXAVEL;
   // seo_titulo/seo_descricao da BD podem ser longos ou já trazer a marca:
   // buildMetadata trunca para <=60/<=160 e remove "HelloCamp" duplicado.
   return buildMetadata({
     lang,
-    path: `/distrito/${distrito.nome}`,
-    // A rota resolve pelo nome PT nas duas línguas.
+    // Canonical minúsculo com slug, igual nas duas línguas: é a única
+    // URL da intenção "campos neste distrito" (campos-de-ferias/<distrito>
+    // canonicaliza para aqui).
+    path: `/distrito/${slugifySeo(distrito.nome)}`,
+    indexable,
     title:
       (isEn ? distrito.seo_titulo_en : distrito.seo_titulo) ||
       (isEn
@@ -105,7 +121,9 @@ export default async function PaginaDoDistrito({
   const nomeLimpo = decodeURIComponent(nome).replace(/[%_]/g, '');
 
   const distrito = await getDistritoCache(nomeLimpo);
-  const camposNoDistrito = (await getCamposNoDistritoCache(nomeLimpo)).filter((c: any) => !isCampoSoAdultos(c));
+  const camposNoDistrito = (
+    distrito ? await getCamposNoDistritoCache(distrito.nome) : []
+  ).filter((c: any) => !isCampoSoAdultos(c));
 
   if (!distrito) {
     return (
@@ -137,7 +155,7 @@ export default async function PaginaDoDistrito({
     "@type": "BreadcrumbList",
     "itemListElement": [
       { "@type": "ListItem", "position": 1, "name": isEn ? "Home" : "Início", "item": `${baseUrl}/${lang}` },
-      { "@type": "ListItem", "position": 2, "name": "Portugal", "item": `${baseUrl}/${lang}/pesquisa/pais/Portugal` },
+      { "@type": "ListItem", "position": 2, "name": "Portugal", "item": `${baseUrl}/${lang}/pesquisa/pais/portugal` },
       { "@type": "ListItem", "position": 3, "name": nomeDistrito, "item": `${baseUrl}/${lang}/distrito/${encodeURIComponent(nomeLimpo)}` }
     ]
   };
@@ -154,7 +172,7 @@ export default async function PaginaDoDistrito({
           <nav className="flex items-center gap-2 text-[10px] font-black text-slate-400 mb-6 tracking-widest uppercase">
             <Link href={`/${lang}`} className="hover:text-[#0E3A68] transition-colors">{isEn ? 'Home' : 'Início'}</Link>
             <span>/</span>
-            <Link href={`/${lang}/pesquisa/pais/Portugal`} className="hover:text-[#0E3A68] transition-colors">Portugal</Link>
+            <Link href={`/${lang}/pesquisa/pais/portugal`} className="hover:text-[#0E3A68] transition-colors">Portugal</Link>
             <span>/</span>
             <span className="text-slate-900">{nomeDistrito}</span>
           </nav>
