@@ -204,12 +204,6 @@ export default function DashboardCliente({
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      const { data: orgData } = await supabase
-        .from("perfis")
-        .select("stripe_account_id")
-        .eq("id", reserva.campos?.organizador_id)
-        .maybeSingle();
-
       const res = await fetch("/api/stripe-checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -222,7 +216,6 @@ export default function DashboardCliente({
             isEn && reserva.campos?.nome_en
               ? reserva.campos.nome_en
               : reserva.campos?.nome || "Programa HelloCamp",
-          stripeAccountId: orgData?.stripe_account_id,
           tipoPagamento: "pagamento_final",
         }),
       });

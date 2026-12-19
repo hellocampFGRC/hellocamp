@@ -10,6 +10,7 @@ import {
   sinalPercentagem, dividirPagamento, opcoesTransporte, custoTransporte,
   turnosDoCampo, checkinDoTurno,
 } from "@/lib/campoFlexivel";
+import { recalcularPrecoCheckout } from "@/lib/checkoutServidor";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -126,7 +127,7 @@ export default function CheckoutPage({
       if (campoData.organizador_id) {
         const { data: orgData } = await supabase
           .from("perfis")
-          .select("id, email, empresa_nome, stripe_account_id")
+          .select("id, email, empresa_nome")
           .eq("id", campoData.organizador_id)
           .maybeSingle();
         setOrganizador(orgData);
@@ -314,42 +315,81 @@ export default function CheckoutPage({
   // =========================================================================
   // CÁLCULOS FINANCEIROS COMPLETOS (PROGRAMA + ALOJAMENTO + TAXAS - DESCONTO)
   // =========================================================================
-  const multiplicador = Number(turnoSelecionado?.multiplicador) || 1;
-  const totalDiasExtras = Number(turnoSelecionado?.quantidade) || 1;
-  const precoBaseUnitario =
-    (Number(turnoSelecionado?.preco) || Number(campo.preco) || 0) *
-    multiplicador;
-
-  const custoAlojamentoUnit = Number(alojamentoSelecionadoUrl?.custoUnit) || 0;
-
-  const custoSeguroUnit = extSeguro
-    ? campo.tipo_extra_seguro === "diario"
-      ? Number(campo.extra_seguro || 0) * totalDiasExtras
-      : Number(campo.extra_seguro || 0)
-    : 0;
-
+  // Preço mostrado = preço recalculado da BD do campo (mesma lib que o
+  // servidor usa para cobrar). Valores vindos no URL são ignorados; só a
+  // seleção (ids/dias) conta. Fallback legado só para links antigos cuja
+  // seleção já não resolve — o servidor rejeita na mesma.
   const opcoesTransporteCampo = opcoesTransporte(campo);
   const opcaoTransporteEscolhida =
     opcoesTransporteCampo.find((o) => o.id === pontoTransporteId) ||
     opcoesTransporteCampo[0];
-  const custoTransporteUnit = extTransporte
-    ? custoTransporte(opcaoTransporteEscolhida, totalDiasExtras)
-    : 0;
 
-  const taxaMatriculaUnit = Number(campo.taxa_matricula) || 0;
-  const taxaMaterialUnit = Number(campo.taxa_material) || 0;
+  const selecaoCheckout = {
+    pacoteId: turnoSelecionado?.id || null,
+    varianteNome: turnoSelecionado?.variante_nome || null,
+    diasSoltos: Array.isArray(turnoSelecionado?.dias_soltos)
+      ? turnoSelecionado.dias_soltos
+      : [],
+    quantidadeCriancas: quantidade,
+    alojamentoId: alojamentoSelecionadoUrl?.id || null,
+    extSeguro,
+    extTransporte,
+    transporteId: extTransporte ? opcaoTransporteEscolhida?.id || null : null,
+  };
 
-  const precoFinalTotal = Math.max(
-    0,
-    (precoBaseUnitario +
-      custoAlojamentoUnit +
-      custoSeguroUnit +
-      custoTransporteUnit +
-      taxaMatriculaUnit +
-      taxaMaterialUnit) *
-      quantidade -
-      descontoUrlValor
-  );
+  let precoServidor: ReturnType<typeof recalcularPrecoCheckout> | null = null;
+  try {
+    precoServidor = recalcularPrecoCheckout(campo, selecaoCheckout, { lang });
+  } catch {
+    precoServidor = null;
+  }
+
+  const totalDiasExtras =
+    precoServidor?.detalhe.totalUnidadesTempo ??
+    (Number(turnoSelecionado?.quantidade) || 1);
+  const precoBaseUnitario =
+    precoServidor?.detalhe.precoBaseUnitario ??
+    (Number(turnoSelecionado?.preco) || Number(campo.preco) || 0) *
+      (Number(turnoSelecionado?.multiplicador) || 1);
+  const custoAlojamentoUnit =
+    precoServidor?.detalhe.custoAlojamentoUnit ??
+    (Number(alojamentoSelecionadoUrl?.custoUnit) || 0);
+  const custoSeguroUnit =
+    precoServidor?.detalhe.custoSeguroUnit ??
+    (extSeguro
+      ? campo.tipo_extra_seguro === "diario"
+        ? Number(campo.extra_seguro || 0) * totalDiasExtras
+        : Number(campo.extra_seguro || 0)
+      : 0);
+  const custoTransporteUnit =
+    precoServidor?.detalhe.custoTransporteUnit ??
+    (extTransporte
+      ? custoTransporte(opcaoTransporteEscolhida, totalDiasExtras)
+      : 0);
+  const taxaMatriculaUnit =
+    precoServidor?.detalhe.taxaMatriculaUnit ??
+    (Number(campo.taxa_matricula) || 0);
+  const taxaMaterialUnit =
+    precoServidor?.detalhe.taxaMaterialUnit ??
+    (Number(campo.taxa_material) || 0);
+  const descontoEfetivoValor =
+    precoServidor?.detalhe.descontoTotal ?? descontoUrlValor;
+  const descontoEfetivoNome =
+    precoServidor?.detalhe.descontoNome || descontoUrlNome;
+
+  const precoFinalTotal =
+    precoServidor?.total ??
+    Math.max(
+      0,
+      (precoBaseUnitario +
+        custoAlojamentoUnit +
+        custoSeguroUnit +
+        custoTransporteUnit +
+        taxaMatriculaUnit +
+        taxaMaterialUnit) *
+        quantidade -
+        descontoUrlValor
+    );
 
   const tipoPagamentoEfetivo =
     campo?.tipo_pagamento || contratoData.tipoPagamento || "100_total";
@@ -442,13 +482,13 @@ export default function CheckoutPage({
           lang: lang,
           campoNome: isEn && campo.nome_en ? campo.nome_en : campo.nome,
           campoSlug: isEn && campo.slug_en ? campo.slug_en : campo.slug,
-          stripeAccountId: organizador?.stripe_account_id,
           tipoPagamento: tipoPagamentoEfetivo,
           sinalPercentagem: sinalPct,
           campoId: campo.id,
           isGuest: isGuest,
           guestData: guestData,
           criancas: criancasParaEnviar,
+          selecao: selecaoCheckout,
           reservaSpecs: {
             turno_nome: turnoSelecionado?.nome || "Programa Base",
             extras_escolhidos: {
@@ -1103,10 +1143,10 @@ export default function CheckoutPage({
                 </div>
               )}
 
-              {descontoUrlValor > 0 && (
+              {descontoEfetivoValor > 0 && (
                 <div className="flex justify-between items-center text-[#167524] font-black bg-emerald-50 p-2.5 rounded-xl">
-                  <span> {descontoUrlNome || "Desconto"}</span>
-                  <span>-{descontoUrlValor.toFixed(2)}€</span>
+                  <span> {descontoEfetivoNome || "Desconto"}</span>
+                  <span>-{descontoEfetivoValor.toFixed(2)}€</span>
                 </div>
               )}
             </div>

@@ -1,9 +1,23 @@
 import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
-import { sinalPercentagem, dividirPagamento, tipoPagamentoDeSinal } from '@/lib/campoFlexivel';
+import { tipoPagamentoDeSinal } from '@/lib/campoFlexivel';
+import {
+  CheckoutInvalidoError,
+  recalcularPrecoCheckout,
+  validarContaConnect,
+  validarTotalCliente,
+  valorEmFaltaReserva,
+  taxaComissaoPercentagem,
+  type SelecaoCheckout,
+} from '@/lib/checkoutServidor';
 import { createClient } from '@supabase/supabase-js';
 
 export const dynamic = 'force-dynamic';
+
+// SEGURANÇA (2026-12-19): montante, sinal, comissão e conta Connect são
+// SEMPRE recalculados no servidor a partir da BD (lib/checkoutServidor).
+// O cliente só envia a seleção (pacote/variante/extras/dias); totalAmount
+// e stripeAccountId anunciados são apenas conferidos — divergência rejeita.
 
 function addDaysIso(iso: string, days: number): string {
   const [y, m, d] = iso.split('-').map(Number);
@@ -37,8 +51,7 @@ function getLisbonMinAllowedIso(horaLimiteVespera?: string | null): string | nul
   const currentMinutes =
     (parseInt(get('hour'), 10) % 24) * 60 + parseInt(get('minute'), 10);
 
-  // Antes das 17:00 -> dia seguinte (+1 dia)
-  // A partir das 17:00 (>= 17:00) -> dois dias depois (+2 dias)
+  // Antes da hora limite -> dia seguinte (+1 dia); a partir dela -> +2 dias.
   return currentMinutes >= cutoffMinutes
     ? addDaysIso(todayLisbonISO, 2)
     : addDaysIso(todayLisbonISO, 1);
@@ -70,8 +83,6 @@ export async function POST(req: Request) {
       totalAmount,
       userEmail,
       lang = 'pt',
-      campoNome,
-      campoSlug,
       stripeAccountId,
       tipoPagamento,
       campoId,
@@ -79,84 +90,113 @@ export async function POST(req: Request) {
       guestData,
       criancas,
       reservaSpecs,
+      selecao,
     } = body;
 
     const siteUrl =
       process.env.NEXT_PUBLIC_SITE_URL || 'https://www.hellocamp.pt';
     const safeLang = lang === 'en' ? 'en' : 'pt';
-
-    let taxaComissao = 0.12;
-    let organizadorId = null;
-
-    // 1. Buscar comissão, organizador e regras de calendário do campo
-    let idCampoParaConsulta = campoId;
-    if (!idCampoParaConsulta && reservasIds && reservasIds.length > 0) {
-      const { data: resExistente } = await supabaseAdmin
-        .from('reservas')
-        .select('campo_id, organizador_id')
-        .eq('id', reservasIds[0])
-        .single();
-      if (resExistente) {
-        idCampoParaConsulta = resExistente.campo_id;
-        organizadorId = resExistente.organizador_id;
-      }
+    const emailCliente = String(userEmail || '').trim().toLowerCase();
+    if (!emailCliente) {
+      throw new CheckoutInvalidoError('Email do cliente em falta.');
     }
 
-    let horaLimiteVespera: string | null = null;
-    let sinalPctServidor = 100;
-
-    if (idCampoParaConsulta) {
-      const { data: campoData } = await supabaseAdmin
+    const buscarCampo = async (id: string) => {
+      const { data } = await supabaseAdmin
         .from('campos')
-        .select(
-          'taxa_comissao, organizador_id, slug, slug_en, calendario_funcionamento, tipo_pagamento, contrato_dados'
-        )
-        .eq('id', idCampoParaConsulta)
-        .single();
+        .select('*')
+        .eq('id', id)
+        .maybeSingle();
+      if (!data) throw new CheckoutInvalidoError('Campo não encontrado.');
+      return data;
+    };
 
-      if (campoData) {
-        organizadorId = campoData.organizador_id;
-        sinalPctServidor = sinalPercentagem(campoData);
-        horaLimiteVespera =
-          campoData.calendario_funcionamento?.hora_limite_vespera || null;
-        if (
-          campoData.taxa_comissao !== null &&
-          campoData.taxa_comissao !== undefined
-        ) {
-          taxaComissao = Number(campoData.taxa_comissao) / 100;
-        }
-      }
-    }
+    const contaConnectDoOrganizador = async (organizadorId: string | null) => {
+      if (!organizadorId) return validarContaConnect(stripeAccountId, null);
+      const { data: perfil } = await supabaseAdmin
+        .from('perfis')
+        .select('stripe_account_id')
+        .eq('id', organizadorId)
+        .maybeSingle();
+      return validarContaConnect(stripeAccountId, perfil?.stripe_account_id);
+    };
+
+    const nomeCampo = (campo: any) =>
+      (safeLang === 'en' && campo.nome_en ? campo.nome_en : campo.nome) ||
+      'HelloCamp';
 
     // =========================================================================
     // CASO A: LIQUIDAÇÃO FINAL (2ª TRANCHE OU PAGAMENTO DE EXTRA)
+    // Valor em falta e conta Connect vêm das reservas/campo na BD.
     // =========================================================================
-    if (
-      tipoPagamento === 'pagamento_final' &&
-      Array.isArray(reservasIds) &&
-      reservasIds.length > 0
-    ) {
-      const { data: reservaAtual } = await supabaseAdmin
+    if (tipoPagamento === 'pagamento_final') {
+      if (!Array.isArray(reservasIds) || reservasIds.length === 0) {
+        throw new CheckoutInvalidoError('Reserva em falta.');
+      }
+      const ids = [...new Set(reservasIds.map(String))];
+      const { data: reservas } = await supabaseAdmin
         .from('reservas')
-        .select('valor_total, valor_pago')
-        .eq('id', reservasIds[0])
-        .single();
+        .select(
+          'id, campo_id, organizador_id, cliente_id, email_encarregado, valor_total, valor_pago, valor_em_falta, valor_pendente_extra, status_pagamento'
+        )
+        .in('id', ids);
+      if (!reservas || reservas.length !== ids.length) {
+        throw new CheckoutInvalidoError('Reserva não encontrada.');
+      }
+      const campoIds = new Set(reservas.map((r: any) => r.campo_id));
+      const organizadorIds = new Set(reservas.map((r: any) => r.organizador_id));
+      if (campoIds.size !== 1 || organizadorIds.size !== 1) {
+        throw new CheckoutInvalidoError(
+          'As reservas indicadas não pertencem ao mesmo campo.'
+        );
+      }
 
-      const valorTotalOriginal =
-        Number(reservaAtual?.valor_total) || Number(totalAmount);
-      const valorCobrarAgora = Number(totalAmount);
+      // Só o titular da reserva pode liquidá-la.
+      const { data: perfilCliente } = await supabaseAdmin
+        .from('perfis')
+        .select('id, email')
+        .eq('id', reservas[0].cliente_id)
+        .maybeSingle();
+      const emailsTitular = [
+        perfilCliente?.email,
+        ...reservas.map((r: any) => r.email_encarregado),
+      ]
+        .filter(Boolean)
+        .map((e: string) => e.trim().toLowerCase());
+      if (emailsTitular.length > 0 && !emailsTitular.includes(emailCliente)) {
+        throw new CheckoutInvalidoError(
+          'Esta reserva pertence a outra conta.'
+        );
+      }
+
+      const campo = await buscarCampo(reservas[0].campo_id);
+      const organizadorId = campo.organizador_id || reservas[0].organizador_id;
+      const valorCobrarCentimos = reservas.reduce(
+        (acc: number, r: any) =>
+          acc + Math.round(valorEmFaltaReserva(r) * 100),
+        0
+      );
+      validarTotalCliente(totalAmount, valorCobrarCentimos);
+      const contaConnect = await contaConnectDoOrganizador(organizadorId);
+      const comissaoCentimos = Math.round(
+        (valorCobrarCentimos * taxaComissaoPercentagem(campo)) / 100
+      );
+      const valorTotalOriginal = reservas.reduce(
+        (acc: number, r: any) => acc + (Number(r.valor_total) || 0),
+        0
+      );
 
       const sessionDataFinal: Stripe.Checkout.SessionCreateParams = {
-        customer_email: userEmail,
+        customer_email: emailCliente,
         customer_creation: 'always',
         line_items: [
           {
             price_data: {
               currency: 'eur',
               product_data: {
-                name: `Liquidação Final - ${campoNome || 'HelloCamp'}`,
+                name: `Liquidação Final - ${nomeCampo(campo)}`,
               },
-              unit_amount: Math.round(valorCobrarAgora * 100),
+              unit_amount: valorCobrarCentimos,
             },
             quantity: 1,
           },
@@ -165,19 +205,17 @@ export async function POST(req: Request) {
         success_url: `${siteUrl}/${safeLang}/cliente/dashboard?pagamento=sucesso`,
         cancel_url: `${siteUrl}/${safeLang}/cliente/dashboard`,
         metadata: {
-          reservasIds: JSON.stringify(reservasIds),
+          reservasIds: JSON.stringify(ids),
           valor_total_original: valorTotalOriginal.toString(),
           pagamento_tipo: 'pagamento_final',
           is_guest: 'false',
         },
       };
 
-      if (stripeAccountId) {
+      if (contaConnect) {
         (sessionDataFinal as any).payment_intent_data = {
-          application_fee_amount: Math.round(
-            valorCobrarAgora * taxaComissao * 100
-          ),
-          transfer_data: { destination: stripeAccountId },
+          application_fee_amount: comissaoCentimos,
+          transfer_data: { destination: contaConnect },
         };
       }
 
@@ -188,40 +226,116 @@ export async function POST(req: Request) {
     }
 
     // =========================================================================
-    // VALIDAÇÃO DE CORTE ÀS 17H00 DA VÉSPERA (HORA DE LISBOA)
+    // CASO B: NOVA RESERVA — recálculo completo a partir da BD, ANTES de
+    // criar utilizador/crianças/reservas (rejeição sem efeitos colaterais).
     // =========================================================================
-    const minAllowedIso = getLisbonMinAllowedIso(horaLimiteVespera);
-    if (minAllowedIso && reservaSpecs?.extras_escolhidos) {
-      const diasSoltos: string[] = Array.isArray(
-        reservaSpecs.extras_escolhidos.dias_soltos
-      )
-        ? reservaSpecs.extras_escolhidos.dias_soltos
-        : [];
-      const dataInicioCheck: string | null =
-        diasSoltos[0] || reservaSpecs.extras_escolhidos.data_inicio || null;
-
-      if (dataInicioCheck && dataInicioCheck < minAllowedIso) {
-        return NextResponse.json(
-          {
-            error:
-              safeLang === 'en'
-                ? `Bookings for this activity close at ${horaLimiteVespera} (Lisbon time) on the day before. Please choose a date from ${minAllowedIso} onwards.`
-                : `As reservas para esta atividade encerram às ${horaLimiteVespera} (hora de Lisboa) da véspera. Por favor, selecione uma data a partir de ${minAllowedIso}.`,
-          },
-          { status: 400 }
-        );
-      }
+    if (!campoId) throw new CheckoutInvalidoError('Campo em falta.');
+    if (!Array.isArray(criancas) || criancas.length === 0) {
+      throw new CheckoutInvalidoError('Participantes em falta.');
+    }
+    if (
+      reservaSpecs?.quantidade_reservas !== undefined &&
+      Number(reservaSpecs.quantidade_reservas) !== criancas.length
+    ) {
+      throw new CheckoutInvalidoError(
+        'O número de participantes não corresponde à seleção.'
+      );
     }
 
-    // =========================================================================
-    // CASO B: NOVA RESERVA NO CHECKOUT (sinal configurável 30/50/100, do campo)
-    // =========================================================================
+    const campo = await buscarCampo(String(campoId));
+    const organizadorId = campo.organizador_id || null;
+
+    // Seleção: formato novo (ids) ou derivada do formato antigo, resolvendo
+    // nomes contra a BD. Preços nunca vêm daqui.
+    const extrasAntigos = reservaSpecs?.extras_escolhidos || {};
+    const selecaoEfetiva: SelecaoCheckout = selecao
+      ? {
+          pacoteId: selecao.pacoteId ?? null,
+          varianteNome: selecao.varianteNome ?? null,
+          diasSoltos: selecao.diasSoltos ?? extrasAntigos.dias_soltos ?? [],
+          quantidadeCriancas: criancas.length,
+          alojamentoId: selecao.alojamentoId ?? null,
+          extSeguro: Boolean(selecao.extSeguro),
+          extTransporte: Boolean(selecao.extTransporte),
+          transporteId: selecao.transporteId ?? null,
+          transportePonto: selecao.transportePonto ?? null,
+        }
+      : {
+          pacoteId:
+            (Array.isArray(campo.pacotes)
+              ? campo.pacotes.find(
+                  (p: any) =>
+                    reservaSpecs?.turno_nome &&
+                    (String(reservaSpecs.turno_nome).startsWith(p.titulo) ||
+                      (p.titulo_en &&
+                        String(reservaSpecs.turno_nome).startsWith(p.titulo_en)))
+                )?.id
+              : null) ?? null,
+          varianteNome: null,
+          diasSoltos: extrasAntigos.dias_soltos ?? [],
+          quantidadeCriancas: criancas.length,
+          alojamentoId:
+            (Array.isArray(campo.opcoes_alojamento)
+              ? campo.opcoes_alojamento.find(
+                  (a: any) =>
+                    a.nome === extrasAntigos.extAlojamento ||
+                    a.nome_en === extrasAntigos.extAlojamento
+                )?.id
+              : null) ?? null,
+          extSeguro: Boolean(extrasAntigos.ext_seguro),
+          extTransporte: Boolean(extrasAntigos.ext_transporte),
+          transporteId: null,
+          transportePonto: extrasAntigos.transporte_ponto ?? null,
+        };
+    // Variante no formato antigo: vem entre parênteses no turno_nome.
+    if (!selecaoEfetiva.varianteNome && selecaoEfetiva.pacoteId) {
+      const pacote = (campo.pacotes || []).find(
+        (p: any) => String(p.id) === String(selecaoEfetiva.pacoteId)
+      );
+      const variante = (pacote?.variantes || []).find(
+        (v: any) =>
+          reservaSpecs?.turno_nome?.includes(`(${v.nome})`) ||
+          (v.nome_en && reservaSpecs?.turno_nome?.includes(`(${v.nome_en})`))
+      );
+      if (variante) selecaoEfetiva.varianteNome = variante.nome;
+    }
+
+    const preco = recalcularPrecoCheckout(campo, selecaoEfetiva, {
+      lang: safeLang,
+    });
+    validarTotalCliente(totalAmount, preco.totalCentimos);
+    const contaConnect = await contaConnectDoOrganizador(organizadorId);
+
+    // Corte da véspera (hora de Lisboa), com os dias validados.
+    const horaLimiteVespera =
+      campo.calendario_funcionamento?.hora_limite_vespera || null;
+    const minAllowedIso = getLisbonMinAllowedIso(horaLimiteVespera);
+    const diasValidados = preco.extrasEscolhidos.dias_soltos as string[];
+    const dataInicioCheck =
+      diasValidados[0] ||
+      (preco.extrasEscolhidos.data_inicio as string | null) ||
+      null;
+    if (minAllowedIso && dataInicioCheck && dataInicioCheck < minAllowedIso) {
+      return NextResponse.json(
+        {
+          error:
+            safeLang === 'en'
+              ? `Bookings for this activity close at ${horaLimiteVespera} (Lisbon time) on the day before. Please choose a date from ${minAllowedIso} onwards.`
+              : `As reservas para esta atividade encerram às ${horaLimiteVespera} (hora de Lisboa) da véspera. Por favor, selecione uma data a partir de ${minAllowedIso}.`,
+        },
+        { status: 400 }
+      );
+    }
+
     let clienteId = '';
     let criancasProcessadas: any[] = [];
     let resetLink = '';
 
     if (isGuest && guestData) {
-      const emailLimpo = guestData.email.trim().toLowerCase();
+      const emailLimpo = String(guestData.email || '').trim().toLowerCase();
+      if (!emailLimpo || emailLimpo !== emailCliente) {
+        throw new CheckoutInvalidoError('Email do cliente inválido.');
+      }
       const { data: existingUser } = await supabaseAdmin
         .from('perfis')
         .select('id')
@@ -290,7 +404,7 @@ export async function POST(req: Request) {
       const { data: userData } = await supabaseAdmin
         .from('perfis')
         .select('id')
-        .ilike('email', userEmail.trim())
+        .ilike('email', emailCliente)
         .maybeSingle();
       if (!userData) throw new Error('Utilizador autenticado não encontrado.');
       clienteId = userData.id;
@@ -311,13 +425,14 @@ export async function POST(req: Request) {
       return {
         cliente_id: clienteId,
         crianca_id: crianca.id,
-        campo_id: idCampoParaConsulta,
+        campo_id: campo.id,
         organizador_id: organizadorId,
         quantidade_criancas: 1,
-        valor_total: reservaSpecs.valor_por_reserva,
-        turno_nome: reservaSpecs.turno_nome,
+        // Valor recalculado no servidor, nunca o do cliente.
+        valor_total: preco.valorPorReserva,
+        turno_nome: preco.turnoNome,
         status_pagamento: 'Pendente',
-        extras_escolhidos: reservaSpecs.extras_escolhidos,
+        extras_escolhidos: preco.extrasEscolhidos,
         respostas_customizadas: { ...respTexto, ...respOpcoes },
       };
     });
@@ -343,23 +458,18 @@ export async function POST(req: Request) {
         .from('reservas')
         .update({
           nome_encarregado: guestData.nome || null,
-          email_encarregado: (guestData.email || userEmail || '').trim(),
+          email_encarregado: (guestData.email || emailCliente || '').trim(),
           telefone_encarregado: guestData.telefone || null,
         })
         .in('id', idsCriados);
     }
 
     try {
-      if (
-        idsCriados &&
-        idsCriados.length > 0 &&
-        idCampoParaConsulta &&
-        organizadorId
-      ) {
-        const msgTexto = `Nova intenção de inscrição iniciada. O cliente paga ${sinalPctServidor}% agora. A aguardar conclusão na Stripe. (Ref Reservas: ${idsCriados.join(', ')})`;
+      if (idsCriados && idsCriados.length > 0 && organizadorId) {
+        const msgTexto = `Nova intenção de inscrição iniciada. O cliente paga ${preco.sinalPercentagem}% agora. A aguardar conclusão na Stripe. (Ref Reservas: ${idsCriados.join(', ')})`;
         await supabaseAdmin.from('mensagens').insert([
           {
-            campo_id: idCampoParaConsulta,
+            campo_id: campo.id,
             sender_id: clienteId,
             receiver_id: organizadorId,
             texto: msgTexto,
@@ -369,23 +479,23 @@ export async function POST(req: Request) {
       }
     } catch {}
 
-    const isSinal = sinalPctServidor < 100;
-    const { agora: valorCobrarAgora } = dividirPagamento(totalAmount, sinalPctServidor);
+    const isSinal = preco.sinalPercentagem < 100;
     const nomeProdutoStripe = isSinal
-      ? `Sinal (${sinalPctServidor}%) - ${campoNome}`
-      : `Inscrição - ${campoNome}`;
-
-    const slugOuIdCancel = campoSlug || idCampoParaConsulta;
+      ? `Sinal (${preco.sinalPercentagem}%) - ${nomeCampo(campo)}`
+      : `Inscrição - ${nomeCampo(campo)}`;
+    const slugOuIdCancel =
+      (safeLang === 'en' && campo.slug_en ? campo.slug_en : campo.slug) ||
+      campo.id;
 
     const sessionData: Stripe.Checkout.SessionCreateParams = {
-      customer_email: userEmail,
+      customer_email: emailCliente,
       customer_creation: 'always',
       line_items: [
         {
           price_data: {
             currency: 'eur',
             product_data: { name: nomeProdutoStripe },
-            unit_amount: Math.round(valorCobrarAgora * 100),
+            unit_amount: preco.agoraCentimos,
           },
           quantity: 1,
         },
@@ -395,20 +505,18 @@ export async function POST(req: Request) {
       cancel_url: `${siteUrl}/${safeLang}/campo/${slugOuIdCancel}`,
       metadata: {
         reservasIds: JSON.stringify(idsCriados),
-        valor_total_original: totalAmount.toString(),
-        pagamento_tipo: tipoPagamentoDeSinal(sinalPctServidor),
-        sinal_percentagem: String(sinalPctServidor),
+        valor_total_original: preco.total.toString(),
+        pagamento_tipo: tipoPagamentoDeSinal(preco.sinalPercentagem),
+        sinal_percentagem: String(preco.sinalPercentagem),
         is_guest: isGuest ? 'true' : 'false',
         guest_reset_link: resetLink,
       },
     };
 
-    if (stripeAccountId) {
+    if (contaConnect) {
       (sessionData as any).payment_intent_data = {
-        application_fee_amount: Math.round(
-          valorCobrarAgora * taxaComissao * 100
-        ),
-        transfer_data: { destination: stripeAccountId },
+        application_fee_amount: preco.comissaoCentimos,
+        transfer_data: { destination: contaConnect },
       };
     }
 
@@ -421,6 +529,9 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ url: session.url });
   } catch (err: any) {
+    if (err instanceof CheckoutInvalidoError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
+    }
     console.error('Erro no Checkout:', err);
     return NextResponse.json({ error: err.message }, { status: 500 });
   }

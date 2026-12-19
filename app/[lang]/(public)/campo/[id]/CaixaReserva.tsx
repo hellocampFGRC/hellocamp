@@ -6,6 +6,7 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { adicionarAoCarrinho } from "@/lib/cart";
+import { opcoesTransporte, custoTransporte } from "@/lib/campoFlexivel";
 import PreReservaForm from "../../components/PreReservaForm";
 
 interface Variante {
@@ -774,11 +775,12 @@ export function ReservaProvider({
       : valSeguro
     : 0;
 
-  const valTransporte = Number(campo.extra_transporte) || 0;
+  // Mesma opção de transporte que o checkout/servidor cobram (pontos de
+  // recolha da flexibilidade, com fallback legado extra_transporte).
+  const opcaoTransportePadrao = opcoesTransporte(campo)[0];
+  const valTransporte = Number(opcaoTransportePadrao?.preco) || 0;
   const custoTransporteUnit = extraTransporte
-    ? campo.tipo_extra_transporte === "diario"
-      ? valTransporte * totalUnidadesTempo
-      : valTransporte
+    ? custoTransporte(opcaoTransportePadrao, totalUnidadesTempo)
     : 0;
 
   const taxaMatriculaUnit = Number(campo.taxa_matricula) || 0;
@@ -864,6 +866,7 @@ export function ReservaProvider({
           calendario.data_inicio ||
           calcularJanelaLisboa(horaLimiteVespera).dataMinimaReservavelISO,
         preco: precoBase,
+        variante_nome: varianteSelecionada?.nome || null,
         tipo: pacoteSelecionado?.tipo,
         quantidade: totalUnidadesTempo,
         multiplicador: multiplicadorPrecoBase,
