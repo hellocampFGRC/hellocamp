@@ -1,5 +1,7 @@
 "use client";
 
+import SelectCustom from "@/app/_components/SelectCustom";
+
 import React, { useState, useEffect, use } from "react";
 import { optimizeImage, optimizeImages } from "@/lib/imageOptimization";
 import { supabase } from "@/lib/supabase";
@@ -1600,27 +1602,21 @@ export default function NovoCampoParceiro({
                         ? "Country (by Continent) *"
                         : "País (por Continente) *"}
                     </label>
-                    <select
+                    <SelectCustom
                       value={pais}
-                      onChange={(e) => {
-                        setPais(e.target.value);
+                      onChange={(v) => {
+                        setPais(v);
                         setMapPreview(null);
                       }}
                       className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 outline-none focus:border-[#167524]"
-                    >
-                      {PAISES_POR_CONTINENTE.map((grupo) => (
-                        <optgroup
-                          key={grupo.continente_pt}
-                          label={isEn ? grupo.continente_en : grupo.continente_pt}
-                        >
-                          {grupo.paises.map((p) => (
-                            <option key={p.pt} value={p.pt}>
-                              {isEn ? p.en : p.pt}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))}
-                    </select>
+                      options={PAISES_POR_CONTINENTE.flatMap((grupo) =>
+                        grupo.paises.map((p) => ({
+                          value: p.pt,
+                          label: isEn ? p.en : p.pt,
+                          group: isEn ? grupo.continente_en : grupo.continente_pt,
+                        }))
+                      )}
+                    />
                   </div>
 
                   {pais === "Portugal" && (
@@ -1628,19 +1624,14 @@ export default function NovoCampoParceiro({
                       <label className="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2">
                         {isEn ? "District *" : "Distrito *"}
                       </label>
-                      <select
+                      <SelectCustom
                         value={formData.Distrito}
-                        onChange={(e) =>
-                          setFormData({ ...formData, Distrito: e.target.value })
+                        onChange={(v) =>
+                          setFormData({ ...formData, Distrito: v })
                         }
                         className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 outline-none focus:border-[#167524]"
-                      >
-                        {DISTRITOS_PT.map((d) => (
-                          <option key={d} value={d}>
-                            {d}
-                          </option>
-                        ))}
-                      </select>
+                        options={DISTRITOS_PT.map((d) => ({ value: d, label: d }))}
+                      />
                     </div>
                   )}
                 </div>
@@ -2964,26 +2955,21 @@ export default function NovoCampoParceiro({
                   <label className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5">
                     {isEn ? "Billing Unit" : "Unidade de Preço"}
                   </label>
-                  <select
+                  <SelectCustom
                     value={novoAlojamento.tipo}
-                    onChange={(e) =>
+                    onChange={(v) =>
                       setNovoAlojamento({
                         ...novoAlojamento,
-                        tipo: e.target.value as "semana" | "dia" | "fixo",
+                        tipo: v as "semana" | "dia" | "fixo",
                       })
                     }
                     className="w-full p-3.5 border border-slate-200 rounded-xl text-sm font-bold text-slate-800 outline-none bg-slate-50"
-                  >
-                    <option value="semana">
-                      {isEn ? "Per Week" : "Por Semana"}
-                    </option>
-                    <option value="dia">
-                      {isEn ? "Per Night / Day" : "Por Noite / Dia"}
-                    </option>
-                    <option value="fixo">
-                      {isEn ? "One-time Fixed Fee" : "Valor Fixo Único"}
-                    </option>
-                  </select>
+                    options={[
+                      { value: "semana", label: isEn ? "Per Week" : "Por Semana" },
+                      { value: "dia", label: isEn ? "Per Night / Day" : "Por Noite / Dia" },
+                      { value: "fixo", label: isEn ? "One-time Fixed Fee" : "Valor Fixo Único" },
+                    ]}
+                  />
                 </div>
               </div>
             </div>

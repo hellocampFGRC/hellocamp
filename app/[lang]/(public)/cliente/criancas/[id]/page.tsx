@@ -1,5 +1,7 @@
 "use client";
 
+import SelectCustom from "@/app/_components/SelectCustom";
+
 import React, { useCallback, useEffect, useState, use } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
@@ -313,16 +315,13 @@ export default function FichaCriancaPage({
   ) => (
     <div>
       <label htmlFor={campo} className={labelClass}>{rotulo}</label>
-      <select
+      <SelectCustom
         id={campo}
         value={formData[campo] as string}
-        onChange={(e) => set(campo, e.target.value)}
+        onChange={(v) => set(campo, v)}
         className={`${inputClass} cursor-pointer`}
-      >
-        {opcoes.map((op) => (
-          <option key={op.val} value={op.val}>{op.label}</option>
-        ))}
-      </select>
+        options={opcoes.map((op) => ({ value: op.val, label: op.label }))}
+      />
     </div>
   );
 

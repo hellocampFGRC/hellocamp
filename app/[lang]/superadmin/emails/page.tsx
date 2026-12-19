@@ -1,5 +1,7 @@
 "use client";
 
+import SelectCustom from "@/app/_components/SelectCustom";
+
 import { useState, useEffect, useRef, use } from "react";
 import { optimizeImage } from "@/lib/imageOptimization";
 import { supabase, authHeaders } from "@/lib/supabase";
@@ -173,12 +175,13 @@ export default function SuperAdminBroadcast({ params }: { params: Promise<{ lang
 
             <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200">
               <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Público-Alvo</label>
-              <select required value={form.publico} onChange={e => setForm({...form, publico: e.target.value, emailsManuais: []})} className="w-full p-4 bg-white border border-slate-300 rounded-xl outline-none focus:border-slate-500 font-bold text-slate-700 cursor-pointer">
-                <option value="organizadores">Apenas Parceiros</option>
-                <option value="clientes">Apenas Pais (Clientes)</option>
-                <option value="todos">Toda a Base de Dados (Parceiros + Pais)</option>
-                <option value="csv">Carregar Lista Externa (CSV/TXT)</option>
-              </select>
+              <SelectCustom required name="publico" value={form.publico} onChange={v => setForm({...form, publico: v, emailsManuais: []})} className="w-full p-4 bg-white border border-slate-300 rounded-xl outline-none focus:border-slate-500 font-bold text-slate-700 cursor-pointer"
+                options={[
+                  { value: "organizadores", label: "Apenas Parceiros" },
+                  { value: "clientes", label: "Apenas Pais (Clientes)" },
+                  { value: "todos", label: "Toda a Base de Dados (Parceiros + Pais)" },
+                  { value: "csv", label: "Carregar Lista Externa (CSV/TXT)" },
+                ]} />
 
               {form.publico === 'csv' && (
                 <div className="mt-4 pt-4 border-t border-slate-200">

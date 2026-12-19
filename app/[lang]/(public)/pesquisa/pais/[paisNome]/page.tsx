@@ -1,3 +1,4 @@
+import SelectCustom from "@/app/_components/SelectCustom";
 import { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
 import { getCampoUrl } from "@/lib/campoSlug";
@@ -348,54 +349,46 @@ export default async function PesquisaPorPais({
             method="GET"
             className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3 items-center"
           >
-            <select
+            <SelectCustom
               name="categoria"
               defaultValue={categoriaParam}
+              ariaLabel={isEn ? "Category" : "Categoria"}
               className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none cursor-pointer focus:border-slate-900 focus:bg-white transition-colors"
-            >
-              <option value="">
-                {isEn ? "All Categories" : "Todas as Categorias"}
-              </option>
-              <option value="Desporto">{isEn ? "Sports" : "Desporto"}</option>
-              <option value="Aventura">
-                {isEn ? "Adventure & Nature" : "Aventura & Natureza"}
-              </option>
-              <option value="Tecnologia">
-                {isEn ? "Tech & Science" : "Tecnologia & Ciência"}
-              </option>
-              <option value="Artes">
-                {isEn ? "Arts & Creativity" : "Artes & Criatividade"}
-              </option>
-              <option value="Línguas">{isEn ? "Languages" : "Línguas"}</option>
-            </select>
+              options={[
+                { value: "", label: isEn ? "All Categories" : "Todas as Categorias" },
+                { value: "Desporto", label: isEn ? "Sports" : "Desporto" },
+                { value: "Aventura", label: isEn ? "Adventure & Nature" : "Aventura & Natureza" },
+                { value: "Tecnologia", label: isEn ? "Tech & Science" : "Tecnologia & Ciência" },
+                { value: "Artes", label: isEn ? "Arts & Creativity" : "Artes & Criatividade" },
+                { value: "Línguas", label: isEn ? "Languages" : "Línguas" },
+              ]}
+            />
 
             {mostrarDistritos && (
-              <select
+              <SelectCustom
                 name="distrito"
                 defaultValue={distritoParam}
+                ariaLabel={isEn ? "District" : "Distrito"}
                 className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none cursor-pointer focus:border-slate-900 focus:bg-white transition-colors"
-              >
-                <option value="">
-                  {isEn ? "All Districts" : "Todos os Distritos"}
-                </option>
-                {distritosPT.map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: "", label: isEn ? "All Districts" : "Todos os Distritos" },
+                  ...distritosPT.map((d) => ({ value: d, label: d })),
+                ]}
+              />
             )}
 
-            <select
+            <SelectCustom
               name="idade"
               defaultValue={idadeParam}
+              ariaLabel={isEn ? "Ages" : "Faixa Etária"}
               className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 outline-none cursor-pointer focus:border-slate-900 focus:bg-white transition-colors"
-            >
-              <option value="">{isEn ? "All Ages" : "Todas as Idades"}</option>
-              <option value="6-9">6-9 {isEn ? "years" : "anos"}</option>
-              <option value="10-13">10-13 {isEn ? "years" : "anos"}</option>
-              <option value="14-17">14-17 {isEn ? "years" : "anos"}</option>
-            </select>
+              options={[
+                { value: "", label: isEn ? "All Ages" : "Todas as Idades" },
+                { value: "6-9", label: `6-9 ${isEn ? "years" : "anos"}` },
+                { value: "10-13", label: `10-13 ${isEn ? "years" : "anos"}` },
+                { value: "14-17", label: `14-17 ${isEn ? "years" : "anos"}` },
+              ]}
+            />
 
             <input
               type="date"

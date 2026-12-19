@@ -1,5 +1,7 @@
 "use client";
 
+import SelectCustom from "@/app/_components/SelectCustom";
+
 import React, { useCallback, useEffect, useMemo, useState, use } from "react";
 import { supabase } from "@/lib/supabase";
 import {
@@ -253,32 +255,28 @@ export default function SuperAdminLeads({
             className={`${inputCls} pl-9`}
           />
         </div>
-        <select
+        <SelectCustom
           value={filtroEstado}
-          onChange={(e) => { setFiltroEstado(e.target.value); setVisiveis(PAGINA); }}
-          aria-label={t("Filtrar por estado", "Filter by status")}
+          onChange={(v) => { setFiltroEstado(v); setVisiveis(PAGINA); }}
+          ariaLabel={t("Filtrar por estado", "Filter by status")}
+          tamanho="compacto"
           className={inputCls}
-        >
-          <option value="todos">{t("Todos os estados", "All statuses")}</option>
-          {estados.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-        <select
+          options={[
+            { value: "todos", label: t("Todos os estados", "All statuses") },
+            ...estados.map((s) => ({ value: s, label: s })),
+          ]}
+        />
+        <SelectCustom
           value={filtroIdioma}
-          onChange={(e) => { setFiltroIdioma(e.target.value); setVisiveis(PAGINA); }}
-          aria-label={t("Filtrar por idioma", "Filter by language")}
+          onChange={(v) => { setFiltroIdioma(v); setVisiveis(PAGINA); }}
+          ariaLabel={t("Filtrar por idioma", "Filter by language")}
+          tamanho="compacto"
           className={inputCls}
-        >
-          <option value="todos">{t("Todos os idiomas", "All languages")}</option>
-          {idiomas.map((s) => (
-            <option key={s} value={s}>
-              {s.toUpperCase()}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: "todos", label: t("Todos os idiomas", "All languages") },
+            ...idiomas.map((s) => ({ value: s, label: s.toUpperCase() })),
+          ]}
+        />
       </div>
 
       {loading ? (

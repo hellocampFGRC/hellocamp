@@ -1,5 +1,7 @@
 "use client";
 
+import SelectCustom from "@/app/_components/SelectCustom";
+
 import React, { useState, useEffect, use } from "react";
 import { supabase, authHeaders } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
@@ -494,26 +496,20 @@ export default function GestaoLinkExternoParceiro({
               }
               className="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-black text-slate-800 outline-none"
             />
-            <select
+            <SelectCustom
               value={filtroEstado}
-              onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                setFiltroEstado(e.target.value)
-              }
+              onChange={setFiltroEstado}
+              tamanho="compacto"
+              wrapperClassName="w-auto"
+              ariaLabel={isEn ? "Filter by status" : "Filtrar por estado"}
               className="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-black text-slate-800 outline-none"
-            >
-              <option value="todos">
-                {isEn ? "All Statuses" : "Todos os Estados"}
-              </option>
-              <option value="pendente_confirmacao">
-                {isEn ? "Pending Confirmation" : "Por Confirmar"}
-              </option>
-              <option value="pago_confirmado">
-                {isEn ? "Paid & Confirmed" : "Pago / Confirmado"}
-              </option>
-              <option value="nao_concretizou">
-                {isEn ? "Did Not Complete" : "Não Concretizou"}
-              </option>
-            </select>
+              options={[
+                { value: "todos", label: isEn ? "All Statuses" : "Todos os Estados" },
+                { value: "pendente_confirmacao", label: isEn ? "Pending Confirmation" : "Por Confirmar" },
+                { value: "pago_confirmado", label: isEn ? "Paid & Confirmed" : "Pago / Confirmado" },
+                { value: "nao_concretizou", label: isEn ? "Did Not Complete" : "Não Concretizou" },
+              ]}
+            />
           </div>
         </div>
 

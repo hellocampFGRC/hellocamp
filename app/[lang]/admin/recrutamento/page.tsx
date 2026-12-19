@@ -1,5 +1,7 @@
 "use client";
 
+import SelectCustom from "@/app/_components/SelectCustom";
+
 import React, { useEffect, useState, use } from "react";
 import { supabase, authHeaders } from "@/lib/supabase";
 import Link from "next/link";
@@ -917,16 +919,17 @@ export default function RecrutamentoParceiroPage({
             {meusCampos.length > 0 && (
               <label className="flex items-center gap-2 text-xs font-bold text-slate-700">
                 <span>{isEn ? "Match for camp:" : "Compatibilidade para o campo:"}</span>
-                <select
+                <SelectCustom
                   value={campoMatchingId}
-                  onChange={(e) => setCampoMatchingId(e.target.value)}
-                  className="h-10 rounded-md border border-slate-300 bg-white px-2 text-sm font-medium text-slate-800 max-w-[220px]"
-                >
-                  <option value="">{isEn ? "No camp selected" : "Sem campo selecionado"}</option>
-                  {meusCampos.map((c) => (
-                    <option key={c.id} value={c.id}>{c.nome}</option>
-                  ))}
-                </select>
+                  onChange={setCampoMatchingId}
+                  tamanho="compacto"
+                  wrapperClassName="w-auto max-w-[220px]"
+                  className="h-10 rounded-md border border-slate-300 bg-white px-2 text-sm font-medium text-slate-800"
+                  options={[
+                    { value: "", label: isEn ? "No camp selected" : "Sem campo selecionado" },
+                    ...meusCampos.map((c) => ({ value: c.id, label: c.nome })),
+                  ]}
+                />
               </label>
             )}
             <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700">

@@ -1,5 +1,7 @@
 "use client";
 
+import SelectCustom from "@/app/_components/SelectCustom";
+
 // Editor partilhado das flexibilidades do campo (turnos, check-in por
 // regime, transporte por ponto de recolha, logística com/sem dormida,
 // sinal configurável). Usado em criar/editar (parceiro) e superadmin.
@@ -213,17 +215,19 @@ export default function FlexibilidadeCampo({
             </div>
             <div>
               <label className={label}>{t("Como cobra", "Charged")}</label>
-              <select
+              <SelectCustom
                 className={input}
+                tamanho="compacto"
                 value={op.tipo}
-                onChange={(e) =>
-                  setTransporte(i, { tipo: e.target.value as typeof op.tipo })
+                onChange={(v) =>
+                  setTransporte(i, { tipo: v as typeof op.tipo })
                 }
-              >
-                <option value="fixo">{t("Valor fixo", "Fixed")}</option>
-                <option value="diario">{t("Por dia", "Per day")}</option>
-                <option value="semana">{t("Por semana", "Per week")}</option>
-              </select>
+                options={[
+                  { value: "fixo", label: t("Valor fixo", "Fixed") },
+                  { value: "diario", label: t("Por dia", "Per day") },
+                  { value: "semana", label: t("Por semana", "Per week") },
+                ]}
+              />
             </div>
             <button
               type="button"

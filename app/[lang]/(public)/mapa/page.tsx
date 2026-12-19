@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   Search, SlidersHorizontal, X, MapPin, Users, List, Map as MapIcon, RotateCcw,
 } from "lucide-react";
+import SelectCustom, { type OpcaoSelect } from "@/app/_components/SelectCustom";
 import { supabase } from "@/lib/supabase";
 import { getCampoUrl } from "@/lib/campoSlug";
 import MapaWrapper from "./MapaWrapper";
@@ -32,27 +33,27 @@ const EPOCA_LABEL: Record<string, { pt: string; en: string }> = {
 };
 
 function SelectFiltro({
-  id, label, value, onChange, children,
+  id, label, value, onChange, options,
 }: {
   id: string;
   label: string;
   value: string;
   onChange: (v: string) => void;
-  children: React.ReactNode;
+  options: OpcaoSelect[];
 }) {
   return (
     <div className="min-w-0">
       <label htmlFor={id} className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
         {label}
       </label>
-      <select
+      <SelectCustom
         id={id}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-white border border-slate-300 rounded-md px-3 py-2.5 text-sm font-bold text-[#0F172A] cursor-pointer focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/30"
-      >
-        {children}
-      </select>
+        onChange={onChange}
+        tamanho="compacto"
+        options={options}
+        className="h-[42px] w-full bg-white border border-slate-300 rounded-md px-3 py-2.5 text-sm font-bold text-[#0F172A] cursor-pointer focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/30"
+      />
     </div>
   );
 }
@@ -297,62 +298,77 @@ function MapaConteudo({ lang }: { lang: string }) {
                     value={filtros.q}
                     onChange={(e) => atualizar({ q: e.target.value })}
                     placeholder={t.pesquisaPh}
-                    className="w-full bg-white border border-slate-300 rounded-md pl-9 pr-3 py-2.5 text-sm font-bold text-[#0F172A] focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/30"
+                    className="h-[42px] w-full bg-white border border-slate-300 rounded-md pl-9 pr-3 py-2.5 text-sm font-bold text-[#0F172A] focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/30"
                   />
                 </div>
               </div>
 
-              <SelectFiltro id="mapa-categoria" label={t.categoria} value={filtros.categoria} onChange={(v) => atualizar({ categoria: v })}>
-                <option value="">{t.todasCategorias}</option>
-                {categorias.map(([valor, rotulo]) => (
-                  <option key={valor} value={valor}>{rotulo}</option>
-                ))}
-              </SelectFiltro>
+              <SelectFiltro
+                id="mapa-categoria" label={t.categoria} value={filtros.categoria}
+                onChange={(v) => atualizar({ categoria: v })}
+                options={[
+                  { value: "", label: t.todasCategorias },
+                  ...categorias.map(([valor, rotulo]) => ({ value: valor, label: rotulo })),
+                ]}
+              />
 
               <SelectFiltro
                 id="mapa-pais"
                 label={t.pais}
                 value={filtros.pais}
                 onChange={(v) => atualizar({ pais: v, distrito: "" })}
-              >
-                <option value="">{t.todosPaises}</option>
-                {paises.map(([valor, rotulo]) => (
-                  <option key={valor} value={valor}>{rotulo}</option>
-                ))}
-              </SelectFiltro>
+                options={[
+                  { value: "", label: t.todosPaises },
+                  ...paises.map(([valor, rotulo]) => ({ value: valor, label: rotulo })),
+                ]}
+              />
 
-              <SelectFiltro id="mapa-distrito" label={t.distrito} value={filtros.distrito} onChange={(v) => atualizar({ distrito: v })}>
-                <option value="">{t.todosDistritos}</option>
-                {distritos.map((d) => (
-                  <option key={d} value={d}>{d}</option>
-                ))}
-              </SelectFiltro>
+              <SelectFiltro
+                id="mapa-distrito" label={t.distrito} value={filtros.distrito}
+                onChange={(v) => atualizar({ distrito: v })}
+                options={[
+                  { value: "", label: t.todosDistritos },
+                  ...distritos.map((d) => ({ value: d, label: d })),
+                ]}
+              />
 
-              <SelectFiltro id="mapa-idade" label={t.idade} value={filtros.idade} onChange={(v) => atualizar({ idade: v })}>
-                <option value="">{t.todasIdades}</option>
-                {FAIXAS_IDADE.map((f) => (
-                  <option key={f} value={f}>{f.replace("-", "–")} {t.anos}</option>
-                ))}
-              </SelectFiltro>
+              <SelectFiltro
+                id="mapa-idade" label={t.idade} value={filtros.idade}
+                onChange={(v) => atualizar({ idade: v })}
+                options={[
+                  { value: "", label: t.todasIdades },
+                  ...FAIXAS_IDADE.map((f) => ({
+                    value: f,
+                    label: `${f.replace("-", "–")} ${t.anos}`,
+                  })),
+                ]}
+              />
 
-              <SelectFiltro id="mapa-epoca" label={t.epoca} value={filtros.epoca} onChange={(v) => atualizar({ epoca: v })}>
-                <option value="">{t.todasEpocas}</option>
-                {Object.entries(EPOCA_LABEL).map(([valor, rotulo]) => (
-                  <option key={valor} value={valor}>{isEn ? rotulo.en : rotulo.pt}</option>
-                ))}
-              </SelectFiltro>
+              <SelectFiltro
+                id="mapa-epoca" label={t.epoca} value={filtros.epoca}
+                onChange={(v) => atualizar({ epoca: v })}
+                options={[
+                  { value: "", label: t.todasEpocas },
+                  ...Object.entries(EPOCA_LABEL).map(([valor, rotulo]) => ({
+                    value: valor,
+                    label: isEn ? rotulo.en : rotulo.pt,
+                  })),
+                ]}
+              />
 
               <SelectFiltro
                 id="mapa-preco"
                 label={t.precoMax}
                 value={filtros.precoMax ? String(filtros.precoMax) : ""}
                 onChange={(v) => atualizar({ precoMax: Number(v) || 0 })}
-              >
-                <option value="">{t.semLimite}</option>
-                {TETOS_PRECO.map((p) => (
-                  <option key={p} value={p}>{t.ate} {p}€</option>
-                ))}
-              </SelectFiltro>
+                options={[
+                  { value: "", label: t.semLimite },
+                  ...TETOS_PRECO.map((p) => ({
+                    value: String(p),
+                    label: `${t.ate} ${p}€`,
+                  })),
+                ]}
+              />
             </div>
 
             <div className="flex flex-wrap items-center gap-3 mt-4" aria-live="polite">
