@@ -7,6 +7,8 @@ import {
   filtrosDeQuery,
   queryDeFiltros,
   agruparPins,
+  contagemMapa,
+  textoContagemMapa,
   coordenadasValidas,
   coordenadasDoCampo,
   pinsParaEnquadrar,
@@ -123,6 +125,47 @@ test("clustering: grelha no zoom baixo, individual no zoom alto", () => {
   );
   assert.equal(iguais.length, 1);
   assert.equal(iguais[0].itens.length, 2);
+});
+
+test("clustering: zoom inicial PT/ES/FR separa cidades portuguesas", () => {
+  // Lisboa e Setúbal: agrupados no zoom 5 antigo, separados no zoom
+  // ~6 do enquadramento inicial em desktop.
+  const pontos = [
+    { id: 1, latitude: 38.72, longitude: -9.14 },
+    { id: 2, latitude: 38.52, longitude: -8.89 },
+  ];
+  assert.equal(agruparPins(pontos, 5).length, 1);
+  assert.equal(agruparPins(pontos, 6).length, 2);
+  // Em telemóvel o enquadramento inicial fica ~4,9 e não pode agrupar
+  // mais do que o zoom 5 antigo.
+  const afastados = [
+    { id: 1, latitude: 38.0, longitude: -9.0 },
+    { id: 2, latitude: 39.5, longitude: -9.0 },
+  ];
+  assert.equal(agruparPins(afastados, 4.9).length, 2);
+});
+
+test("contagem: online explica a diferença entre lista e mapa", () => {
+  const campos = [
+    ...Array.from({ length: 21 }, (_, i) => campo({ id: i + 1 })),
+    campo({ id: 22, pais: "Online", Distrito: "", local: "" }),
+  ];
+  assert.deepEqual(contagemMapa(campos), { total: 22, noMapa: 21, online: 1, semPin: 0 });
+  assert.equal(textoContagemMapa(contagemMapa(campos)), "22 campos · 21 no mapa · 1 online");
+  assert.equal(textoContagemMapa(contagemMapa(campos), true), "22 camps · 21 on the map · 1 online");
+  // Todos com pin: formato simples de sempre.
+  assert.equal(textoContagemMapa(contagemMapa([campo(), campo({ id: 2 })])), "2 campos encontrados");
+  assert.equal(textoContagemMapa(contagemMapa([campo()])), "1 campo encontrado");
+  // Sem pin que não é online não é rotulado como online.
+  const semPin = campo({
+    pais: "Atlântida", Distrito: "", local: "", nome: "Campo X",
+    latitude: null, longitude: null,
+  });
+  assert.equal(textoContagemMapa(contagemMapa([semPin])), "1 campo · 0 no mapa · 1 sem pin");
+  assert.equal(
+    textoContagemMapa(contagemMapa([campo({ pais: "Online" })])),
+    "1 campo · 0 no mapa · 1 online"
+  );
 });
 
 test("coordenadas e distritos", () => {
