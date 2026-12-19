@@ -221,8 +221,11 @@ export interface GrupoPins<T extends PontoMapa> {
  * individuais estilo Booking. Determinístico e sem dependências.
  */
 export function agruparPins<T extends PontoMapa>(pontos: T[], zoom: number): GrupoPins<T>[] {
+  // Limiares alinhados com o enquadramento inicial PT/ES/FR (~5,75–6,25
+  // em desktop, ~4,9 em telemóvel): nesse zoom os pins portugueses já
+  // se separam por cidade em vez de caírem num único cluster.
   const celula =
-    zoom < 5 ? 2.5 : zoom < 6.5 ? 1.2 : zoom < 8 ? 0.5 : zoom < 9.5 ? 0.2 : zoom < 11 ? 0.07 : 0.0005;
+    zoom < 4.5 ? 2.5 : zoom < 5.75 ? 1.2 : zoom < 8 ? 0.5 : zoom < 9.5 ? 0.2 : zoom < 11 ? 0.07 : 0.0005;
   const grupos = new Map<string, T[]>();
   for (const p of pontos) {
     const chave = `${Math.floor(p.latitude / celula)}:${Math.floor(p.longitude / celula)}`;
@@ -327,6 +330,45 @@ export function coordenadasDoCampo(
   const doPais = CENTROIDE_PAIS[pais];
   if (doPais) return { lat: doPais[0], lng: doPais[1], aproximada: true };
   return null;
+}
+
+export interface ContagemMapa {
+  total: number;
+  noMapa: number; // com pin (coordenadas reais ou aproximadas)
+  online: number; // programa online: sem pin por definição
+  semPin: number; // restantes sem coordenadas utilizáveis
+}
+
+/** Contagem honesta da lista vs. mapa: online não é um pin em falta. */
+export function contagemMapa(campos: CampoLike[]): ContagemMapa {
+  let noMapa = 0;
+  let online = 0;
+  for (const c of campos || []) {
+    if (normalizarTextoMapa(c?.pais || c?.Pais || c?.pais_en) === "online") online++;
+    else if (coordenadasDoCampo(c)) noMapa++;
+  }
+  const total = (campos || []).length;
+  return { total, noMapa, online, semPin: Math.max(0, total - noMapa - online) };
+}
+
+/**
+ * Texto da contagem. Sem campos fora do mapa mantém o formato simples
+ * ("22 campos encontrados"); havendo online/sem pin explica a diferença
+ * ("22 campos · 21 no mapa · 1 online").
+ */
+export function textoContagemMapa(contagem: ContagemMapa, isEn = false): string {
+  const { total, noMapa, online, semPin } = contagem;
+  if (online === 0 && semPin === 0) {
+    if (isEn) return total === 1 ? "1 camp found" : `${total} camps found`;
+    return total === 1 ? "1 campo encontrado" : `${total} campos encontrados`;
+  }
+  const partes = [
+    isEn ? (total === 1 ? "1 camp" : `${total} camps`) : total === 1 ? "1 campo" : `${total} campos`,
+    isEn ? `${noMapa} on the map` : `${noMapa} no mapa`,
+  ];
+  if (online > 0) partes.push(`${online} online`);
+  if (semPin > 0) partes.push(isEn ? `${semPin} without a pin` : `${semPin} sem pin`);
+  return partes.join(" · ");
 }
 
 /**

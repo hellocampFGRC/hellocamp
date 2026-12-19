@@ -12,8 +12,17 @@ import { agruparPins, coordenadasDoCampo } from "@/lib/mapaFiltros";
 // Leaflet raster OpenStreetMap (grátis, sem chave, sem WebGL).
 // O MapLibre GL renderizava branco no Safari (canvas WebGL/worker),
 // por isso o mapa usa tiles raster simples e robustos em qualquer browser.
-const VISTA_INICIAL: L.LatLngExpression = [42.5, -1.5]; // Portugal · Espanha · França
+// Vista inicial: enquadrar Portugal · Espanha · França o mais perto que
+// o contentor permite (fitBounds), em vez de um zoom fixo — zoom 6 fixo
+// cortava Portugal em telemóvel e zoom 5 afastava demais em desktop.
+// Centro/zoom são só o ponto de partida antes do fitBounds.
+const VISTA_INICIAL: L.LatLngExpression = [42.9, -2.1];
 const ZOOM_INICIAL = 5;
+const LIMITES_INICIAIS: L.LatLngBoundsExpression = [
+  [36.8, -10.2], // sudoeste de Portugal/Espanha
+  [49.0, 6.0], // norte de França
+];
+const OPCOES_ENQUADRAMENTO: L.FitBoundsOptions = { padding: [18, 18], maxZoom: 6.5 };
 const FALLBACK_IMG = "/og-image.jpg";
 
 interface PinItem {
@@ -98,9 +107,14 @@ export default function MapaLeaflet({
       zoom: ZOOM_INICIAL,
       minZoom: 2,
       maxZoom: 18,
+      // Zoom fracionário: sem isto o fitBounds inicial arredondava para
+      // baixo (5,8 -> 5) e perdia-se o enquadramento mais perto.
+      zoomSnap: 0.25,
+      zoomDelta: 0.5,
       worldCopyJump: true,
       zoomControl: true,
     });
+    instance.fitBounds(LIMITES_INICIAIS, OPCOES_ENQUADRAMENTO);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
@@ -109,6 +123,9 @@ export default function MapaLeaflet({
     instance.on("zoomend", () => setZoom(instance.getZoom()));
     instance.on("click", () => onSelecionarRef.current?.(null));
     map.current = instance;
+    // O fitBounds acima foi antes do listener: sincronizar o zoom do
+    // clustering com o zoom real do enquadramento inicial.
+    setZoom(instance.getZoom());
     setPronto(true);
     const ro = new ResizeObserver(() => instance.invalidateSize());
     ro.observe(mapContainer.current);
@@ -180,7 +197,7 @@ export default function MapaLeaflet({
     if (ultimoAjuste.current === chave) return;
     ultimoAjuste.current = chave;
     if (!ajusteKey) {
-      instance.flyTo(VISTA_INICIAL, ZOOM_INICIAL, { duration: 0.7 });
+      instance.flyToBounds(LIMITES_INICIAIS, { ...OPCOES_ENQUADRAMENTO, duration: 0.7 });
     } else if (pins.length === 1) {
       instance.flyTo([pins[0].latitude, pins[0].longitude], 9, { duration: 0.7 });
     } else if (pins.length > 1) {
@@ -224,7 +241,7 @@ export default function MapaLeaflet({
       <div ref={mapContainer} className="absolute inset-0" />
       <button
         type="button"
-        onClick={() => map.current?.flyTo(VISTA_INICIAL, ZOOM_INICIAL, { duration: 0.7 })}
+        onClick={() => map.current?.flyToBounds(LIMITES_INICIAIS, { ...OPCOES_ENQUADRAMENTO, duration: 0.7 })}
         className="absolute left-14 top-3 z-[1000] inline-flex items-center gap-1.5 bg-white text-[#0F172A] border border-slate-200 shadow-md rounded-md px-3 py-2 text-[11px] font-black uppercase tracking-widest cursor-pointer hover:border-[#2563EB] hover:text-[#2563EB]"
       >
         <LocateFixed size={14} aria-hidden />

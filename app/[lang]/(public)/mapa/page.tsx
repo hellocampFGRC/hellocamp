@@ -17,7 +17,8 @@ import {
 } from "@/lib/campos";
 import {
   filtrarCamposMapa, filtrosDeQuery, queryDeFiltros, temFiltrosAtivos,
-  opcoesDistrito, coordenadasDoCampo, FAIXAS_IDADE, TETOS_PRECO,
+  opcoesDistrito, coordenadasDoCampo, contagemMapa, textoContagemMapa,
+  FAIXAS_IDADE, TETOS_PRECO,
   type FiltrosMapa,
 } from "@/lib/mapaFiltros";
 
@@ -170,10 +171,8 @@ function MapaConteudo({ lang }: { lang: string }) {
       }),
     [campos, filtros]
   );
-  const comCoordenadas = useMemo(
-    () => camposFiltrados.filter((c) => coordenadasDoCampo(c)).length,
-    [camposFiltrados]
-  );
+  const contagem = useMemo(() => contagemMapa(camposFiltrados), [camposFiltrados]);
+  const comCoordenadas = contagem.noMapa;
   const filtrosAtivos = temFiltrosAtivos(filtros);
   const ajusteKey = queryDeFiltros(filtros);
 
@@ -218,16 +217,19 @@ function MapaConteudo({ lang }: { lang: string }) {
     pesquisa: isEn ? "Search" : "Pesquisa",
     pesquisaPh: isEn ? "Name, place or activity" : "Nome, local ou atividade",
     categoria: isEn ? "Category" : "Categoria",
-    todasCategorias: isEn ? "All categories" : "Todas as categorias",
+    // Opção por defeito curta ("Todas"/"Todos"): o label acima de cada
+    // filtro já diz Categoria/País/Distrito/Idade/Época e a forma longa
+    // ("Todas as categorias") era cortada na largura do filtro.
+    todasCategorias: isEn ? "All" : "Todas",
     pais: isEn ? "Country" : "País",
-    todosPaises: isEn ? "All countries" : "Todos os países",
+    todosPaises: isEn ? "All" : "Todos",
     distrito: isEn ? "District" : "Distrito",
-    todosDistritos: isEn ? "All districts" : "Todos os distritos",
+    todosDistritos: isEn ? "All" : "Todos",
     idade: isEn ? "Age" : "Idade",
-    todasIdades: isEn ? "All ages" : "Todas as idades",
+    todasIdades: isEn ? "All" : "Todas",
     anos: isEn ? "years" : "anos",
     epoca: isEn ? "Season" : "Época",
-    todasEpocas: isEn ? "All seasons" : "Todas as épocas",
+    todasEpocas: isEn ? "All" : "Todas",
     precoMax: isEn ? "Max. price" : "Preço máximo",
     semLimite: isEn ? "No limit" : "Sem limite",
     ate: isEn ? "Up to" : "Até",
@@ -235,8 +237,6 @@ function MapaConteudo({ lang }: { lang: string }) {
     filtros: isEn ? "Filters" : "Filtros",
     lista: isEn ? "List" : "Lista",
     mapa: isEn ? "Map" : "Mapa",
-    resultados: isEn ? "camps found" : "campos encontrados",
-    noMapa: isEn ? "on the map" : "no mapa",
     verCampo: isEn ? "View camp" : "Ver campo",
     desde: isEn ? "From" : "Desde",
     sobConsulta: isEn ? "Price on request" : "Preço sob consulta",
@@ -373,10 +373,7 @@ function MapaConteudo({ lang }: { lang: string }) {
 
             <div className="flex flex-wrap items-center gap-3 mt-4" aria-live="polite">
               <p className="text-sm font-black m-0">
-                {loading ? "…" : camposFiltrados.length} {t.resultados}
-                {!loading && comCoordenadas !== camposFiltrados.length && (
-                  <span className="font-bold text-slate-500"> · {comCoordenadas} {t.noMapa}</span>
-                )}
+                {loading ? "…" : textoContagemMapa(contagem, isEn)}
               </p>
               {filtrosAtivos && (
                 <button
@@ -469,6 +466,7 @@ function MapaConteudo({ lang }: { lang: string }) {
               const idades = textoIdades(c, isEn);
               const selecionado = String(c.id) === String(selecionadoId);
               const semPin = !coordenadasDoCampo(c);
+              const online = paisCanonico(c.pais || c.Pais) === "Online";
 
               return (
                 <article
@@ -515,7 +513,7 @@ function MapaConteudo({ lang }: { lang: string }) {
                       <span className="flex items-center gap-2">
                         {semPin && (
                           <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">
-                            {isEn ? "No pin" : "Sem pin"}
+                            {online ? "Online" : isEn ? "No pin" : "Sem pin"}
                           </span>
                         )}
                         <Link
