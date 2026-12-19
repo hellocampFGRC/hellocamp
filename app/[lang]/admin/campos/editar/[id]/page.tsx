@@ -1,5 +1,7 @@
 "use client";
 
+import SelectCustom from "@/app/_components/SelectCustom";
+
 import React, { useState, useEffect, use } from "react";
 import { optimizeImage, optimizeImages } from "@/lib/imageOptimization";
 import { supabase } from "@/lib/supabase";
@@ -1707,22 +1709,17 @@ export default function EditarCampoParceiro({
               <label className="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2">
                 {isEn ? "District *" : "Distrito *"}
               </label>
-              <select
+              <SelectCustom
                 value={autarquiaForm.distrito}
-                onChange={(e) =>
+                onChange={(v) =>
                   setAutarquiaForm({
                     ...autarquiaForm,
-                    distrito: e.target.value,
+                    distrito: v,
                   })
                 }
                 className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 outline-none"
-              >
-                {DISTRITOS_PT.map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </select>
+                options={DISTRITOS_PT.map((d) => ({ value: d, label: d }))}
+              />
             </div>
 
             <div>
@@ -2398,27 +2395,21 @@ export default function EditarCampoParceiro({
                         ? "Country (by Continent) *"
                         : "País (por Continente) *"}
                     </label>
-                    <select
+                    <SelectCustom
                       value={pais}
-                      onChange={(e) => {
-                        setPais(e.target.value);
+                      onChange={(v) => {
+                        setPais(v);
                         setMapPreview(null);
                       }}
                       className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 outline-none focus:border-[#167524]"
-                    >
-                      {PAISES_POR_CONTINENTE.map((grupo) => (
-                        <optgroup
-                          key={grupo.continente_pt}
-                          label={isEn ? grupo.continente_en : grupo.continente_pt}
-                        >
-                          {grupo.paises.map((p) => (
-                            <option key={p.pt} value={p.pt}>
-                              {isEn ? p.en : p.pt}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))}
-                    </select>
+                      options={PAISES_POR_CONTINENTE.flatMap((grupo) =>
+                        grupo.paises.map((p) => ({
+                          value: p.pt,
+                          label: isEn ? p.en : p.pt,
+                          group: isEn ? grupo.continente_en : grupo.continente_pt,
+                        }))
+                      )}
+                    />
                   </div>
 
                   {pais === "Portugal" && (
@@ -2426,19 +2417,14 @@ export default function EditarCampoParceiro({
                       <label className="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2">
                         {isEn ? "District *" : "Distrito *"}
                       </label>
-                      <select
+                      <SelectCustom
                         value={formData.Distrito}
-                        onChange={(e) =>
-                          setFormData({ ...formData, Distrito: e.target.value })
+                        onChange={(v) =>
+                          setFormData({ ...formData, Distrito: v })
                         }
                         className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 outline-none"
-                      >
-                        {DISTRITOS_PT.map((d) => (
-                          <option key={d} value={d}>
-                            {d}
-                          </option>
-                        ))}
-                      </select>
+                        options={DISTRITOS_PT.map((d) => ({ value: d, label: d }))}
+                      />
                     </div>
                   )}
                 </div>
@@ -2825,23 +2811,20 @@ export default function EditarCampoParceiro({
                   }
                   className="w-full p-3.5 bg-white border border-slate-200 rounded-xl font-bold mb-3"
                 />
-                <select
+                <SelectCustom
                   value={formData.tipo_extra_seguro}
-                  onChange={(e) =>
+                  onChange={(v) =>
                     setFormData({
                       ...formData,
-                      tipo_extra_seguro: e.target.value,
+                      tipo_extra_seguro: v,
                     })
                   }
                   className="w-full p-3.5 bg-white border border-slate-200 rounded-xl font-bold text-sm"
-                >
-                  <option value="fixo">
-                    {isEn ? "One-time Fixed Fee" : "Taxa Fixa Única"}
-                  </option>
-                  <option value="diario">
-                    {isEn ? "Per Week / Day" : "Por Semana / Dia"}
-                  </option>
-                </select>
+                  options={[
+                    { value: "fixo", label: isEn ? "One-time Fixed Fee" : "Taxa Fixa Única" },
+                    { value: "diario", label: isEn ? "Per Week / Day" : "Por Semana / Dia" },
+                  ]}
+                />
               </div>
 
               <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200">
@@ -2862,23 +2845,20 @@ export default function EditarCampoParceiro({
                   }
                   className="w-full p-3.5 bg-white border border-slate-200 rounded-xl font-bold mb-3"
                 />
-                <select
+                <SelectCustom
                   value={formData.tipo_extra_transporte}
-                  onChange={(e) =>
+                  onChange={(v) =>
                     setFormData({
                       ...formData,
-                      tipo_extra_transporte: e.target.value,
+                      tipo_extra_transporte: v,
                     })
                   }
                   className="w-full p-3.5 bg-white border border-slate-200 rounded-xl font-bold text-sm"
-                >
-                  <option value="diario">
-                    {isEn ? "Per Week / Day" : "Por Semana / Dia"}
-                  </option>
-                  <option value="fixo">
-                    {isEn ? "Fixed Round-Trip Fee" : "Taxa Fixa Ida/Volta"}
-                  </option>
-                </select>
+                  options={[
+                    { value: "diario", label: isEn ? "Per Week / Day" : "Por Semana / Dia" },
+                    { value: "fixo", label: isEn ? "Fixed Round-Trip Fee" : "Taxa Fixa Ida/Volta" },
+                  ]}
+                />
               </div>
             </div>
 
@@ -3504,26 +3484,21 @@ export default function EditarCampoParceiro({
                   }
                   className="w-full p-3.5 border border-slate-200 rounded-xl text-sm font-black text-[#167524] bg-slate-50"
                 />
-                <select
+                <SelectCustom
                   value={novoAlojamento.tipo}
-                  onChange={(e) =>
+                  onChange={(v) =>
                     setNovoAlojamento({
                       ...novoAlojamento,
-                      tipo: e.target.value as "semana" | "dia" | "fixo",
+                      tipo: v as "semana" | "dia" | "fixo",
                     })
                   }
                   className="w-full p-3.5 border border-slate-200 rounded-xl text-sm font-bold bg-slate-50"
-                >
-                  <option value="semana">
-                    {isEn ? "Per Week" : "Por Semana"}
-                  </option>
-                  <option value="dia">
-                    {isEn ? "Per Night / Day" : "Por Noite / Dia"}
-                  </option>
-                  <option value="fixo">
-                    {isEn ? "Fixed Fee" : "Valor Fixo"}
-                  </option>
-                </select>
+                  options={[
+                    { value: "semana", label: isEn ? "Per Week" : "Por Semana" },
+                    { value: "dia", label: isEn ? "Per Night / Day" : "Por Noite / Dia" },
+                    { value: "fixo", label: isEn ? "Fixed Fee" : "Valor Fixo" },
+                  ]}
+                />
               </div>
             </div>
             <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-3">

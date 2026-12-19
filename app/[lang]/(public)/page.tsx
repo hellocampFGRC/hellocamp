@@ -1,3 +1,4 @@
+import SelectCustom from "@/app/_components/SelectCustom";
 import React from "react";
 import { supabase } from "@/lib/supabase";
 import { getCampoUrl } from "@/lib/campoSlug";
@@ -443,68 +444,56 @@ export default async function HomePage({
                   <label htmlFor="home-pais" className="text-[10px] font-black text-slate-500 uppercase tracking-wider ml-1">
                     {isEn ? "Country" : "País"}
                   </label>
-                  <select
+                  <SelectCustom
                     name="pais" id="home-pais"
                     className="w-full appearance-none rounded-md bg-[#F8FAFC] px-4 py-3.5 text-slate-700 text-base sm:text-sm font-bold outline-none border border-slate-200 focus:bg-white focus:border-[#2563EB] cursor-pointer transition-all shadow-sm"
-                  >
-                    <option value="">{isEn ? "All Countries" : "Todos"}</option>
-                    {paisesOpcoes.map((p) => (
-                      <option key={p.valor} value={p.valor}>
-                        {p.label}
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      { value: "", label: isEn ? "All Countries" : "Todos" },
+                      ...paisesOpcoes.map((p) => ({ value: p.valor, label: p.label })),
+                    ]}
+                  />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="home-distrito" className="text-[10px] font-black text-slate-500 uppercase tracking-wider ml-1">
                     {isEn ? "District / Region" : "Distrito / Região"}
                   </label>
-                  <select
+                  <SelectCustom
                     name="distrito" id="home-distrito"
                     className="w-full appearance-none rounded-md bg-[#F8FAFC] px-4 py-3.5 text-slate-700 text-base sm:text-sm font-bold outline-none border border-slate-200 focus:bg-white focus:border-[#2563EB] cursor-pointer transition-all shadow-sm"
-                  >
-                    <option value="">{isEn ? "All Regions" : "Todos os Distritos"}</option>
-                    {distritosOpcoes.map((d) => (
-                      <option key={d.valor} value={d.valor}>
-                        {d.label}
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      { value: "", label: isEn ? "All Regions" : "Todos os Distritos" },
+                      ...distritosOpcoes.map((d) => ({ value: d.valor, label: d.label })),
+                    ]}
+                  />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="home-categoria" className="text-[10px] font-black text-slate-500 uppercase tracking-wider ml-1">
                     {isEn ? "Category" : "Categoria"}
                   </label>
-                  <select
+                  <SelectCustom
                     name="categoria" id="home-categoria"
                     className="w-full appearance-none rounded-md bg-[#F8FAFC] px-4 py-3.5 text-slate-700 text-base sm:text-sm font-bold outline-none border border-slate-200 focus:bg-white focus:border-[#2563EB] cursor-pointer transition-all shadow-sm"
-                  >
-                    <option value="">{isEn ? "All Categories" : "Todas as Categorias"}</option>
-                    {categoriasOpcoes.map((cat) => (
-                      <option key={cat.valor} value={cat.valor}>
-                        {cat.label}
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      { value: "", label: isEn ? "All Categories" : "Todas as Categorias" },
+                      ...categoriasOpcoes.map((cat) => ({ value: cat.valor, label: cat.label })),
+                    ]}
+                  />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="home-idade" className="text-[10px] font-black text-slate-500 uppercase tracking-wider ml-1">
                     {isEn ? "Ages" : "Faixa Etária"}
                   </label>
-                  <select
+                  <SelectCustom
                     name="idade" id="home-idade"
                     className="w-full appearance-none rounded-md bg-[#F8FAFC] px-4 py-3.5 text-slate-700 text-base sm:text-sm font-bold outline-none border border-slate-200 focus:bg-white focus:border-[#2563EB] cursor-pointer transition-all shadow-sm"
-                  >
-                    <option value="">{isEn ? "All Ages" : "Todas as Idades"}</option>
-                    {idadesOpcoes.map((faixa) => (
-                      <option key={faixa.valor} value={faixa.valor}>
-                        {faixa.label}
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      { value: "", label: isEn ? "All Ages" : "Todas as Idades" },
+                      ...idadesOpcoes.map((faixa) => ({ value: faixa.valor, label: faixa.label })),
+                    ]}
+                  />
                 </div>
 
                 <div className="flex flex-col gap-1.5">

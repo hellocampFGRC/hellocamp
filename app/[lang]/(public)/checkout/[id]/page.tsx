@@ -1,5 +1,7 @@
 "use client";
 
+import SelectCustom from "@/app/_components/SelectCustom";
+
 import React, { useEffect, useState, use } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -1044,18 +1046,17 @@ export default function CheckoutPage({
                   <label className="block text-xs font-bold text-slate-500 mb-1" htmlFor="ponto-transporte">
                     {isEn ? "Pickup point" : "Ponto de recolha"}
                   </label>
-                  <select
+                  <SelectCustom
                     id="ponto-transporte"
+                    tamanho="compacto"
                     className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
                     value={opcaoTransporteEscolhida?.id || ""}
-                    onChange={(e) => setPontoTransporteId(e.target.value)}
-                  >
-                    {opcoesTransporteCampo.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.ponto} — {o.preco}€{o.tipo === "diario" ? (isEn ? "/day" : "/dia") : o.tipo === "semana" ? (isEn ? "/week" : "/semana") : ""}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setPontoTransporteId}
+                    options={opcoesTransporteCampo.map((o) => ({
+                      value: o.id,
+                      label: `${o.ponto} — ${o.preco}€${o.tipo === "diario" ? (isEn ? "/day" : "/dia") : o.tipo === "semana" ? (isEn ? "/week" : "/semana") : ""}`,
+                    }))}
+                  />
                 </div>
               )}
               {turnosDoCampo(campo).length > 0 && (

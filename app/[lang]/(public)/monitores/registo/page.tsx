@@ -1,5 +1,7 @@
 "use client";
 
+import SelectCustom from "@/app/_components/SelectCustom";
+
 import React, { useMemo, useState, use } from "react";
 import { optimizeImage, AVATAR_MAX_SIDE } from "@/lib/imageOptimization";
 import { completudeMonitor } from "@/lib/monitorMatching";
@@ -699,13 +701,10 @@ export default function RegistoMonitorPage({
               </div>
               <div>
                 <label htmlFor="distrito" className={labelClass}>{t("Distrito de residência *", "District of residence *")}</label>
-                <select id="distrito" value={formData.distrito_residencia}
-                  onChange={(e) => setFormData({ ...formData, distrito_residencia: e.target.value })}
-                  className={inputClass}>
-                  {DISTRITOS_PT.map((d) => (
-                    <option key={d} value={d}>{d}</option>
-                  ))}
-                </select>
+                <SelectCustom id="distrito" value={formData.distrito_residencia}
+                  onChange={(v) => setFormData({ ...formData, distrito_residencia: v })}
+                  className={inputClass}
+                  options={DISTRITOS_PT.map((d) => ({ value: d, label: d }))} />
               </div>
             </div>
 
@@ -760,13 +759,10 @@ export default function RegistoMonitorPage({
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="titulo" className={labelClass}>{t("Título profissional *", "Professional headline *")}</label>
-                <select id="titulo" value={formData.titulo_profissional}
-                  onChange={(e) => setFormData({ ...formData, titulo_profissional: e.target.value })}
-                  className={inputClass}>
-                  {CARGOS_OPCOES.map((cargo) => (
-                    <option key={cargo} value={cargo}>{cargo}</option>
-                  ))}
-                </select>
+                <SelectCustom id="titulo" value={formData.titulo_profissional}
+                  onChange={(v) => setFormData({ ...formData, titulo_profissional: v })}
+                  className={inputClass}
+                  options={CARGOS_OPCOES.map((cargo) => ({ value: cargo, label: cargo }))} />
                 <p className="mt-1.5 text-xs text-slate-500">
                   {t("Podes personalizar depois, no portal.", "You can customise it later in the portal.")}
                 </p>

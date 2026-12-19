@@ -1,5 +1,7 @@
 "use client";
 
+import SelectCustom, { InputSugestoes } from "@/app/_components/SelectCustom";
+
 import React, { useEffect, useMemo, useState, use } from "react";
 import { optimizeImage, AVATAR_MAX_SIDE } from "@/lib/imageOptimization";
 import { completudeMonitor } from "@/lib/monitorMatching";
@@ -907,15 +909,11 @@ export default function PortalMonitorPerfilPage({
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="titulo" className={labelClass}>{t("Título profissional", "Professional headline")}</label>
-                <input id="titulo" value={form.titulo_profissional} list="titulos-sugeridos"
-                  onChange={(e) => setForm({ ...form, titulo_profissional: e.target.value })}
+                <InputSugestoes id="titulo" value={form.titulo_profissional}
+                  onChange={(v) => setForm({ ...form, titulo_profissional: v })}
+                  sugestoes={TITULOS_SUGERIDOS}
                   placeholder={t("Ex.: Monitor de surf e campos residenciais", "E.g. Surf and residential camp monitor")}
                   className={inputClass} />
-                <datalist id="titulos-sugeridos">
-                  {TITULOS_SUGERIDOS.map((titulo) => (
-                    <option key={titulo} value={titulo} />
-                  ))}
-                </datalist>
               </div>
               <div>
                 <label htmlFor="email" className={labelClass}>E-mail *</label>
@@ -943,13 +941,10 @@ export default function PortalMonitorPerfilPage({
               </div>
               <div>
                 <label htmlFor="distrito" className={labelClass}>{t("Distrito de residência *", "District of residence *")}</label>
-                <select id="distrito" value={form.distrito_residencia}
-                  onChange={(e) => setForm({ ...form, distrito_residencia: e.target.value })}
-                  className={inputClass}>
-                  {DISTRITOS_PT.map((d) => (
-                    <option key={d} value={d}>{d}</option>
-                  ))}
-                </select>
+                <SelectCustom id="distrito" value={form.distrito_residencia}
+                  onChange={(v) => setForm({ ...form, distrito_residencia: v })}
+                  className={inputClass}
+                  options={DISTRITOS_PT.map((d) => ({ value: d, label: d }))} />
               </div>
               <div>
                 <label htmlFor="experiencia" className={labelClass}>{t("Anos de experiência *", "Years of experience *")}</label>

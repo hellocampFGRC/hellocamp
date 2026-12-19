@@ -1,5 +1,7 @@
 "use client";
 
+import SelectCustom from "@/app/_components/SelectCustom";
+
 import React, { useEffect, useState, use } from "react";
 import { supabase, authHeaders } from "@/lib/supabase";
 import Link from "next/link";
@@ -514,11 +516,13 @@ setNotice({ kind: "ok", text: isEn ? "Billing & IBAN details saved." : "Dados fi
 
           <div className="w-full md:w-72">
             <label htmlFor="fat-campo" className="sr-only">{isEn ? "Filter by camp" : "Filtrar por campo"}</label>
-            <select id="fat-campo" value={filtroCampoId} onChange={(e) => setFiltroCampoId(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600">
-              <option value="todos">{isEn ? "All programs" : "Todos os campos"}</option>
-              {camposParceiro.map((c: any) => (<option key={c.id} value={c.id}>{c.nome}</option>))}
-            </select>
+            <SelectCustom id="fat-campo" value={filtroCampoId} onChange={setFiltroCampoId}
+              tamanho="compacto"
+              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600"
+              options={[
+                { value: "todos", label: isEn ? "All programs" : "Todos os campos" },
+                ...camposParceiro.map((c: any) => ({ value: c.id, label: c.nome })),
+              ]} />
           </div>
         </div>
 
