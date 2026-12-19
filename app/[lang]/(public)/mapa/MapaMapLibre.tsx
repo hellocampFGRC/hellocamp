@@ -7,25 +7,24 @@ import { LocateFixed } from "lucide-react";
 import { getCampoUrl } from "@/lib/campoSlug";
 import { precoDoCampo, textoIdades } from "@/lib/preco";
 import { rotuloCategoria, paisCanonico } from "@/lib/campos";
-import { agruparPins, coordenadasValidas } from "@/lib/mapaFiltros";
+import { agruparPins, coordenadasDoCampo, pinsParaEnquadrar } from "@/lib/mapaFiltros";
 
-// MapLibre GL (grátis, sem chave) + tiles raster Esri com atribuição.
-const esriRasterStyle: maplibregl.StyleSpecification = {
+// MapLibre GL (grátis, sem chave): estilo vetorial CARTO Positron
+// (dados OpenStreetMap, atribuição incluída no estilo). Se o estilo
+// falhar a carregar, cai para tiles raster OSM.
+const ESTILO_PRINCIPAL = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
+const estiloFallback: maplibregl.StyleSpecification = {
   version: 8,
   sources: {
-    "esri-tiles": {
+    osm: {
       type: "raster",
-      tiles: [
-        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
-      ],
+      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
       tileSize: 256,
       attribution:
-        '&copy; <a href="https://www.esri.com/" target="_blank" rel="noreferrer">Esri</a>, NAVTEQ, Garmin',
+        '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors',
     },
   },
-  layers: [
-    { id: "esri-tiles-layer", type: "raster", source: "esri-tiles", minzoom: 0, maxzoom: 19 },
-  ],
+  layers: [{ id: "osm-layer", type: "raster", source: "osm", minzoom: 0, maxzoom: 19 }],
 };
 
 // Vista inicial: Península Ibérica (Portugal + Espanha + envolvente).
@@ -89,7 +88,7 @@ export default function MapaMapLibre({
   const pins = useMemo<PinItem[]>(() => {
     const lista: PinItem[] = [];
     for (const c of campos || []) {
-      const coords = coordenadasValidas(c);
+      const coords = coordenadasDoCampo(c);
       if (!coords) continue;
       const preco = precoDoCampo(c, isEn);
       const pais = paisCanonico(c.pais || c.Pais, isEn);
@@ -121,7 +120,7 @@ export default function MapaMapLibre({
     if (!mapContainer.current || map.current) return;
     const instance = new maplibregl.Map({
       container: mapContainer.current,
-      style: esriRasterStyle,
+      style: ESTILO_PRINCIPAL,
       center: VISTA_INICIAL.center,
       zoom: VISTA_INICIAL.zoom,
       minZoom: 2.5,
@@ -133,7 +132,18 @@ export default function MapaMapLibre({
     instance.keyboard.disableRotation();
     instance.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     instance.on("zoomend", () => setZoom(instance.getZoom()));
+    let fallbackUsado = false;
+    instance.on("error", (e) => {
+      // Estilo/tiles principais indisponíveis: raster OSM, sem mapa em branco.
+      if (!fallbackUsado && !instance.isStyleLoaded()) {
+        fallbackUsado = true;
+        try { instance.setStyle(estiloFallback); } catch { /* mantém */ }
+      }
+      void e;
+    });
     instance.on("load", () => setPronto(true));
+    // Se "load" demorar (tiles lentos), os pins entram na mesma.
+    const prontoTimer = setTimeout(() => setPronto(true), 4000);
     // Clique no fundo fecha popup e limpa a seleção.
     instance.on("click", () => {
       popup.current?.remove();
@@ -145,6 +155,7 @@ export default function MapaMapLibre({
     const raf = requestAnimationFrame(() => instance.resize());
     return () => {
       cancelAnimationFrame(raf);
+      clearTimeout(prontoTimer);
       ro.disconnect();
       popup.current?.remove();
       instance.remove();
@@ -303,14 +314,23 @@ export default function MapaMapLibre({
   useEffect(() => {
     const instance = map.current;
     if (!instance || !pronto) return;
-    if (ultimoAjuste.current === ajusteKey) return;
+    if (ultimoAjuste.current === ajusteKey && pins.length > 0 && ajusteKey) return;
+    if (ultimoAjuste.current === ajusteKey && ajusteKey === "" && pins.length === 0) return;
+    if (ultimoAjuste.current === `inicial:${pins.length}` && !ajusteKey) return;
     // Com filtro mas ainda sem pins (dados a carregar), não marcar:
     // o ajuste tem de acontecer quando os resultados chegarem.
     if (ajusteKey && pins.length === 0) return;
-    ultimoAjuste.current = ajusteKey;
+    ultimoAjuste.current = ajusteKey || `inicial:${pins.length}`;
     popup.current?.remove();
-    if (!ajusteKey || pins.length === 0) {
+    if (pins.length === 0) {
       instance.flyTo({ ...VISTA_INICIAL, duration: 700 });
+    } else if (!ajusteKey) {
+      // Vista inicial: enquadrar a oferta europeia (PT + estrangeiro),
+      // não só Portugal/Ibéria.
+      const alvo = pinsParaEnquadrar(pins);
+      const bounds = new maplibregl.LngLatBounds();
+      alvo.forEach((p) => bounds.extend([p.longitude, p.latitude]));
+      instance.fitBounds(bounds, { padding: 60, duration: 700, maxZoom: 6.5 });
     } else if (pins.length === 1) {
       instance.flyTo({ center: [pins[0].longitude, pins[0].latitude], zoom: 9, duration: 700 });
     } else {
