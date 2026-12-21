@@ -228,9 +228,12 @@ export async function generateMetadata({
   const temporada = detetarTemporadaCampo(nomeCampo, descRaw, isEn);
   const regime = detetarRegimeCampo(alojRaw, descRaw);
   const precoMin = calcularPrecoMinimo(campo);
+  // Nunca inventar idades: sem dados reais, omite-se da descrição/keywords.
   const idades =
     (isEn && campo.idade_en ? campo.idade_en : campo.idade) ||
-    `${campo.idade_min || 6}-${campo.idade_max || 17} ${isEn ? "yrs" : "anos"}`;
+    (campo.idade_min || campo.idade_max
+      ? `${campo.idade_min ?? ""}${campo.idade_min && campo.idade_max ? "-" : ""}${campo.idade_max ?? "+"} ${isEn ? "yrs" : "anos"}`
+      : "");
 
   const regimeLabel = isEn
     ? regime === "residencial"
@@ -271,12 +274,12 @@ export async function generateMetadata({
         : ` · desde ${precoMin}€`
       : "";
   const description = isEn
-    ? `${cidade}, ${pais} · ages ${idades}${precoTxt}. ${
+    ? `${cidade}, ${pais}${idades ? ` · ages ${idades}` : ""}${precoTxt}. ${
         resumoLimpo || `${regimeLabel} — ${catCampo}. Book online on HelloCamp.`
       }`
     : `${cidade}${
         distrito && distrito !== cidade ? `, ${distrito}` : ""
-      } · ${idades}${precoTxt}. ${
+      }${idades ? ` · ${idades}` : ""}${precoTxt}. ${
         resumoLimpo || `${regimeLabel} de ${catCampo}. Reserve online na HelloCamp.`
       }`;
 
@@ -287,7 +290,7 @@ export async function generateMetadata({
         `${catCampo.toLowerCase()} camp in ${cidade}`,
         `${temporada.label.toLowerCase()} camps ${pais}`,
         `${regimeLabel.toLowerCase()} ${cidade}`,
-        `kids and teen camps ${distrito || pais} ${idades}`,
+        `kids and teen camps ${distrito || pais}${idades ? ` ${idades}` : ""}`,
         `youth holiday programs ${cidade}`,
         nomeCampo,
         "book holiday camp online",
@@ -308,7 +311,7 @@ export async function generateMetadata({
             ]
           : []),
         `atl férias ${cidade}`,
-        `atividades de férias para jovens ${idades}`,
+        `atividades de férias para jovens${idades ? ` ${idades}` : ""}`,
         nomeCampo,
       ];
 
