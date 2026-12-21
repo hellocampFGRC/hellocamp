@@ -8,13 +8,13 @@ import {
   AlertCircle,
   ArrowRight,
   Check,
-  Heart,
   Loader2,
   MapPin,
   RefreshCw,
   Share2,
   Users,
 } from "lucide-react";
+import { PortalEmptyState, PORTAL_PHOTOS } from "@/app/_components/PortalVisuals";
 
 const btnPrimary =
   "inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-5 text-sm font-semibold text-white no-underline transition-colors hover:bg-blue-700 cursor-pointer";
@@ -225,25 +225,18 @@ export default function FavoritosCliente({
           )}
 
           {camposExibidos.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
-              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-[#2563EB]">
-                <Heart className="h-6 w-6" aria-hidden="true" />
-              </div>
-              <h2 className="m-0 text-base font-bold text-slate-900">
-                {listaAtivaId === "todas"
-                  ? isEn ? "No favourites yet" : "Ainda não tem favoritos"
-                  : isEn ? "This list is empty" : "Esta lista está vazia"}
-              </h2>
-              <p className="mx-auto mb-6 mt-1.5 max-w-md text-sm text-slate-500">
-                {isEn
-                  ? "Tap the heart on any camp to save it here and compare options calmly."
-                  : "Toque no coração de qualquer campo para o guardar aqui e comparar opções com calma."}
-              </p>
-              <Link href={`/${lang}/pesquisa`} className={btnPrimary}>
-                {isEn ? "Explore camps" : "Explorar campos"}
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </div>
+            <PortalEmptyState
+              accent="coral"
+              photo={PORTAL_PHOTOS.grupo}
+              title={listaAtivaId === "todas"
+                ? isEn ? "No favourites yet" : "Ainda não tem favoritos"
+                : isEn ? "This list is empty" : "Esta lista está vazia"}
+              text={isEn
+                ? "Tap the heart on any camp to save it here and compare options calmly."
+                : "Toque no coração de qualquer campo para o guardar aqui e comparar opções com calma."}
+              ctaHref={`/${lang}/pesquisa`}
+              ctaLabel={isEn ? "Explore camps" : "Explorar campos"}
+            />
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {camposExibidos.map((campo) => {

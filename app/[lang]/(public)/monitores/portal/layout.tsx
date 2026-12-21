@@ -13,6 +13,7 @@ import {
   Tent,
   UserRound,
 } from "lucide-react";
+import { BrandBar, PORTAL_PHOTOS } from "@/app/_components/PortalVisuals";
 
 type MonitorResumo = {
   nome_completo?: string | null;
@@ -168,7 +169,12 @@ export default function PortalMonitorLayout({
       <aside className="z-20 w-full shrink-0 border-b border-slate-200 bg-white md:sticky md:top-0 md:flex md:h-screen md:w-72 md:flex-col md:border-b-0 md:border-r">
         {/* Cartão de identidade (estilo LinkedIn) */}
         <div className="hidden md:block">
-          <div className="h-16 bg-gradient-to-r from-blue-600 to-green-600" />
+          <div className="relative h-20 overflow-hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={PORTAL_PHOTOS.monitores} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-blue-900/45 to-green-900/25" />
+          </div>
+          <BrandBar />
           <div className="px-6 pb-5">
             <div className="-mt-8 flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-blue-100 text-xl font-bold text-blue-700">
               {monitor?.fotografia_url ? (

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import PartnerTour, { TOUR_OPEN_EVENT } from "./PartnerTour";
+import { BrandBar } from "@/app/_components/PortalVisuals";
 import { Building2, ChartColumn, ClipboardList, Landmark, LayoutDashboard, Link2, MessageCircle, NotebookPen, Sparkles, Tent, Users, Wallet } from "lucide-react";
 
 function normalizeStr(raw?: unknown): string {
@@ -319,6 +320,7 @@ export default function AdminPartnerLayout({
 
       {/* SIDEBAR DESKTOP — neutra, marca só no logótipo e no estado ativo */}
       <aside className="hidden md:flex md:w-64 shrink-0 flex-col justify-between border-r border-slate-200 bg-white">
+        <BrandBar />
         <div>
           <div className="px-5 pt-6 pb-4">
             <Link href={`/${activeLang}`} className="text-[22px] font-extrabold tracking-tight no-underline focus-visible:outline-2 focus-visible:outline-blue-600">
@@ -329,7 +331,7 @@ export default function AdminPartnerLayout({
             </span>
           </div>
 
-          <div className="mx-4 mb-4 rounded-xl bg-slate-50 px-4 py-3">
+          <div className="mx-4 mb-4 rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-3">
             <div className="truncate text-sm font-semibold text-slate-900">{empresaNome || "…"}</div>
             <div className="mt-1.5 flex flex-wrap items-center gap-2">
               <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${statusContrato === "Aprovado" || isAutarquia ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>
@@ -369,7 +371,9 @@ export default function AdminPartnerLayout({
       </aside>
 
       {/* HEADER MOBILE */}
-      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:hidden">
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white md:hidden">
+        <BrandBar />
+        <div className="flex items-center justify-between px-4 py-3">
         <Link href={`/${activeLang}/admin/dashboard`} className="text-lg font-extrabold tracking-tight no-underline">
           <span className="text-slate-900">Hello</span><span className="text-amber-500">Camp</span>
           <span className="ml-2 align-middle text-[10px] font-semibold uppercase tracking-widest text-slate-400">
@@ -384,6 +388,7 @@ export default function AdminPartnerLayout({
             <span className="ml-2 rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white">{unreadCount + pendingExternalCount}</span>
           )}
         </button>
+        </div>
       </header>
 
       {mobileMenuOpen && (

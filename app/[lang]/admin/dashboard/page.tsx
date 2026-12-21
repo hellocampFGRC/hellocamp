@@ -7,7 +7,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import jsPDF from "jspdf";
 import { buildPartnerChecklist } from "@/lib/partnerOnboarding";
-import { Building2, Heart, Mailbox, Trophy } from "lucide-react";
+import { Building2, CalendarCheck, Heart, Mailbox, Star, Trophy } from "lucide-react";
+import { PortalHero, PORTAL_PHOTOS } from "@/app/_components/PortalVisuals";
 
 export default function AdminDashboardPage({
   params,
@@ -487,16 +488,17 @@ export default function AdminDashboardPage({
 
   return (
     <main className="max-w-6xl mx-auto font-sans text-[#0F172A] pb-20">
-      {/* CABEÇALHO DO DASHBOARD (LIMPO E SEM BOTÕES DUPLICADOS) */}
-      <div className="mb-8 bg-white p-6 md:p-8 rounded-md border border-slate-200 shadow-sm">
-        <h1 className="text-2xl md:text-4xl font-black text-[#0F172A] tracking-tight m-0">
-          {isEn ? `Welcome, ${nomeEmpresa}` : `Olá, ${nomeEmpresa}`}
-        </h1>
-        <p className="text-slate-500 mt-1.5 mb-0 text-sm font-medium">
-          {isEn
+      {/* CABEÇALHO DO DASHBOARD — foto real + acento azul da marca */}
+      <div className="mb-8">
+        <PortalHero
+          accent="blue"
+          photo={PORTAL_PHOTOS.parceiro}
+          eyebrow={isEn ? "Partner portal" : "Portal do parceiro"}
+          title={isEn ? `Welcome, ${nomeEmpresa}` : `Olá, ${nomeEmpresa}`}
+          subtitle={isEn
             ? "Manage your programs, public brand profile, bookings, and global contract."
             : "Gira os seus programas, montra pública da organização, inscrições e contrato global."}
-        </p>
+        />
       </div>
 
 
@@ -513,15 +515,15 @@ export default function AdminDashboardPage({
           published: ["Campo publicado", "Camp published", "Visível e reservável pelas famílias", "Visible and bookable by families"],
         };
         return (
-          <section aria-label={isEn ? "Setup checklist" : "Checklist de configuração"} className="mb-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <section aria-label={isEn ? "Setup checklist" : "Checklist de configuração"} className="mb-8 rounded-2xl border border-slate-200 border-t-4 border-t-green-600 bg-white p-6 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="m-0 text-base font-bold text-slate-900">
                 {check.percent === 100 ? (isEn ? "Setup complete" : "Configuração completa") : (isEn ? "Finish your setup" : "Complete a sua configuração")}
               </h2>
-              <span className="text-sm font-semibold text-slate-500">{check.done}/{check.total} · {check.percent}%</span>
+              <span className={`rounded-full px-3 py-1 text-sm font-bold ${check.percent === 100 ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>{check.done}/{check.total} · {check.percent}%</span>
             </div>
             <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={check.percent} aria-valuemin={0} aria-valuemax={100}>
-              <div className="h-full rounded-full bg-green-600 transition-all" style={{ width: `${check.percent}%` }} />
+              <div className="h-full rounded-full bg-gradient-to-r from-blue-600 via-amber-500 to-green-600 transition-all" style={{ width: `${check.percent}%` }} />
             </div>
             <ul className="mt-4 divide-y divide-slate-100">
               {check.items.map((item) => (
@@ -827,9 +829,9 @@ export default function AdminDashboardPage({
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="bg-white p-5 rounded-md border border-slate-200 shadow-sm">
+            <div className="bg-white p-5 rounded-md border border-slate-200 border-t-4 border-t-green-600 shadow-sm">
               <div className="flex items-center justify-between mb-3">
-                <span className="w-10 h-10 bg-green-50 text-green-700 rounded-md flex items-center justify-center text-lg"></span>
+                <span className="w-10 h-10 bg-green-50 text-green-700 rounded-md flex items-center justify-center"><CalendarCheck className="h-5 w-5" aria-hidden="true" /></span>
                 <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
                   {isEn ? "Bookings" : "Inscrições"}
                 </span>
@@ -842,9 +844,9 @@ export default function AdminDashboardPage({
               </p>
             </div>
 
-            <div className="bg-white p-5 rounded-md border border-slate-200 shadow-sm">
+            <div className="bg-white p-5 rounded-md border border-slate-200 border-t-4 border-t-rose-500 shadow-sm">
               <div className="flex items-center justify-between mb-3">
-                <span className="w-10 h-10 bg-slate-100 text-slate-600 rounded-md flex items-center justify-center text-lg"><Heart className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
+                <span className="w-10 h-10 bg-rose-50 text-rose-600 rounded-md flex items-center justify-center"><Heart className="h-5 w-5" aria-hidden="true" /></span>
                 <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
                   {isEn ? "Wishlists" : "Favoritos"}
                 </span>
@@ -859,9 +861,7 @@ export default function AdminDashboardPage({
 
             <div className="bg-white p-5 rounded-md border border-slate-200 shadow-sm">
               <div className="flex items-center justify-between mb-3">
-                <span className="w-10 h-10 bg-amber-50 text-amber-600 rounded-md flex items-center justify-center text-lg">
-                  ⭐
-                </span>
+<span className="w-10 h-10 bg-amber-50 text-amber-600 rounded-md flex items-center justify-center"><Star className="h-5 w-5" aria-hidden="true" /></span>
                 <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
                   {isEn ? "Rating" : "Avaliação"}
                 </span>

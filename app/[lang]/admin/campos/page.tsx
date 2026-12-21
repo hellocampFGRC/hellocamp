@@ -4,7 +4,7 @@ import React, { useEffect, useState, use } from "react";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Landmark, Tent } from "lucide-react";
+import { PortalEmptyState, PORTAL_PHOTOS } from "@/app/_components/PortalVisuals";
 
 type SupportedLang = "pt" | "en" | "es" | "fr" | "de";
 
@@ -206,22 +206,16 @@ export default function MeusCamposAdminPage({
         /* VISTA DE AUTARQUIA (public.institucional_iniciativas)          */
         /* ============================================================== */
         iniciativas.length === 0 ? (
-          <div className="text-center py-16 px-4 bg-white border-2 border-dashed border-slate-300 rounded-md">
-            <div className="text-4xl mb-3"><Landmark className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></div>
-            <p className="text-slate-600 font-bold mb-5 text-sm md:text-base">
-              {isEn
-                ? "You haven't added any municipal programs yet."
-                : "Ainda não tem nenhum programa municipal registado."}
-            </p>
-            <Link
-              href={novoHref}
-              className="inline-block bg-[#16A34A] hover:bg-green-700 text-white font-black text-xs uppercase tracking-widest px-6 py-3.5 rounded-md no-underline shadow-sm"
-            >
-              {isEn
-                ? "Create your first municipal program →"
-                : "Criar o meu primeiro programa municipal →"}
-            </Link>
-          </div>
+          <PortalEmptyState
+            accent="green"
+            photo={PORTAL_PHOTOS.grupo}
+            title={isEn ? "No municipal programs yet" : "Ainda não tem nenhum programa municipal registado"}
+            text={isEn
+              ? "Publish your first municipal holiday program so families in your area can find it on HelloCamp."
+              : "Publique o primeiro programa municipal para as famílias do concelho o encontrarem na HelloCamp."}
+            ctaHref={novoHref}
+            ctaLabel={isEn ? "Create your first municipal program" : "Criar o meu primeiro programa municipal"}
+          />
         ) : (
           <div className="flex flex-col gap-4">
             {iniciativas.map((inst: any) => {
@@ -325,22 +319,16 @@ export default function MeusCamposAdminPage({
       /* VISTA DE PARCEIRO PRIVADO (public.campos)                      */
       /* ============================================================== */
       campos.length === 0 ? (
-        <div className="text-center py-16 px-4 bg-white border-2 border-dashed border-slate-300 rounded-md">
-          <div className="text-4xl mb-3"><Tent className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></div>
-          <p className="text-slate-600 font-bold mb-5 text-sm md:text-base">
-            {isEn
-              ? "You haven't added any camps yet."
-              : "Ainda não tem nenhum campo registado."}
-          </p>
-          <Link
-            href={`/${normalizedLang}/admin/campos/novo`}
-            className="inline-block bg-[#16A34A] hover:bg-green-700 text-white font-black text-xs uppercase tracking-widest px-6 py-3.5 rounded-md no-underline shadow-sm"
-          >
-            {isEn
-              ? "Create your first camp →"
-              : "Criar o meu primeiro campo →"}
-          </Link>
-        </div>
+        <PortalEmptyState
+          accent="green"
+          photo={PORTAL_PHOTOS.campo}
+          title={isEn ? "No camps yet" : "Ainda não tem nenhum campo registado"}
+          text={isEn
+            ? "Create your first camp with photos, dates and prices — complete camps are approved faster and sell better."
+            : "Crie o primeiro campo com fotos, datas e preços — campos completos são aprovados mais depressa e vendem melhor."}
+          ctaHref={`/${normalizedLang}/admin/campos/novo`}
+          ctaLabel={isEn ? "Create your first camp" : "Criar o meu primeiro campo"}
+        />
       ) : (
         <div className="flex flex-col gap-4">
           {campos.map((campo: any) => {

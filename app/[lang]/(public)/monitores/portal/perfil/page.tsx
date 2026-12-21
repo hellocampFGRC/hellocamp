@@ -1,6 +1,7 @@
 "use client";
 
 import SelectCustom, { InputSugestoes } from "@/app/_components/SelectCustom";
+import { BrandBar, PORTAL_PHOTOS } from "@/app/_components/PortalVisuals";
 
 import React, { useEffect, useMemo, useState, use } from "react";
 import { optimizeImage, AVATAR_MAX_SIDE } from "@/lib/imageOptimization";
@@ -808,7 +809,12 @@ export default function PortalMonitorPerfilPage({
 
       {/* Cartão de perfil (estilo LinkedIn) */}
       <header className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="h-24 bg-gradient-to-r from-blue-600 to-green-600 md:h-28" />
+        <div className="relative h-28 overflow-hidden md:h-32">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={PORTAL_PHOTOS.campo} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-blue-900/40 via-transparent to-green-900/25" />
+        </div>
+        <BrandBar />
         <div className="px-5 pb-5 md:px-6">
           <div className="-mt-12 flex flex-wrap items-end justify-between gap-4">
             <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-blue-100 text-3xl font-bold text-blue-700">

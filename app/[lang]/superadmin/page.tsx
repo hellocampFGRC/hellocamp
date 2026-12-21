@@ -15,6 +15,7 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import { PortalHero, PORTAL_PHOTOS, ACCENT, type PortalAccent } from "@/app/_components/PortalVisuals";
 
 interface Kpis {
   camposAtivos: number;
@@ -109,17 +110,17 @@ export default function SuperAdminDashboard({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 m-0">
-          {t("Visão geral", "Overview")}
-        </h1>
-        <p className="text-sm text-slate-500 mt-1 mb-0">
-          {t(
-            "Estado da plataforma e o que precisa de atenção.",
-            "Platform status and what needs attention."
-          )}
-        </p>
-      </div>
+      <PortalHero
+        compact
+        accent="blue"
+        photo={PORTAL_PHOTOS.grupo}
+        eyebrow="Superadmin"
+        title={t("Visão geral", "Overview")}
+        subtitle={t(
+          "Estado da plataforma e o que precisa de atenção.",
+          "Platform status and what needs attention."
+        )}
+      />
 
       {erro && (
         <div role="alert" className="bg-rose-50 border border-rose-200 text-rose-800 rounded-lg p-4 flex items-center justify-between gap-3">
@@ -141,16 +142,19 @@ export default function SuperAdminDashboard({
       {kpis && (
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            {cartoes.map((cartao) => {
+            {cartoes.map((cartao, i) => {
               const Icon = cartao.icon;
+              const accent = ACCENT[(["blue", "amber", "green", "coral"] as PortalAccent[])[i % 4]];
               return (
                 <Link
                   key={cartao.label}
                   href={cartao.href}
-                  className="rounded-lg bg-white border border-slate-200 p-4 no-underline hover:border-blue-300 transition-colors"
+                  className={`rounded-lg bg-white border border-slate-200 ${accent.topBorder} p-4 no-underline hover:border-blue-300 transition-colors`}
                 >
                   <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-                    <Icon className="h-4 w-4" aria-hidden="true" />
+                    <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${accent.chip}`}>
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
                     {cartao.label}
                   </span>
                   <span className="block mt-2 text-2xl font-bold text-slate-900">
@@ -161,12 +165,13 @@ export default function SuperAdminDashboard({
             })}
           </div>
 
-          <section className="rounded-lg bg-white border border-slate-200 p-5">
+          <section className="rounded-lg bg-white border border-slate-200 border-t-4 border-t-amber-500 p-5">
             <h2 className="text-base font-bold text-slate-900 m-0">
               {t("Precisa de atenção", "Needs attention")}
             </h2>
             {pendencias.length === 0 ? (
-              <p className="text-sm text-slate-500 mt-2 mb-0">
+              <p className="mt-3 mb-0 flex items-center gap-2 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800">
+                <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-green-600 text-xs font-bold text-white">✓</span>
                 {t("Nada pendente. Bom trabalho.", "Nothing pending. Good work.")}
               </p>
             ) : (

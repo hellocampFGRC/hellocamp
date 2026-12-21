@@ -3,7 +3,8 @@
 import React, { useEffect, useState, use } from "react";
 import { supabase, authHeaders } from "@/lib/supabase";
 import Link from "next/link";
-import { ShieldCheck, Tent } from "lucide-react";
+import { CalendarCheck, ShieldCheck, UserRound, Users } from "lucide-react";
+import { PortalHero, PortalEmptyState, PORTAL_PHOTOS } from "@/app/_components/PortalVisuals";
 
 export default function DashboardCliente({
   params,
@@ -366,33 +367,25 @@ export default function DashboardCliente({
         </div>
       )}
 
-      {/* CABEÇALHO */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
-        <div>
-          <span className="inline-block text-[10px] font-black uppercase tracking-widest text-[#0E3A68] bg-blue-50 border border-blue-200 px-3 py-1 rounded-full mb-2">
-            {isEn ? "Family Area" : "Espaço da Família"}
-          </span>
-          <h1 className="text-2xl md:text-3xl font-bold text-slate-900 m-0 tracking-tight">
-            {isEn
-              ? `Hello, ${perfilPai?.nome_completo?.split(" ")[0] || "Parent"}!`
-              : `Olá, ${
-                  perfilPai?.nome_completo?.split(" ")[0] || "Encarregado(a)"
-                }!`}
-          </h1>
-          <p className="text-slate-500 mt-1 text-sm md:text-base font-medium mb-0">
-            {isEn
-              ? "Manage your children's camp bookings, payments, brochures, and reviews."
-              : "Gira as inscrições dos seus filhos, pagamentos, brochuras e avaliações."}
-          </p>
-        </div>
-
+      {/* CABEÇALHO — foto real + acento âmbar da marca */}
+      <PortalHero
+        accent="amber"
+        photo={PORTAL_PHOTOS.campo}
+        eyebrow={isEn ? "Family Area" : "Espaço da Família"}
+        title={isEn
+          ? `Hello, ${perfilPai?.nome_completo?.split(" ")[0] || "Parent"}!`
+          : `Olá, ${perfilPai?.nome_completo?.split(" ")[0] || "Encarregado(a)"}!`}
+        subtitle={isEn
+          ? "Manage your children's camp bookings, payments, brochures, and reviews."
+          : "Gira as inscrições dos seus filhos, pagamentos, brochuras e avaliações."}
+      >
         <Link
           href={`/${lang}/pesquisa`}
-          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-5 py-2.5 rounded-md no-underline shadow-md transition-all"
+          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-5 py-2.5 rounded-md no-underline shadow-sm transition-colors"
         >
           + {isEn ? "Explore New Camps" : "Explorar Novos Campos"}
         </Link>
-      </div>
+      </PortalHero>
 
       {erroCarregamento && (
         <div role="alert" className="bg-rose-50 border border-rose-200 text-rose-800 rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
@@ -405,18 +398,18 @@ export default function DashboardCliente({
 
       {/* PRÓXIMOS PASSOS */}
       <section aria-label={isEn ? "Next steps" : "Próximos passos"} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Link href={`/${lang}/cliente/dashboard`} className="rounded-lg bg-white border border-slate-200 p-4 no-underline hover:border-blue-300">
-          <span className="block text-xs font-semibold uppercase tracking-wide text-slate-400">{isEn ? "Bookings" : "Reservas"}</span>
+        <Link href={`/${lang}/cliente/dashboard`} className="rounded-lg bg-white border border-slate-200 border-t-4 border-t-blue-600 p-4 no-underline hover:border-blue-300">
+          <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400"><span className="flex h-7 w-7 items-center justify-center rounded-md bg-blue-50 text-blue-700"><CalendarCheck className="h-4 w-4" aria-hidden="true" /></span>{isEn ? "Bookings" : "Reservas"}</span>
           <span className="block mt-1 text-xl font-bold text-slate-900">{reservas.length}</span>
           <span className="block text-sm text-slate-500">{reservas.some((r) => Number(r.valor_em_falta) > 0 || r.status_pagamento === "Sinal Pago") ? (isEn ? "Balance payment pending" : "Pagamento em falta por liquidar") : (isEn ? "Nothing to pay right now" : "Sem pagamentos pendentes")}</span>
         </Link>
-        <Link href={`/${lang}/cliente/criancas`} className="rounded-lg bg-white border border-slate-200 p-4 no-underline hover:border-emerald-300">
-          <span className="block text-xs font-semibold uppercase tracking-wide text-slate-400">{isEn ? "Children profiles" : "Perfis dos filhos"}</span>
+        <Link href={`/${lang}/cliente/criancas`} className="rounded-lg bg-white border border-slate-200 border-t-4 border-t-green-600 p-4 no-underline hover:border-emerald-300">
+          <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400"><span className="flex h-7 w-7 items-center justify-center rounded-md bg-green-50 text-green-700"><Users className="h-4 w-4" aria-hidden="true" /></span>{isEn ? "Children profiles" : "Perfis dos filhos"}</span>
           <span className="block mt-1 text-xl font-bold text-slate-900">{totalCriancas}</span>
           <span className="block text-sm text-slate-500">{totalCriancas === 0 ? (isEn ? "Add a profile to book faster" : "Adicione um perfil para reservar mais rápido") : (isEn ? "Reusable at checkout" : "Reutilizáveis na reserva")}</span>
         </Link>
-        <Link href={`/${lang}/cliente/perfil`} className="rounded-lg bg-white border border-slate-200 p-4 no-underline hover:border-amber-300">
-          <span className="block text-xs font-semibold uppercase tracking-wide text-slate-400">{isEn ? "Family profile" : "Perfil da família"}</span>
+        <Link href={`/${lang}/cliente/perfil`} className="rounded-lg bg-white border border-slate-200 border-t-4 border-t-amber-500 p-4 no-underline hover:border-amber-300">
+          <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400"><span className="flex h-7 w-7 items-center justify-center rounded-md bg-amber-50 text-amber-700"><UserRound className="h-4 w-4" aria-hidden="true" /></span>{isEn ? "Family profile" : "Perfil da família"}</span>
           <span className="block mt-1 text-xl font-bold text-slate-900">{dadosEmFalta.length === 0 ? (isEn ? "Complete" : "Completo") : `${dadosEmFalta.length} ${isEn ? "missing" : "em falta"}`}</span>
           <span className="block text-sm text-slate-500">{dadosEmFalta.length === 0 ? (isEn ? "Billing and emergency details ready" : "Faturação e emergência prontos") : dadosEmFalta.join(", ")}</span>
         </Link>
@@ -430,25 +423,16 @@ export default function DashboardCliente({
         </h2>
 
         {reservas.length === 0 ? (
-          <div className="bg-white rounded-lg border border-slate-200 p-12 text-center shadow-sm">
-            <span className="text-5xl block mb-4"><Tent className="inline-block h-5 w-5 shrink-0" aria-hidden="true" /></span>
-            <h3 className="text-xl font-black text-slate-900 m-0 mb-2">
-              {isEn
-                ? "You have no active bookings yet"
-                : "Ainda não tem reservas registadas"}
-            </h3>
-            <p className="text-sm text-slate-500 max-w-md mx-auto mb-6">
-              {isEn
-                ? "Discover verified summer camps, sports clinics, and language programs for your children."
-                : "Descubra centenas de campos de férias, cursos de surf e programas internacionais verificados."}
-            </p>
-            <Link
-              href={`/${lang}/pesquisa`}
-              className="inline-block bg-amber-400 hover:bg-amber-500 text-slate-900 font-semibold text-sm px-6 py-3 rounded-md no-underline shadow-md"
-            >
-              {isEn ? "Find a Camp" : "Procurar Campos de Férias"}
-            </Link>
-          </div>
+          <PortalEmptyState
+            accent="amber"
+            photo={PORTAL_PHOTOS.praia}
+            title={isEn ? "You have no active bookings yet" : "Ainda não tem reservas registadas"}
+            text={isEn
+              ? "Discover verified summer camps, sports clinics, and language programs for your children."
+              : "Descubra campos de férias, cursos de surf e programas internacionais verificados para os seus filhos."}
+            ctaHref={`/${lang}/pesquisa`}
+            ctaLabel={isEn ? "Find a Camp" : "Procurar Campos de Férias"}
+          />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {reservas.map((res) => {
