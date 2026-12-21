@@ -23,6 +23,10 @@ interface Variante {
   nome: string;
   nome_en?: string;
   preco: number;
+  promo_preco?: number | null;
+  promo_fim?: string | null;
+  promo_nome?: string | null;
+  promo_nome_en?: string | null;
 }
 
 interface Pacote {
@@ -1725,6 +1729,9 @@ export default function SuperAdminEditarOuCriarCampo({
                         }
                         className="w-28 p-2.5 bg-slate-50 border border-slate-300 rounded-md text-xs font-black text-[#167524]"
                       />
+                      <input type="number" min="0" placeholder="Promo €" title="Preço promocional (opcional)" value={v.promo_preco ?? ""} onChange={(e) => atualizarVariante(i, "promo_preco", e.target.value === "" ? null : Number(e.target.value))} className="w-20 p-2 text-sm font-black text-red-600 bg-red-50 border border-red-200 rounded-lg outline-none text-right" />
+                      <input type="date" title="Fim da promoção (obrigatório para a promoção aparecer)" value={v.promo_fim ?? ""} onChange={(e) => atualizarVariante(i, "promo_fim", e.target.value || null)} className="p-2 text-xs font-bold bg-red-50 border border-red-200 rounded-lg outline-none" />
+                      <input type="text" placeholder="Ex: Promoção de Natal" value={v.promo_nome ?? ""} onChange={(e) => atualizarVariante(i, "promo_nome", e.target.value || null)} className="w-36 p-2 text-xs font-bold bg-red-50 border border-red-200 rounded-lg outline-none" />
                       {novoPacote.variantes.length > 1 && (
                         <button
                           type="button"

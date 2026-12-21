@@ -12,6 +12,7 @@
 // A aritmética replica CaixaReserva.tsx + checkout/[id]/page.tsx (o preço
 // que o utilizador vê), para o fluxo legítimo não mudar de valor.
 
+import { precoEfetivoCampo, precoEfetivoVariante } from "./promocoes.ts";
 import {
   sinalPercentagem,
   opcoesTransporte,
@@ -281,7 +282,7 @@ export function recalcularPrecoCheckout(
 
   if (!pacote) {
     // Campo sem pacotes: preço único do campo (como o checkout mostrava).
-    precoBase = numeroNaoNegativo(campo.preco, "preco");
+    precoBase = numeroNaoNegativo(precoEfetivoCampo(campo), "preco");
     multiplicador = 1;
     totalUnidadesTempo = 1;
   } else if (sazonal) {
@@ -295,7 +296,7 @@ export function recalcularPrecoCheckout(
     variantesUsadas = [];
     for (const iso of unidades) {
       const v = varianteParaMes(pacote, Number(iso.slice(5, 7)));
-      precoBase += numeroNaoNegativo(v.preco, "variante.preco");
+      precoBase += numeroNaoNegativo(precoEfetivoVariante(v), "variante.preco");
       if (!variantesUsadas.includes(v)) variantesUsadas.push(v);
     }
     multiplicador = 1;
@@ -303,8 +304,8 @@ export function recalcularPrecoCheckout(
   } else {
     precoBase =
       variante && variante.preco !== undefined && variante.preco !== null
-        ? numeroNaoNegativo(variante.preco, "variante.preco")
-        : numeroNaoNegativo(campo.preco, "preco");
+        ? numeroNaoNegativo(precoEfetivoVariante(variante), "variante.preco")
+        : numeroNaoNegativo(precoEfetivoCampo(campo), "preco");
     multiplicador = isDiaAvulsoFlexivel ? Math.max(1, dias.length) : 1;
     totalUnidadesTempo = isDiaAvulsoFlexivel
       ? Math.max(1, dias.length)

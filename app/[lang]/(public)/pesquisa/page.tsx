@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { getCampoUrl } from "@/lib/campoSlug";
 import BotaoFavorito from "../components/BotaoFavorito";
 import { precoDoCampo, isCampoSoAdultos, textoIdades, temAvaliacoes } from "@/lib/preco";
+import PrecoPromo from "../components/PrecoPromo";
 import { ordenarComDestaque, destaqueAtivo } from "@/lib/campoFlexivel";
 import { ordenarCampos, rotuloCategoria, categoriaCorresponde, paisCorresponde, idadeCorresponde, campoTerminado } from "@/lib/campos";
 import { Landmark, Map, Tent } from "lucide-react";
@@ -635,13 +636,13 @@ function PesquisaConteudo({ lang }: { lang: string }) {
                           <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 block">
                             {isEn ? "From" : "Desde"}
                           </span>
-                          <span className="text-2xl font-black text-[#2563EB]">
-                            {preco > 0
-                              ? precoInfo.texto
-                              : isEn
-                              ? "On Request"
-                              : "Sob Consulta"}
-                          </span>
+                          {preco > 0 ? (
+                            <PrecoPromo info={precoInfo} isEn={isEn} />
+                          ) : (
+                            <span className="text-2xl font-black text-[#2563EB]">
+                              {isEn ? "On Request" : "Sob Consulta"}
+                            </span>
+                          )}
                         </div>
                         <span className="bg-[#0F172A] group-hover:bg-[#2563EB] text-white px-4 md:px-5 py-2.5 rounded-md text-xs font-black uppercase tracking-widest transition-colors shadow-sm">
                           {isEn ? "View Dates" : "Ver Detalhes"}

@@ -11,6 +11,7 @@ import { supabase } from "@/lib/supabase";
 import { getCampoUrl } from "@/lib/campoSlug";
 import MapaWrapper from "./MapaWrapper";
 import { isCampoSoAdultos, precoDoCampo, textoIdades } from "@/lib/preco";
+import PrecoPromo from "../components/PrecoPromo";
 import {
   ordenarCampos, rotuloCategoria, categoriaCanonica, paisCanonico,
   categoriaCorresponde, paisCorresponde, idadeCorresponde,
@@ -504,7 +505,7 @@ function MapaConteudo({ lang }: { lang: string }) {
                         {preco.texto ? (
                           <>
                             <span className="block text-[9px] font-black uppercase tracking-widest text-slate-400">{t.desde}</span>
-                            {preco.texto}
+                            <PrecoPromo info={preco} isEn={isEn} tamanho="sm" corPreco="text-slate-900" />
                           </>
                         ) : (
                           <span className="text-[11px] font-bold text-slate-400">{t.sobConsulta}</span>
