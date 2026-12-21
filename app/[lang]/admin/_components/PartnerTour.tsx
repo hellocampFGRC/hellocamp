@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { BrandBar, PORTAL_PHOTOS } from "@/app/_components/PortalVisuals";
 
 export const TOUR_STORAGE_KEY = "hellocamp-partner-tour-v1";
 export const TOUR_OPEN_EVENT = "hellocamp:open-partner-tour";
@@ -128,9 +129,19 @@ export default function PartnerTour({ lang, isAutarquia, ready }: { lang: "pt" |
     <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-slate-900/50 p-4" role="presentation" onClick={dismiss}>
       <div
         role="dialog" aria-modal="true" aria-labelledby="partner-tour-title"
-        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+        className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="relative h-32">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={PORTAL_PHOTOS.campo} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-slate-900/45 to-transparent" />
+          <span className="absolute bottom-3 left-6 text-lg font-extrabold tracking-tight text-white">
+            Hello<span className="text-amber-400">Camp</span>
+          </span>
+        </div>
+        <BrandBar />
+        <div className="p-6">
         <div className="flex items-start justify-between gap-4">
           <span className="text-[11px] font-semibold uppercase tracking-widest text-slate-400">
             {en ? "Guide" : "Guia"} · {index + 1}/{steps.length}
@@ -143,7 +154,7 @@ export default function PartnerTour({ lang, isAutarquia, ready }: { lang: "pt" |
 
         <div className="mt-5 flex gap-1.5" aria-hidden="true">
           {steps.map((_, i) => (
-            <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= index ? "bg-blue-600" : "bg-slate-200"}`} />
+            <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= index ? ["bg-blue-600", "bg-amber-500", "bg-green-600"][i % 3] : "bg-slate-200"}`} />
           ))}
         </div>
 
@@ -175,6 +186,7 @@ export default function PartnerTour({ lang, isAutarquia, ready }: { lang: "pt" |
             {en ? "Skip guide" : "Saltar guia"}
           </button>
         )}
+        </div>
       </div>
     </div>
   );

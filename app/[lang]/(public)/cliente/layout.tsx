@@ -13,6 +13,7 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
+import { BrandBar } from "@/app/_components/PortalVisuals";
 
 export default function ClienteLayout({
   children,
@@ -113,6 +114,7 @@ export default function ClienteLayout({
     <div className="min-h-screen bg-slate-50 font-sans">
       {/* SUB-NAVEGAÇÃO DO PORTAL DOS PAIS */}
       <div className="bg-white border-b border-slate-200 sticky top-16 md:top-20 z-30 shadow-sm">
+        <BrandBar />
         <div className="max-w-[1200px] mx-auto px-4 md:px-6 flex items-center justify-between gap-4 overflow-x-auto no-scrollbar py-3">
           <nav className="flex items-center gap-2">
             {navItems.map((item) => (

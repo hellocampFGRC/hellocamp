@@ -6,14 +6,13 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
-  ArrowRight,
   Building,
   Check,
-  Inbox,
   Info,
   MessageSquare,
   Send,
 } from "lucide-react";
+import { PortalEmptyState, PORTAL_PHOTOS } from "@/app/_components/PortalVisuals";
 
 type Mensagem = {
   id?: string;
@@ -291,27 +290,17 @@ export default function MonitorMensagensRecrutamentoPage({
           </button>
         </div>
       ) : conversas.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center shadow-sm md:p-12">
-          <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
-            <Inbox className="h-7 w-7" aria-hidden="true" />
-          </span>
-          <h2 className="mt-4 text-lg font-bold text-slate-900">
-            {t("Ainda não recebeste propostas", "No offers yet")}
-          </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-600">
-            {t(
-              "Os organizadores encontram-te pelo perfil: mantém foto, certificações, regiões e calendário de disponibilidade atualizados para seres contactado.",
-              "Organisers find you through your profile: keep your photo, certifications, regions and availability calendar up to date to get contacted."
-            )}
-          </p>
-          <Link
-            href={`/${lang}/monitores/portal/perfil`}
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white no-underline hover:bg-blue-700"
-          >
-            {t("Melhorar o meu perfil", "Improve my profile")}
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </div>
+        <PortalEmptyState
+          accent="green"
+          photo={PORTAL_PHOTOS.monitores}
+          title={t("Ainda não recebeste propostas", "No offers yet")}
+          text={t(
+            "Os organizadores encontram-te pelo perfil: mantém foto, certificações, regiões e calendário de disponibilidade atualizados para seres contactado.",
+            "Organisers find you through your profile: keep your photo, certifications, regions and availability calendar up to date to get contacted."
+          )}
+          ctaHref={`/${lang}/monitores/portal/perfil`}
+          ctaLabel={t("Melhorar o meu perfil", "Improve my profile")}
+        />
       ) : (
         <div className="grid overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:grid-cols-12">
           {/* Lista de conversas */}

@@ -13,8 +13,8 @@ import {
   Plus,
   RefreshCw,
   Shirt,
-  UserRound,
 } from "lucide-react";
+import { PortalEmptyState, PORTAL_PHOTOS } from "@/app/_components/PortalVisuals";
 
 const btnPrimary =
   "inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-5 text-sm font-semibold text-white no-underline transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] cursor-pointer";
@@ -113,23 +113,16 @@ export default function ListaCriancasPage({
           </button>
         </div>
       ) : criancas.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-[#2563EB]">
-            <UserRound className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <h2 className="m-0 text-base font-bold text-slate-900">
-            {isEn ? "No child profiles yet" : "Ainda não tem perfis de participantes"}
-          </h2>
-          <p className="mx-auto mb-6 mt-1.5 max-w-md text-sm text-slate-500">
-            {isEn
-              ? "Create a profile once and reuse it in every booking — allergies, medication and emergency details included."
-              : "Crie a ficha uma vez e reutilize-a em todas as reservas — alergias, medicação e dados de emergência incluídos."}
-          </p>
-          <Link href={`/${lang}/cliente/criancas/novo`} className={btnPrimary}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            {isEn ? "Create first profile" : "Criar primeiro perfil"}
-          </Link>
-        </div>
+        <PortalEmptyState
+          accent="green"
+          photo={PORTAL_PHOTOS.aprendizagem}
+          title={isEn ? "No child profiles yet" : "Ainda não tem perfis de participantes"}
+          text={isEn
+            ? "Create a profile once and reuse it in every booking — allergies, medication and emergency details included."
+            : "Crie a ficha uma vez e reutilize-a em todas as reservas — alergias, medicação e dados de emergência incluídos."}
+          ctaHref={`/${lang}/cliente/criancas/novo`}
+          ctaLabel={isEn ? "Create first profile" : "Criar primeiro perfil"}
+        />
       ) : (
         <>
           <div className="mb-10 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
