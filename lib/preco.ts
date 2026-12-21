@@ -2,6 +2,8 @@
 // Regra: a unidade só aparece quando os dados a indicam (pacote mais barato,
 // campo explícito ou título do pacote/variante). Sem dados, só o preço.
 
+import { precoEfetivoVariante, promocaoDaVariante, promocaoDoCampo, type Promocao } from "./promocoes.ts";
+
 type Unidade = { pt: string; en: string };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -101,6 +103,10 @@ function unidadeDoPacote(pacote: CampoLike, variante: CampoLike): Unidade | null
 
 export interface PrecoCampo {
   preco: number;
+  /** Promoção ativa do preço mostrado (original cortado), ou null. */
+  promocao: Promocao | null;
+  /** "70€" quando há promoção; "" sem promoção. */
+  textoOriginal: string;
   /** Sufixo pronto a colar ao preço, ex.: "/dia" — vazio se desconhecido. */
   sufixoUnidade: string;
   /** "44€/dia" (ou "44€" sem unidade conhecida); "" se sem preço. */
@@ -110,29 +116,50 @@ export interface PrecoCampo {
 export function precoDoCampo(campo: CampoLike, isEn = false): PrecoCampo {
   const precoCampo = Number(campo?.preco) || 0;
 
+  const agora = new Date();
   let maisBarato: { preco: number; pacote: CampoLike; variante: CampoLike } | null = null;
   for (const pacote of parsePacotes(campo)) {
     const variantes = Array.isArray(pacote?.variantes) ? pacote.variantes : [];
     for (const variante of variantes) {
-      const p = Number(variante?.preco) || 0;
+      const p = precoEfetivoVariante(variante, agora);
       if (p > 0 && (!maisBarato || p < maisBarato.preco)) {
         maisBarato = { preco: p, pacote, variante };
       }
     }
   }
 
-  const preco = precoCampo > 0 ? precoCampo : maisBarato?.preco || 0;
-  if (preco <= 0) return { preco: 0, sufixoUnidade: "", texto: "" };
+  const promoCampo = promocaoDoCampo(campo, agora);
+  const precoCampoEfetivo = promoCampo ? promoCampo.precoPromo : precoCampo;
+  // O preço mostrado é o mais baixo que o cliente pode pagar agora:
+  // promoção de pacote pode ficar abaixo do preço base do campo.
+  const usaPacote =
+    maisBarato !== null &&
+    (precoCampoEfetivo <= 0 ||
+      maisBarato.preco < precoCampoEfetivo ||
+      (maisBarato.preco === precoCampoEfetivo &&
+        promocaoDaVariante(maisBarato.variante, agora) !== null));
+  const preco = usaPacote ? maisBarato!.preco : precoCampoEfetivo;
+  if (preco <= 0)
+    return { preco: 0, promocao: null, textoOriginal: "", sufixoUnidade: "", texto: "" };
+  const promocao = usaPacote
+    ? promocaoDaVariante(maisBarato!.variante, agora)
+    : promoCampo;
 
   // A unidade do pacote mais barato só é atribuível se o preço mostrado
   // for o desse pacote (preço do campo ausente ou igual ao mínimo).
   let unidade: Unidade | null = unidadeExplicita(campo);
-  if (!unidade && maisBarato && preco === maisBarato.preco) {
+  if (!unidade && usaPacote && maisBarato) {
     unidade = unidadeDoPacote(maisBarato.pacote, maisBarato.variante);
   }
 
   const sufixoUnidade = unidade ? `/${isEn ? unidade.en : unidade.pt}` : "";
-  return { preco, sufixoUnidade, texto: `${preco}€${sufixoUnidade}` };
+  return {
+    preco,
+    promocao,
+    textoOriginal: promocao ? `${promocao.precoOriginal}€${sufixoUnidade}` : "",
+    sufixoUnidade,
+    texto: `${preco}€${sufixoUnidade}`,
+  };
 }
 
 /** Só para adultos (ex.: 50+): fora das listagens infantis. */

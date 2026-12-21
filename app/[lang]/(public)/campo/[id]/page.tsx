@@ -843,7 +843,16 @@ export default async function DetalhesDoCampo({
               )}
               {precoInfo.preco > 0 && (
                 <span className="text-xs font-black bg-emerald-50 border border-emerald-200 text-emerald-800 px-2.5 py-0.5 rounded-sm">
-                  {isEn ? "From" : "Desde"} {precoInfo.texto}
+                  {isEn ? "From" : "Desde"}{" "}
+                  {precoInfo.promocao && (
+                    <>
+                      <s className="text-slate-400 decoration-red-500 decoration-2">{precoInfo.textoOriginal}</s>{" "}
+                      <span className="text-red-600">{precoInfo.texto}</span>{" "}
+                      <span className="bg-red-600 text-white px-1 rounded-sm">-{precoInfo.promocao.descontoPercent}%</span>{" "}
+                      {isEn ? precoInfo.promocao.nomeEn : precoInfo.promocao.nome}
+                    </>
+                  )}
+                  {!precoInfo.promocao && precoInfo.texto}
                 </span>
               )}
               <span className="text-xs font-black bg-slate-100 border border-slate-200 text-slate-700 px-2.5 py-0.5 rounded-sm">

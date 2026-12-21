@@ -8,6 +8,7 @@ import { getDictionary } from "@/lib/getDictionary";
 import BotaoFavorito from "./components/BotaoFavorito";
 import { buildMetadata } from "@/lib/seo";
 import { precoDoCampo, isCampoSoAdultos, textoIdades, temAvaliacoes } from "@/lib/preco";
+import PrecoPromo from "./components/PrecoPromo";
 import { ordenarCampos, rotuloCategoria, } from "@/lib/campos";
 import { Map, Search } from "lucide-react";
 import { slugifySeo } from "@/lib/seoProgramatico";
@@ -633,13 +634,13 @@ export default async function HomePage({
                           <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-0.5">
                             {isEn ? "Prices from" : "Desde"}
                           </p>
-                          <p className="text-2xl font-black text-[#2563EB] m-0">
-                            {precoVisivel > 0
-                              ? precoInfo.texto
-                              : isEn
-                              ? "On Request"
-                              : "Sob Consulta"}
-                          </p>
+                          {precoVisivel > 0 ? (
+                            <PrecoPromo info={precoInfo} isEn={isEn} />
+                          ) : (
+                            <p className="text-2xl font-black text-[#2563EB] m-0">
+                              {isEn ? "On Request" : "Sob Consulta"}
+                            </p>
+                          )}
                         </div>
                         <span className="bg-[#0F172A] group-hover:bg-[#2563EB] text-white px-4 md:px-5 py-2.5 rounded-md text-xs font-black uppercase tracking-widest transition-colors shadow-sm">
                           {isEn ? "View Dates" : "Ver Detalhes"}

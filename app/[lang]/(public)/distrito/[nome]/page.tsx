@@ -5,6 +5,7 @@ import { ordenarCampos, rotuloCategoria } from "@/lib/campos";
 import { ordenarComDestaque } from "@/lib/campoFlexivel";
 import BotaoFavorito from "../../components/BotaoFavorito";
 import { precoDoCampo, textoIdades, isCampoSoAdultos } from "@/lib/preco";
+import PrecoPromo from "../../components/PrecoPromo";
 import { getCampoUrl } from "@/lib/campoSlug";
 import { unstable_cache } from "next/cache";
 import { buildMetadata } from "@/lib/seo";
@@ -272,7 +273,7 @@ export default async function PaginaDoDistrito({
                     <div className="mt-auto pt-6 flex items-center justify-between border-t border-slate-100">
                       <div>
                         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-0.5">{isEn ? 'From' : 'A partir de'}</p>
-                        <p className="text-2xl font-black text-[#0E3A68] m-0">{precoVisivel > 0 ? precoInfo.texto : (isEn ? 'On Request' : 'Sob Consulta')}</p>
+                        {precoVisivel > 0 ? <PrecoPromo info={precoInfo} isEn={isEn} corPreco="text-[#0E3A68]" /> : <p className="text-2xl font-black text-[#0E3A68] m-0">{isEn ? 'On Request' : 'Sob Consulta'}</p>}
                       </div>
                       <span className="bg-slate-100 text-slate-900 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-colors group-hover:bg-[#0E3A68] group-hover:text-white shadow-sm">
                         {isEn ? 'View Dates' : 'Ver Datas'}

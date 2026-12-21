@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { adicionarAoCarrinho } from "@/lib/cart";
 import { opcoesTransporte, custoTransporte } from "@/lib/campoFlexivel";
 import PreReservaForm from "../../components/PreReservaForm";
+import { precoEfetivoCampo, precoEfetivoVariante, promocaoDaVariante } from "@/lib/promocoes";
 
 interface Variante {
   nome: string;
@@ -15,6 +16,10 @@ interface Variante {
   nome_en?: string;
   taxa_comissao?: number | null;
   meses?: number[];
+  promo_preco?: number | null;
+  promo_fim?: string | null;
+  promo_nome?: string | null;
+  promo_nome_en?: string | null;
 }
 
 interface Pacote {
@@ -51,6 +56,20 @@ interface Desconto {
 }
 
 const ReservaContext = createContext<any>(null);
+
+
+function PrecoVariante({ v, isEn, cor }: { v: Variante; isEn?: boolean; cor: string }) {
+  const promo = promocaoDaVariante(v);
+  if (!promo) return <span className={`text-sm font-black ${cor} shrink-0`}>{v.preco}€</span>;
+  return (
+    <span className="inline-flex items-baseline gap-1.5 shrink-0">
+      <s className="text-xs font-bold text-slate-400 decoration-red-500 decoration-2">{promo.precoOriginal}€</s>
+      <span className="text-sm font-black text-red-600">{promo.precoPromo}€</span>
+      <span className="bg-red-600 text-white text-[9px] font-black px-1 py-0.5 rounded-sm">-{promo.descontoPercent}%</span>
+      <span className="sr-only">{isEn ? promo.nomeEn : promo.nome}</span>
+    </span>
+  );
+}
 
 function parseIsoLocal(iso: string): Date {
   const [y, m, d] = iso.split("-").map(Number);
@@ -614,7 +633,7 @@ export function ReservaProvider({
       const mesCalendario = mesAtual.getMonth() + 1;
       const varMes = resolverVarianteParaMes(pacoteSelecionado, mesCalendario);
       return {
-        precoUnitarioTotalPorCrianca: Number(varMes.preco) || 0,
+        precoUnitarioTotalPorCrianca: precoEfetivoVariante(varMes),
         varianteAtual: varMes,
         variantesUsadas: [varMes],
         detalheEpocas: [] as { variante: Variante; count: number }[],
@@ -634,7 +653,7 @@ export function ReservaProvider({
     unidadesDatas.forEach((iso) => {
       const mes = parseIsoLocal(iso).getMonth() + 1;
       const v = resolverVarianteParaMes(pacoteSelecionado, mes);
-      somaPorCrianca += Number(v.preco) || 0;
+      somaPorCrianca += precoEfetivoVariante(v);
       const prev = mapaContagem.get(v.nome);
       if (prev) prev.count += 1;
       else mapaContagem.set(v.nome, { variante: v, count: 1 });
@@ -663,8 +682,8 @@ export function ReservaProvider({
     ? calculoSazonal?.precoUnitarioTotalPorCrianca || 0
     : varianteSelecionada?.preco !== undefined &&
       varianteSelecionada?.preco !== null
-    ? Number(varianteSelecionada.preco)
-    : Number(campo.preco) || 0;
+    ? precoEfetivoVariante(varianteSelecionada)
+    : precoEfetivoCampo(campo);
 
   const multiplicadorPrecoBase = isSazonalAuto
     ? 1
@@ -1221,7 +1240,7 @@ export function SeletorOpcoes() {
             const titulo =
               ctx.isEn && pac.titulo_en ? pac.titulo_en : pac.titulo;
             const precoMinPac = Math.min(
-              ...pac.variantes.map((v) => Number(v.preco) || 0)
+              ...pac.variantes.map((v) => precoEfetivoVariante(v))
             );
             const pacSazonal = isPacoteComTarifaSazonal(pac);
             return (
@@ -1307,9 +1326,7 @@ export function SeletorOpcoes() {
                               {nomeV}
                             </span>
                           </div>
-                          <span className="text-sm font-black text-[#0E3A68] shrink-0">
-                            {v.preco}€
-                          </span>
+                          <PrecoVariante v={v} isEn={ctx.isEn} cor="text-[#0E3A68]" />
                         </div>
                       );
                     }
@@ -1338,9 +1355,7 @@ export function SeletorOpcoes() {
                           }`}
                         >
                           <span className="text-xs text-slate-800">{nomeV}</span>
-                          <span className="text-sm font-black text-[#167524] shrink-0">
-                            {v.preco}€
-                          </span>
+                          <PrecoVariante v={v} isEn={ctx.isEn} cor="text-[#167524]" />
                         </button>
                       );
                     }
@@ -1716,7 +1731,7 @@ export function CaixaResumo() {
                   {ctx.calculoSazonal.detalheEpocas
                     .map(
                       (item: any) =>
-                        `${Number(item.variante.preco).toFixed(2)}€ × ${
+                        `${precoEfetivoVariante(item.variante).toFixed(2)}€ × ${
                           item.count
                         } ${
                           ctx.isModoSemana
